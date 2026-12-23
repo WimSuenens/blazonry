@@ -251,7 +251,8 @@
     "brand": "Charte de marque",
     "bookLink": "Ouvrir la charte de marque",
     "interview": "Entretien",
-    "contextLink": "Ajouter du contexte"
+    "contextLink": "Ajouter du contexte",
+    "presentation": "Présentation"
   },
   "sections": {
     "purpose": "Raison d'être",
@@ -311,7 +312,11 @@
     "importButton": "Importer le fichier",
     "imported": "La charte de marque est remplacée.",
     "importFailed": "Le fichier n'a pas été importé.",
-    "line": "Ligne {line}"
+    "line": "Ligne {line}",
+    "approve": "Approuver",
+    "approveAll": "Approuver le brouillon | Approuver les {count} brouillons",
+    "why": "Pourquoi cela change-t-il ?",
+    "whyText": "Cette décision est approuvée. Votre raison va sous Changes dans le fichier, et la décision redevient un brouillon."
   },
   "context": {
     "title": "Contexte",
@@ -336,5 +341,38 @@
     "remove": "Supprimer",
     "readOnly": "Seul le propriétaire modifie le contexte.",
     "full": "Un projet compte au plus 12 sources."
+  },
+  "presentation": {
+    "back": "Retour au livre de marque",
+    "title": "Présentation de {name}",
+    "facts": "Statut {status}, version {version}. La présentation montre chaque décision, mot pour mot.",
+    "download": "Télécharger la présentation",
+    "downloadText": "Un seul fichier, sans connexion. Envoyez-le à ceux qui jugent la marque. Ils donnent leur retour dans la page et vous renvoient un fichier.",
+    "frame": "Présentation de la marque",
+    "feedback": "Retours des lecteurs",
+    "feedbackText": "Les lecteurs téléchargent un fichier de retour depuis la présentation. Ajoutez ces fichiers ici. Ce qu’ils ont écrit est leur avis : vous décidez.",
+    "feedbackFile": "Choisir un fichier de retour",
+    "feedbackAdd": "Ajouter le fichier",
+    "feedbackAdded": "Le retour de {name} est ajouté.",
+    "feedbackNone": "Aucun retour pour l’instant.",
+    "saved": "enregistré le {date}",
+    "skipped": "Non utilisé : {reason}",
+    "conflict": "Les propositions diffèrent. Choisissez-en une, ou aucune.",
+    "stale": "Écrit sur un texte antérieur : « {text} »",
+    "useText": "Utiliser ce texte",
+    "approvedNote": "Cette décision est approuvée. Changez-la sur la page du livre de marque, avec une raison.",
+    "agree": "D’accord : {names}.",
+    "removeWish": "Souhaitent la supprimer : {names}.",
+    "otherComments": "Autres commentaires",
+    "gone": "À propos de décisions qui n’existent plus",
+    "state": {
+      "new": "proposition",
+      "stale": "proposition sur un texte antérieur",
+      "applied": "déjà dans le texte"
+    },
+    "earlier": {
+      "agree": "{name} était d’accord avec un texte antérieur : « {text} »",
+      "remove": "{name} voulait supprimer un texte antérieur : « {text} »"
+    }
   }
 }

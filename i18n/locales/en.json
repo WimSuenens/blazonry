@@ -251,7 +251,8 @@
     "brand": "Brand book",
     "bookLink": "Open the brand book",
     "interview": "Interview",
-    "contextLink": "Add context"
+    "contextLink": "Add context",
+    "presentation": "Presentation"
   },
   "sections": {
     "purpose": "Purpose",
@@ -311,7 +312,11 @@
     "importButton": "Import the file",
     "imported": "The brand book is replaced.",
     "importFailed": "The file was not imported.",
-    "line": "Line {line}"
+    "line": "Line {line}",
+    "approve": "Approve",
+    "approveAll": "Approve the draft | Approve all {count} drafts",
+    "why": "Why does it change?",
+    "whyText": "This decision is approved. Your reason goes under Changes in the file, and the decision goes back to draft."
   },
   "context": {
     "title": "Context",
@@ -336,5 +341,38 @@
     "remove": "Remove",
     "readOnly": "Only the owner changes the context.",
     "full": "A project holds at most 12 sources."
+  },
+  "presentation": {
+    "back": "Back to the brand book",
+    "title": "Presentation of {name}",
+    "facts": "Status {status}, version {version}. The presentation shows every decision, word for word.",
+    "download": "Download the presentation",
+    "downloadText": "One file, no connection needed. Send it to the people who judge the brand. They give feedback in the page and send you a file.",
+    "frame": "Presentation of the brand",
+    "feedback": "Feedback from readers",
+    "feedbackText": "Readers download a feedback file from the presentation. Add those files here. What they wrote is their opinion: you decide.",
+    "feedbackFile": "Choose a feedback file",
+    "feedbackAdd": "Add the file",
+    "feedbackAdded": "The feedback of {name} is added.",
+    "feedbackNone": "No feedback yet.",
+    "saved": "saved {date}",
+    "skipped": "Not used: {reason}",
+    "conflict": "The proposals differ. Choose one, or neither.",
+    "stale": "Written about an earlier text: “{text}”",
+    "useText": "Use this text",
+    "approvedNote": "This decision is approved. Change it on the brand book page, with a reason.",
+    "agree": "Agree: {names}.",
+    "removeWish": "Want it removed: {names}.",
+    "otherComments": "Other comments",
+    "gone": "About decisions that no longer exist",
+    "state": {
+      "new": "proposal",
+      "stale": "proposal on an earlier text",
+      "applied": "already in the text"
+    },
+    "earlier": {
+      "agree": "{name} agreed with an earlier text: “{text}”",
+      "remove": "{name} wanted an earlier text removed: “{text}”"
+    }
   }
 }

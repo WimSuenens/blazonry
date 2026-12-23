@@ -212,6 +212,15 @@ export function createStore(db: DatabaseSync, now: () => Date = () => new Date()
     updateContext: (projectId: string, id: string, extract: string) => run('UPDATE context_sources SET extract = ?, updated_at = ? WHERE project_id = ? AND id = ?', extract, stamp(), projectId, id),
     deleteContext: (projectId: string, id: string) => run('DELETE FROM context_sources WHERE project_id = ? AND id = ?', projectId, id),
 
+    // feedback files: what readers sent back about the presentation
+    listFeedbackFiles: (projectId: string) => q('SELECT id, reader, text, created_at FROM feedback_files WHERE project_id = ? ORDER BY created_at, id', projectId).map(r => ({ id: r.id as string, reader: r.reader as string, text: r.text as string, createdAt: r.created_at as string })),
+    addFeedbackFile: (projectId: string, reader: string, text: string) => {
+      const id = randomUUID()
+      run('INSERT INTO feedback_files (id, project_id, reader, text, created_at) VALUES (?, ?, ?, ?, ?)', id, projectId, reader, text, stamp())
+      return id
+    },
+    deleteFeedbackFile: (projectId: string, id: string) => (run('DELETE FROM feedback_files WHERE project_id = ? AND id = ?', projectId, id) as { changes: number | bigint }).changes > 0,
+
     // settings
     getSetting: (key: string) => (one('SELECT value FROM settings WHERE key = ?', key)?.value as string | undefined),
     setSetting: (key: string, value: string) => run('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value', key, value)

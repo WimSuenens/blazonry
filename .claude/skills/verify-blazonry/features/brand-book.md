@@ -27,5 +27,6 @@ Preconditions:
 ## Gotchas
 
 - The checker in the server is tested against the plugin's `brand.mjs check` in the unit tests (mutated files, no differences). The journey does not run the plugin itself.
+- Approving and changing approved decisions is in [presentation](./presentation.md).
 - Adding a draft decision to an approved, imported book returns its status to draft but does not raise `version`; the plugin's checker accepts that. Not covered here.
 - CRLF line endings in an imported file come out as LF.
