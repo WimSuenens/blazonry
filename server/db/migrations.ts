@@ -1,0 +1,100 @@
+// Schema migrations, applied in order and recorded in `_migrations`. Never edit a migration that has shipped: add one.
+export interface Migration { id: number, name: string, sql: string }
+
+export const migrations: Migration[] = [
+  {
+    id: 1,
+    name: 'accounts, projects and key slots',
+    sql: `
+      CREATE TABLE users (
+        id TEXT PRIMARY KEY,
+        email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+        name TEXT NOT NULL,
+        role TEXT NOT NULL CHECK (role IN ('admin', 'owner', 'collaborator')),
+        created_at TEXT NOT NULL,
+        disabled_at TEXT
+      );
+      -- One admin per installation, enforced by the database and not only by the code.
+      CREATE UNIQUE INDEX one_admin ON users (role) WHERE role = 'admin';
+
+      CREATE TABLE credentials (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        public_key BLOB NOT NULL,
+        counter INTEGER NOT NULL,
+        transports TEXT,
+        label TEXT,
+        created_at TEXT NOT NULL
+      );
+
+      CREATE TABLE challenges (
+        id TEXT PRIMARY KEY,
+        kind TEXT NOT NULL,
+        challenge TEXT NOT NULL,
+        payload TEXT NOT NULL,
+        expires_at TEXT NOT NULL
+      );
+
+      CREATE TABLE sessions (
+        token_hash TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        created_at TEXT NOT NULL,
+        expires_at TEXT NOT NULL
+      );
+
+      CREATE TABLE invitations (
+        id TEXT PRIMARY KEY,
+        token_hash TEXT NOT NULL UNIQUE,
+        kind TEXT NOT NULL CHECK (kind IN ('invite', 'recovery')),
+        email TEXT NOT NULL COLLATE NOCASE,
+        role TEXT CHECK (role IN ('owner', 'collaborator')),
+        user_id TEXT REFERENCES users (id) ON DELETE CASCADE,
+        project_id TEXT,
+        invited_by TEXT NOT NULL REFERENCES users (id),
+        created_at TEXT NOT NULL,
+        expires_at TEXT NOT NULL,
+        accepted_at TEXT,
+        revoked_at TEXT
+      );
+
+      CREATE TABLE projects (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        owner_id TEXT NOT NULL REFERENCES users (id),
+        created_at TEXT NOT NULL
+      );
+
+      CREATE TABLE project_members (
+        project_id TEXT NOT NULL REFERENCES projects (id) ON DELETE CASCADE,
+        user_id TEXT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        added_at TEXT NOT NULL,
+        PRIMARY KEY (project_id, user_id)
+      );
+
+      -- The admin reads a project only while a grant of its owner is active: read-only and revocable.
+      CREATE TABLE project_admin_grants (
+        id TEXT PRIMARY KEY,
+        project_id TEXT NOT NULL REFERENCES projects (id) ON DELETE CASCADE,
+        granted_by TEXT NOT NULL REFERENCES users (id),
+        granted_at TEXT NOT NULL,
+        revoked_at TEXT
+      );
+      CREATE UNIQUE INDEX one_active_grant ON project_admin_grants (project_id) WHERE revoked_at IS NULL;
+
+      -- The provider key the admin sets for one user, encrypted with AES-256-GCM. Only the server ever reads it.
+      CREATE TABLE key_slots (
+        user_id TEXT PRIMARY KEY REFERENCES users (id) ON DELETE CASCADE,
+        nonce BLOB NOT NULL,
+        ciphertext BLOB NOT NULL,
+        set_by TEXT NOT NULL REFERENCES users (id),
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+
+      CREATE TABLE settings (
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL
+      );
+    `
+  }
+]

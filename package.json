@@ -24,6 +24,8 @@
     "@mastra/core": "^1.91.0",
     "@nuxt/ui": "^4.13.3",
     "@nuxtjs/i18n": "^10.8.0",
+    "@simplewebauthn/browser": "^14.2.0",
+    "@simplewebauthn/server": "^14.2.1",
     "nuxt": "^4.7.1",
     "tailwindcss": "^4.3.5",
     "zod": "^4.6.7"

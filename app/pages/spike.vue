@@ -24,6 +24,7 @@ const { busy, error, question, decisions, said, start, answer } = useInterview()
     <UAlert
       v-if="error"
       class="mt-6"
+      role="alert"
       color="error"
       :title="t('spike.stopped')"
       :description="error"

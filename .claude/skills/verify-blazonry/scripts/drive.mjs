@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 // Drives one journey of the feature map against a launched instance and writes the proof.
 //   node .claude/skills/verify-blazonry/scripts/drive.mjs <run-id> <journey>
-// Journeys: home, marketing-locales, interview-accept, interview-edit, agent-stream. Exit 0 when every assertion held.
+// Journeys: home, marketing-locales, onboarding, projects, key-slots, account, interview-accept, interview-edit,
+// agent-stream. `onboarding` runs first on a fresh instance: it makes the people the other journeys sign in as.
+// Exit 0 when every assertion held.
 import { chromium } from '@playwright/test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
@@ -19,22 +21,76 @@ function frames(text) {
   return text.split('\n\n').filter(Boolean).map(f => JSON.parse(f.replace(/^data: /, '')))
 }
 
-// Runs a browser journey and keeps every /api/agent response as a transcript next to the screenshots.
-async function inBrowser(ctx, body) {
-  const browser = await chromium.launch()
-  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
-  const responses = []
-  page.on('response', (r) => {
-    if (r.url().endsWith('/api/agent')) responses.push(r)
+// The people of this run: their passkeys are kept between journeys, so each journey opens its own browser and signs in.
+const peopleFile = () => path.join(root, '.verify/runs', runId, 'people.json')
+const people = () => (fs.existsSync(peopleFile()) ? JSON.parse(fs.readFileSync(peopleFile(), 'utf8')) : {})
+const remember = (who, data) => fs.writeFileSync(peopleFile(), JSON.stringify({ ...people(), [who]: { ...people()[who], ...data } }, null, 2))
+function needPerson(who) {
+  const person = people()[who]
+  if (!person?.credentials?.length) throw new Error(`precondition: ${who} has no passkey yet. Run the journey that makes them first (onboarding, then projects), on this instance.`)
+  return person
+}
+
+// A passkey's counter goes up with every sign-in and the server refuses one that goes back, so a device that held a
+// person's passkeys hands the new state back when its journey ends.
+// A browser with a virtual passkey device, optionally holding the passkeys of a person from an earlier journey.
+async function openDevice(browser, who) {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 } })
+  const page = await context.newPage()
+  const cdp = await context.newCDPSession(page)
+  await cdp.send('WebAuthn.enable')
+  const { authenticatorId } = await cdp.send('WebAuthn.addVirtualAuthenticator', {
+    options: { protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true }
   })
-  const snap = async (name) => {
-    fs.writeFileSync(path.join(ctx.out, `${name}.aria.txt`), `url: ${page.url()}\n${await page.locator('body').ariaSnapshot()}\n`)
-    await page.screenshot({ path: path.join(ctx.out, `${name}.png`), fullPage: true })
+  if (who) for (const credential of needPerson(who).credentials) await cdp.send('WebAuthn.addCredential', { authenticatorId, credential })
+  const device = { context, page, cdp, authenticatorId, who }
+  device.keep = async (name) => {
+    const { credentials } = await cdp.send('WebAuthn.getCredentials', { authenticatorId })
+    remember(name, { credentials })
+  }
+  return device
+}
+
+async function signInOn(page, ctx, destination = /\/(projects|admin)$/) {
+  await page.goto(ctx.url + '/login')
+  await page.getByRole('button', { name: 'Sign in with a passkey' }).click()
+  await page.waitForURL(url => destination.test(url.pathname))
+}
+
+// Runs a browser journey and keeps every /api/agent response as a transcript next to the screenshots. With `as`, the
+// browser starts signed in as that person, by their passkey. The body gets `tools.device(who)` for a second browser.
+async function inBrowser(ctx, body, { as } = {}) {
+  const browser = await chromium.launch()
+  const main = await openDevice(browser, as)
+  const page = main.page
+  const responses = []
+  const watch = (p) => {
+    p.on('response', (r) => {
+      if (r.url().endsWith('/api/agent')) responses.push(r)
+    })
+  }
+  watch(page)
+  const snap = async (name, p = page) => {
+    fs.writeFileSync(path.join(ctx.out, `${name}.aria.txt`), `url: ${p.url()}\n${await p.locator('body').ariaSnapshot()}\n`)
+    await p.screenshot({ path: path.join(ctx.out, `${name}.png`), fullPage: true })
     ctx.artifacts.push(`${name}.aria.txt`, `${name}.png`)
   }
+  const devices = [main]
+  const tools = {
+    main,
+    async device(who, { signIn = true } = {}) {
+      const device = await openDevice(browser, who)
+      devices.push(device)
+      watch(device.page)
+      if (who && signIn) await signInOn(device.page, ctx)
+      return device
+    }
+  }
   try {
-    await body(page, snap)
+    if (as) await signInOn(page, ctx)
+    await body(page, snap, tools)
   } finally {
+    for (const device of devices) if (device.who) await device.keep(device.who).catch(() => {})
     let n = 0
     for (const r of responses) {
       n += 1
@@ -54,7 +110,7 @@ const SOURCE = 'https://github.com/WimSuenens/blazonry'
 
 journeys.home = {
   feature: 'home',
-  entry: 'browser: GET /',
+  entry: 'browser: GET /, then "Try the interview" as a visitor',
   async run(ctx) {
     await inBrowser(ctx, async (page, snap) => {
       await page.goto(ctx.url + '/')
@@ -63,10 +119,14 @@ journeys.home = {
       await page.getByRole('banner').getByTestId('logo').waitFor()
       assert.equal(await page.getByRole('contentinfo').getByRole('link', { name: 'Source code' }).getAttribute('href'), SOURCE)
       await snap('home')
+      assert.ok(await page.getByRole('banner').getByRole('link', { name: 'Sign in' }).isVisible(), 'a visitor sees "Sign in" in the header')
+      // The interview is for signed-in people: a visitor is sent to sign in and comes back to the interview after.
       await page.getByRole('banner').getByRole('link', { name: 'Try the interview' }).click()
-      await page.getByRole('heading', { name: 'Interview spike' }).waitFor()
-      assert.equal(new URL(page.url()).pathname, '/spike')
-      await snap('spike-opened')
+      await page.getByRole('heading', { name: 'Sign in', level: 1 }).waitFor()
+      const here = new URL(page.url())
+      assert.equal(here.pathname, '/login')
+      assert.equal(here.searchParams.get('next'), '/spike')
+      await snap('sign-in-asked')
     })
   }
 }
@@ -130,6 +190,7 @@ journeys['marketing-locales'] = {
 }
 
 async function interview(ctx, answerStep, expectedText) {
+  needPerson('owner')
   const responses = await inBrowser(ctx, async (page, snap) => {
     await page.goto(ctx.url + '/spike')
     await page.getByRole('button', { name: 'Start the interview' }).click()
@@ -147,7 +208,7 @@ async function interview(ctx, answerStep, expectedText) {
     assert.ok(/draft/.test(text), 'the decision is not marked draft')
     assert.equal(await card.count(), 0, 'the question card is still shown')
     await snap('2-decision-written')
-  })
+  }, { as: 'owner' })
   // The server's own word for the side effect: the write_decision result in the second run.
   const second = frames(fs.readFileSync(path.join(ctx.out, 'agent-run-2.sse'), 'utf8'))
   const result = second.find(e => e.type === 'TOOL_CALL_RESULT')
@@ -173,12 +234,32 @@ journeys['interview-edit'] = {
   }, 'We fix bikes within two working days.')
 }
 
+// The session cookie of a person who signed in with their passkey in a browser, for a client that speaks HTTP.
+async function sessionCookie(ctx, who) {
+  const browser = await chromium.launch()
+  try {
+    const device = await openDevice(browser, who)
+    await signInOn(device.page, ctx)
+    await device.keep(who)
+    return (await device.context.cookies()).filter(c => c.name === 'blazonry_session').map(c => `${c.name}=${c.value}`).join('; ')
+  } finally {
+    await browser.close()
+  }
+}
+
 journeys['agent-stream'] = {
   feature: 'agent-stream',
-  entry: 'HTTP: POST /api/agent',
+  entry: 'HTTP: POST /api/agent, with the session of a signed-in owner',
   async run(ctx) {
+    needPerson('owner')
+    const cookie = await sessionCookie(ctx, 'owner')
+    assert.ok(cookie.startsWith('blazonry_session='), 'signing in gave no session cookie')
+    const refused = await fetch(ctx.url + '/api/agent', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })
+    fs.writeFileSync(path.join(ctx.out, 'run-0-not-signed-in.txt'), `HTTP ${refused.status}\n\n${await refused.text()}`)
+    ctx.artifacts.push('run-0-not-signed-in.txt')
+    assert.equal(refused.status, 401, 'a visitor who is not signed in must be refused')
     const post = async (name, payload) => {
-      const res = await fetch(ctx.url + '/api/agent', { method: 'POST', headers: { 'content-type': 'application/json', 'accept': 'text/event-stream' }, body: JSON.stringify(payload) })
+      const res = await fetch(ctx.url + '/api/agent', { method: 'POST', headers: { 'content-type': 'application/json', 'accept': 'text/event-stream', cookie, 'origin': ctx.url }, body: JSON.stringify(payload) })
       const text = await res.text()
       fs.writeFileSync(path.join(ctx.out, `${name}.txt`), `HTTP ${res.status} ${res.headers.get('content-type')}\n\n${text}`)
       ctx.artifacts.push(`${name}.txt`)
@@ -214,6 +295,260 @@ journeys['agent-stream'] = {
   }
 }
 
+const KEY = 'sk-verify-9f3c0d6a-NEVER-SHOW-THIS-KEY'
+const stamp = Date.now().toString(36)
+const mail = who => `${who}-${stamp}@example.org`
+const link = async (page) => {
+  const url = await page.getByTestId('invitation-link').getByRole('textbox').inputValue()
+  assert.match(url, /\/invite\/[\w-]{20,}$/)
+  return url
+}
+
+journeys.onboarding = {
+  feature: 'accounts',
+  entry: 'browser: /setup, an invitation link, /login',
+  async run(ctx) {
+    assert.equal(people().admin, undefined, 'precondition: this instance is already set up. Launch a new one.')
+    await inBrowser(ctx, async (page, snap, t) => {
+      // A visitor to an installation without an administrator is sent to set it up.
+      await page.goto(ctx.url + '/projects')
+      await page.waitForURL(url => url.pathname === '/setup')
+      await snap('1-setup-asked')
+      await page.getByLabel('Your name').fill('Ada Admin')
+      await page.getByLabel('Your email address').fill(mail('ada'))
+      await page.getByLabel('Setup token').fill('not-the-token')
+      await page.getByRole('button', { name: 'Create the account with a passkey' }).click()
+      await page.getByRole('alert').waitFor()
+      await snap('2-wrong-token-refused')
+      await page.getByLabel('Setup token').fill(ctx.state.setupToken)
+      await page.getByRole('button', { name: 'Create the account with a passkey' }).click()
+      await page.waitForURL(url => url.pathname === '/admin')
+      await page.getByRole('heading', { name: 'Administration', level: 1 }).waitFor()
+      await snap('3-admin-created')
+      await t.main.keep('admin')
+      remember('admin', { name: 'Ada Admin', email: mail('ada') })
+
+      // The one admin: a second setup is closed, whatever the token.
+      const again = await page.request.post(ctx.url + '/api/setup/options', { data: { name: 'Eve', email: mail('eve'), token: ctx.state.setupToken } })
+      assert.equal(again.status(), 409, 'a second administrator must be refused')
+
+      // The admin invites an owner; the owner joins on another device with a passkey.
+      await page.getByLabel('Email address').fill(mail('olga'))
+      await page.getByRole('button', { name: 'Create a link' }).click()
+      const url = await link(page)
+      await snap('4-owner-link')
+      const owner = await t.device()
+      await owner.page.goto(url)
+      await owner.page.getByLabel('Your name').fill('Olga Owner')
+      await owner.page.getByRole('button', { name: 'Create the account with a passkey' }).click()
+      await owner.page.waitForURL(u => u.pathname === '/projects')
+      await snap('5-owner-joined', owner.page)
+      await owner.keep('owner')
+      remember('owner', { name: 'Olga Owner', email: mail('olga') })
+
+      // The link works once.
+      const stranger = await t.device()
+      await stranger.page.goto(url)
+      await stranger.page.getByText('This link is not valid any more').waitFor()
+      await snap('6-link-spent', stranger.page)
+
+      // Signing out ends the session, signing in again needs the passkey.
+      await owner.page.getByRole('button', { name: 'Sign out' }).click()
+      await owner.page.goto(ctx.url + '/projects')
+      await owner.page.waitForURL(u => u.pathname === '/login' && u.searchParams.get('next') === '/projects')
+      await owner.page.getByRole('button', { name: 'Sign in with a passkey' }).click()
+      await owner.page.waitForURL(u => u.pathname === '/projects')
+      await snap('7-owner-signed-in-again', owner.page)
+      await owner.keep('owner')
+
+      // A device without the passkey does not get in.
+      const outsider = await t.device()
+      await outsider.page.goto(ctx.url + '/login')
+      await outsider.page.getByRole('button', { name: 'Sign in with a passkey' }).click()
+      await outsider.page.getByRole('alert').waitFor()
+      assert.equal(new URL(outsider.page.url()).pathname, '/login')
+      await snap('8-unknown-device-refused', outsider.page)
+    })
+  }
+}
+
+journeys.projects = {
+  feature: 'projects',
+  entry: 'browser: /projects, a project page, an invitation link',
+  async run(ctx) {
+    needPerson('admin')
+    needPerson('owner')
+    await inBrowser(ctx, async (page, snap, t) => {
+      await page.getByText('You have no project yet.').waitFor()
+      await page.getByLabel('Name of the project').fill('Bike shop')
+      await page.getByRole('button', { name: 'Create the project' }).click()
+      await page.getByRole('heading', { name: 'Bike shop', level: 1 }).waitFor()
+      const projectId = new URL(page.url()).pathname.split('/').pop()
+      await snap('1-project-made')
+
+      // The owner invites a collaborator, who joins on another device.
+      await page.getByLabel('Email address').fill(mail('cas'))
+      await page.getByRole('button', { name: 'Create a link' }).click()
+      const url = await link(page)
+      const helper = await t.device()
+      await helper.page.goto(url)
+      await helper.page.getByLabel('Your name').fill('Cas Collaborator')
+      await helper.page.getByRole('button', { name: 'Create the account with a passkey' }).click()
+      await helper.page.waitForURL(u => u.pathname === '/projects')
+      await helper.page.getByTestId('project').filter({ hasText: 'Bike shop' }).waitFor()
+      await snap('2-collaborator-sees-project', helper.page)
+      await helper.keep('collaborator')
+      // A collaborator is not an administrator, and may not invite on the owner's behalf.
+      await helper.page.goto(ctx.url + '/admin')
+      await helper.page.waitForURL(u => u.pathname === '/projects')
+      const invite = await helper.page.request.post(ctx.url + '/api/invitations', { data: { email: mail('zed'), projectId } })
+      assert.equal(invite.status(), 403, 'a collaborator must not invite')
+      await page.reload()
+      await page.getByText('Cas Collaborator').waitFor()
+      await snap('3-owner-sees-collaborator')
+
+      // The administrator sees nothing of it.
+      const admin = await t.device('admin')
+      await admin.page.goto(ctx.url + '/projects')
+      await admin.page.getByText('No owner has given you access to a project.').waitFor()
+      assert.equal(await admin.page.getByTestId('project').count(), 0)
+      assert.equal((await admin.page.request.get(`${ctx.url}/api/projects/${projectId}`)).status(), 404)
+      await snap('4-admin-sees-nothing', admin.page)
+
+      // The owner allows it: the administrator reads, and only reads.
+      await page.getByRole('button', { name: 'Allow the administrator to read' }).click()
+      await page.getByTestId('grant-state').getByText('The administrator can read this project.').waitFor()
+      await snap('5-grant-given')
+      await admin.page.goto(ctx.url + '/projects')
+      await admin.page.getByTestId('project').filter({ hasText: 'Bike shop' }).waitFor()
+      await admin.page.getByRole('link', { name: 'Bike shop' }).click()
+      await admin.page.getByTestId('read-only').waitFor()
+      assert.equal(await admin.page.getByRole('button', { name: 'Remove' }).count(), 0)
+      assert.equal(await admin.page.getByRole('button', { name: 'Withdraw the access' }).count(), 0)
+      assert.equal((await admin.page.request.delete(`${ctx.url}/api/projects/${projectId}/grant`)).status(), 403, 'the administrator must not change the project')
+      await snap('6-admin-reads', admin.page)
+
+      // The owner takes it back.
+      await page.getByRole('button', { name: 'Withdraw the access' }).click()
+      await page.getByTestId('grant-state').getByText('The administrator cannot read this project.').waitFor()
+      assert.equal((await admin.page.request.get(`${ctx.url}/api/projects/${projectId}`)).status(), 404, 'the access must end at once')
+      await admin.page.reload()
+      await admin.page.getByText('This project does not exist, or you have no access to it.').waitFor()
+      await snap('7-grant-withdrawn', admin.page)
+    }, { as: 'owner' })
+  }
+}
+
+journeys['key-slots'] = {
+  feature: 'admin-keys',
+  entry: 'browser: /admin, model key and installation key switch',
+  async run(ctx) {
+    needPerson('admin')
+    needPerson('owner')
+    const seen = []
+    await inBrowser(ctx, async (page, snap, t) => {
+      const person = page.getByTestId('person').filter({ hasText: people().owner.email })
+      page.on('response', async (r) => {
+        if (r.url().startsWith(ctx.url)) seen.push(`${r.url()}\n${await r.text().catch(() => '')}`)
+      })
+      await person.getByLabel('Model key for Olga Owner').fill(KEY)
+      await snap('1-key-typed')
+      await person.getByRole('button', { name: 'Save the key' }).click()
+      await person.getByText('Model key set').waitFor()
+      await page.reload()
+      await person.getByText('Model key set').waitFor()
+      assert.equal(await person.getByLabel('Model key for Olga Owner').inputValue(), '', 'the field must not hold the key')
+      await snap('2-key-saved')
+      const users = await page.request.get(ctx.url + '/api/admin/users')
+      assert.ok(!(await users.text()).includes(KEY), 'the key is in the user list')
+      assert.ok(!(await page.content()).includes(KEY), 'the key is in the page')
+
+      // The administrator can set a key but not read one, and nobody else can set one.
+      const owner = await t.device('owner')
+      for (const [method, url] of [['get', '/api/admin/users'], ['get', '/api/admin/settings']]) {
+        assert.equal((await owner.page.request[method](ctx.url + url)).status(), 403, `${url} must be closed to an owner`)
+      }
+      const ownerId = (await (await page.request.get(ctx.url + '/api/admin/users')).json()).find(u => u.email === people().owner.email).id
+      assert.equal((await owner.page.request.put(`${ctx.url}/api/admin/users/${ownerId}/key`, { data: { key: 'sk-intruder-0123456789' } })).status(), 403)
+      const session = await (await owner.page.request.get(ctx.url + '/api/session')).text()
+      assert.ok(!session.includes(KEY), 'the key is in the owner session')
+
+      // The installation key switch.
+      const toggle = page.getByRole('switch', { name: 'Fall back to the installation key' })
+      assert.equal(await toggle.isChecked(), true, 'the fallback starts on')
+      await toggle.click()
+      await page.waitForFunction(async () => (await (await fetch('/api/admin/settings')).json()).fallbackToInstallationKey === false)
+      await snap('3-fallback-off')
+      await toggle.click()
+      await page.waitForFunction(async () => (await (await fetch('/api/admin/settings')).json()).fallbackToInstallationKey === true)
+
+      // The owner does not see the admin page, and the key is nowhere in what the server sent.
+      assert.ok(seen.length > 5, 'the journey saw too few responses to prove anything')
+      assert.ok(!seen.join('\n').includes(KEY), 'the key appeared in a response')
+      assert.ok(!seen.join('\n').includes('NEVER-SHOW'), 'part of the key appeared in a response')
+    }, { as: 'admin' })
+
+    // At rest: not in the database file, not in its write-ahead log, and the secret file is private.
+    const dir = ctx.state.dataDir
+    for (const file of fs.readdirSync(dir).filter(f => f.startsWith('blazonry.db'))) {
+      assert.ok(!fs.readFileSync(path.join(dir, file)).includes(Buffer.from(KEY)), `the key is in clear text in ${file}`)
+    }
+    assert.equal((fs.statSync(path.join(dir, 'secret.key')).mode & 0o777).toString(8), '600')
+    fs.writeFileSync(path.join(ctx.out, 'at-rest.txt'), `checked ${fs.readdirSync(dir).join(', ')}: the key in clear text appears in none of the blazonry.db files; secret.key is mode 600\n`)
+    ctx.artifacts.push('at-rest.txt')
+  }
+}
+
+journeys.account = {
+  feature: 'accounts',
+  entry: 'browser: /account, and a recovery link from /admin',
+  async run(ctx) {
+    needPerson('admin')
+    needPerson('owner')
+    await inBrowser(ctx, async (page, snap, t) => {
+      // A second passkey is made on a second device: the first one already holds a passkey for this account, so the
+      // browser refuses a duplicate there. The second device is signed in with the owner's session.
+      const phone = await t.device()
+      await phone.context.addCookies(await t.main.context.cookies())
+      const rows = phone.page.getByRole('listitem').filter({ has: phone.page.getByRole('button', { name: 'Remove' }) })
+      await phone.page.goto(ctx.url + '/account')
+      await rows.first().waitFor()
+      const before = await rows.count()
+      await phone.page.getByLabel('Name of the new passkey').fill('Phone')
+      await phone.page.getByRole('button', { name: 'Add a passkey' }).click()
+      await rows.nth(before).waitFor()
+      await rows.filter({ hasText: 'Phone' }).waitFor()
+      await snap('1-passkey-added', phone.page)
+      await rows.filter({ hasText: 'Phone' }).getByRole('button', { name: 'Remove' }).click()
+      await rows.filter({ hasText: 'Phone' }).waitFor({ state: 'detached' })
+      assert.equal(await rows.count(), before)
+      // The last passkey stays.
+      assert.equal(before, 1)
+      await rows.first().getByRole('button', { name: 'Remove' }).click()
+      await phone.page.getByRole('alert').waitFor()
+      assert.equal(await rows.count(), 1, 'the last passkey must stay')
+      await snap('2-last-passkey-stays', phone.page)
+
+      // The owner lost every device: the administrator makes a recovery link, a new device makes a new passkey.
+      const admin = await t.device('admin')
+      await admin.page.goto(ctx.url + '/admin')
+      await admin.page.getByTestId('person').filter({ hasText: people().owner.email }).getByRole('button', { name: 'Recovery link' }).click()
+      const url = await link(admin.page)
+      await snap('3-recovery-link', admin.page)
+      const fresh = await t.device()
+      await fresh.page.goto(url)
+      await fresh.page.getByRole('heading', { name: 'Add a new passkey' }).waitFor()
+      await fresh.page.getByRole('button', { name: 'Create the new passkey' }).click()
+      await fresh.page.waitForURL(u => u.pathname === '/projects')
+      await snap('4-recovered', fresh.page)
+      await fresh.keep('owner')
+      const replay = await t.device()
+      await replay.page.goto(url)
+      await replay.page.getByText('This link is not valid any more').waitFor()
+    }, { as: 'owner' })
+  }
+}
+
 if (!runId || !journeys[journeyName]) {
   console.error(`usage: drive.mjs <run-id> <${Object.keys(journeys).join('|')}>`)
   process.exit(2)
@@ -222,7 +557,7 @@ const state = JSON.parse(fs.readFileSync(path.join(root, '.verify/runs', runId, 
 const journey = journeys[journeyName]
 const out = path.join(root, '.verify/artifacts', runId, journeyName)
 fs.mkdirSync(out, { recursive: true })
-const ctx = { url: state.url, out, artifacts: [] }
+const ctx = { url: state.url, out, artifacts: [], state }
 let error = null
 try {
   await journey.run(ctx)

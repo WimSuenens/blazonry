@@ -1,13 +1,20 @@
 import { defineConfig } from '@playwright/test'
 
 const port = 3100
+const DATA = '.data-e2e'
 
+// The accounts project runs first, on an empty installation, and leaves a signed-in owner for the app project.
 export default defineConfig({
   testDir: 'tests/e2e',
   fullyParallel: true,
   use: { baseURL: `http://localhost:${port}`, trace: 'retain-on-failure' },
+  projects: [
+    { name: 'accounts', testMatch: 'onboarding.spec.ts', fullyParallel: false },
+    { name: 'app', testIgnore: 'onboarding.spec.ts', dependencies: ['accounts'], use: { storageState: 'tests/e2e/.auth/owner.json' } }
+  ],
   webServer: {
-    command: `pnpm build && PORT=${port} node .output/server/index.mjs`,
+    command: `rm -rf ${DATA} && pnpm build && PORT=${port} node .output/server/index.mjs`,
+    env: { BLAZONRY_DATA_DIR: DATA, BLAZONRY_SETUP_TOKEN: 'e2e-setup-token', BLAZONRY_MODEL: '' },
     url: `http://localhost:${port}`,
     timeout: 300_000,
     reuseExistingServer: false

@@ -35,8 +35,9 @@ describe('locales', () => {
   })
 })
 
-// The brand's counted rules for copy (brand.md D13 and D14), checked on every language of the marketing page.
-const COPY = /^(meta\.description|hero|how|why|decisions|files|knowledge|open|footer)\b/
+// The brand's counted rules for copy (brand.md D13 and D14), checked on every language of the marketing page and of the
+// account, admin and project pages.
+const COPY = /^(meta\.description|hero|how|why|decisions|files|knowledge|open|footer|login|setup|invite|account|admin|projects)\b/
 const NEVER = ['magic', 'instantly', 'generate', 'stunning', 'ai-powered']
 
 describe('marketing copy follows the brand', () => {

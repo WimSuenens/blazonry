@@ -1,0 +1,186 @@
+import { randomUUID } from 'node:crypto'
+import type { DatabaseSync } from 'node:sqlite'
+import { migrations } from '../db/migrations'
+import type { Role } from './access'
+import { hashToken, newToken } from './crypto'
+import type { Sealed } from './crypto'
+
+export interface User { id: string, email: string, name: string, role: Role, createdAt: string, disabledAt: string | null }
+export interface Credential { id: string, userId: string, publicKey: Uint8Array, counter: number, transports: string[] | null, label: string | null, createdAt: string }
+export interface Invitation { id: string, kind: 'invite' | 'recovery', email: string, role: 'owner' | 'collaborator' | null, userId: string | null, projectId: string | null, invitedBy: string, createdAt: string, expiresAt: string, acceptedAt: string | null, revokedAt: string | null }
+export interface Project { id: string, name: string, ownerId: string, createdAt: string }
+
+export const SESSION_DAYS = 14
+export const INVITATION_DAYS = 7
+export const CHALLENGE_MINUTES = 5
+
+type Row = Record<string, unknown>
+const iso = (date: Date) => date.toISOString()
+const addDays = (date: Date, days: number) => new Date(date.getTime() + days * 86_400_000)
+
+const toUser = (r: Row): User => ({ id: r.id as string, email: r.email as string, name: r.name as string, role: r.role as Role, createdAt: r.created_at as string, disabledAt: (r.disabled_at as string | null) ?? null })
+const toCredential = (r: Row): Credential => ({ id: r.id as string, userId: r.user_id as string, publicKey: new Uint8Array(r.public_key as Uint8Array), counter: r.counter as number, transports: r.transports ? JSON.parse(r.transports as string) : null, label: (r.label as string | null) ?? null, createdAt: r.created_at as string })
+const toInvitation = (r: Row): Invitation => ({ id: r.id as string, kind: r.kind as Invitation['kind'], email: r.email as string, role: (r.role as Invitation['role']) ?? null, userId: (r.user_id as string | null) ?? null, projectId: (r.project_id as string | null) ?? null, invitedBy: r.invited_by as string, createdAt: r.created_at as string, expiresAt: r.expires_at as string, acceptedAt: (r.accepted_at as string | null) ?? null, revokedAt: (r.revoked_at as string | null) ?? null })
+const toProject = (r: Row): Project => ({ id: r.id as string, name: r.name as string, ownerId: r.owner_id as string, createdAt: r.created_at as string })
+
+export class Conflict extends Error {}
+
+export function migrate(db: DatabaseSync) {
+  db.exec('PRAGMA foreign_keys = ON')
+  db.exec('CREATE TABLE IF NOT EXISTS _migrations (id INTEGER PRIMARY KEY, name TEXT NOT NULL, applied_at TEXT NOT NULL)')
+  const done = new Set((db.prepare('SELECT id FROM _migrations').all() as Row[]).map(r => r.id as number))
+  for (const m of migrations) {
+    if (done.has(m.id)) continue
+    db.exec('BEGIN')
+    try {
+      db.exec(m.sql)
+      db.prepare('INSERT INTO _migrations (id, name, applied_at) VALUES (?, ?, ?)').run(m.id, m.name, iso(new Date()))
+      db.exec('COMMIT')
+    } catch (error) {
+      db.exec('ROLLBACK')
+      throw error
+    }
+  }
+}
+
+// Everything the app asks of the database, in one place. The clock is a parameter so tests can move it.
+export function createStore(db: DatabaseSync, now: () => Date = () => new Date()) {
+  const q = (sql: string, ...args: (string | number | null | Uint8Array)[]) => db.prepare(sql).all(...args) as Row[]
+  const one = (sql: string, ...args: (string | number | null | Uint8Array)[]) => q(sql, ...args)[0]
+  const run = (sql: string, ...args: (string | number | null | Uint8Array)[]) => db.prepare(sql).run(...args)
+  const transaction = <T>(work: () => T): T => {
+    db.exec('BEGIN')
+    try {
+      const result = work()
+      db.exec('COMMIT')
+      return result
+    } catch (error) {
+      db.exec('ROLLBACK')
+      throw error
+    }
+  }
+  const stamp = () => iso(now())
+  const maybe = <T>(row: Row | undefined, convert: (r: Row) => T): T | undefined => row ? convert(row) : undefined
+
+  const store = {
+    transaction,
+
+    // users
+    adminExists: () => one(`SELECT 1 AS x FROM users WHERE role = 'admin'`) !== undefined,
+    createUser(input: { email: string, name: string, role: Role, id?: string }): User {
+      const id = input.id ?? randomUUID()
+      try {
+        run('INSERT INTO users (id, email, name, role, created_at) VALUES (?, ?, ?, ?, ?)', id, input.email.trim(), input.name.trim(), input.role, stamp())
+      } catch (error) {
+        if (error instanceof Error && /UNIQUE/.test(error.message)) throw new Conflict(input.role === 'admin' && /role/.test(error.message) ? 'admin exists' : 'email in use')
+        throw error
+      }
+      return store.getUser(id)!
+    },
+    getUser: (id: string) => maybe(one('SELECT * FROM users WHERE id = ?', id), toUser),
+    getUserByEmail: (email: string) => maybe(one('SELECT * FROM users WHERE email = ?', email.trim()), toUser),
+    listUsers: () => q('SELECT u.*, (SELECT COUNT(*) FROM credentials c WHERE c.user_id = u.id) AS passkeys, EXISTS (SELECT 1 FROM key_slots k WHERE k.user_id = u.id) AS has_key FROM users u ORDER BY u.created_at')
+      .map(r => ({ ...toUser(r), passkeys: r.passkeys as number, hasKey: Boolean(r.has_key) })),
+    setDisabled(id: string, disabled: boolean) {
+      run('UPDATE users SET disabled_at = ? WHERE id = ?', disabled ? stamp() : null, id)
+      if (disabled) run('DELETE FROM sessions WHERE user_id = ?', id)
+    },
+
+    // passkeys
+    addCredential(c: { id: string, userId: string, publicKey: Uint8Array, counter: number, transports?: string[], label?: string }) {
+      run('INSERT INTO credentials (id, user_id, public_key, counter, transports, label, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)', c.id, c.userId, c.publicKey, c.counter, c.transports ? JSON.stringify(c.transports) : null, c.label ?? null, stamp())
+    },
+    getCredential: (id: string) => maybe(one('SELECT * FROM credentials WHERE id = ?', id), toCredential),
+    listCredentials: (userId: string) => q('SELECT * FROM credentials WHERE user_id = ? ORDER BY created_at', userId).map(toCredential),
+    setCounter: (id: string, counter: number) => run('UPDATE credentials SET counter = ? WHERE id = ?', counter, id),
+    deleteCredential(userId: string, id: string): boolean {
+      if (store.listCredentials(userId).length <= 1) return false
+      return Number(run('DELETE FROM credentials WHERE id = ? AND user_id = ?', id, userId).changes) > 0
+    },
+
+    // sessions: the cookie holds a random token, the table its hash
+    createSession(userId: string): string {
+      const token = newToken()
+      run('DELETE FROM sessions WHERE expires_at < ?', stamp())
+      run('INSERT INTO sessions (token_hash, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)', hashToken(token), userId, stamp(), iso(addDays(now(), SESSION_DAYS)))
+      return token
+    },
+    userForSession(token: string): User | undefined {
+      const r = one('SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ? AND u.disabled_at IS NULL', hashToken(token), stamp())
+      return r ? toUser(r) : undefined
+    },
+    deleteSession: (token: string) => run('DELETE FROM sessions WHERE token_hash = ?', hashToken(token)),
+
+    // WebAuthn challenges: one use, a few minutes
+    saveChallenge(kind: string, challenge: string, payload: unknown): string {
+      const id = newToken()
+      run('DELETE FROM challenges WHERE expires_at < ?', stamp())
+      run('INSERT INTO challenges (id, kind, challenge, payload, expires_at) VALUES (?, ?, ?, ?, ?)', id, kind, challenge, JSON.stringify(payload), iso(new Date(now().getTime() + CHALLENGE_MINUTES * 60_000)))
+      return id
+    },
+    takeChallenge(id: string, kind: string): { challenge: string, payload: unknown } | undefined {
+      const r = one('SELECT * FROM challenges WHERE id = ? AND kind = ? AND expires_at > ?', id, kind, stamp())
+      run('DELETE FROM challenges WHERE id = ?', id)
+      return r ? { challenge: r.challenge as string, payload: JSON.parse(r.payload as string) } : undefined
+    },
+
+    // invitations: the link carries the token, the table its hash
+    createInvitation(input: { kind: 'invite' | 'recovery', email: string, role?: 'owner' | 'collaborator', userId?: string, projectId?: string, invitedBy: string }): { invitation: Invitation, token: string } {
+      if (input.kind === 'invite' && store.getUserByEmail(input.email)) throw new Conflict('email in use')
+      const token = newToken()
+      const id = randomUUID()
+      run('INSERT INTO invitations (id, token_hash, kind, email, role, user_id, project_id, invited_by, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', id, hashToken(token), input.kind, input.email.trim(), input.role ?? null, input.userId ?? null, input.projectId ?? null, input.invitedBy, stamp(), iso(addDays(now(), INVITATION_DAYS)))
+      return { invitation: toInvitation(one('SELECT * FROM invitations WHERE id = ?', id)!), token }
+    },
+    // A usable invitation: not accepted, not revoked, not expired.
+    openInvitation(token: string): Invitation | undefined {
+      const r = one('SELECT * FROM invitations WHERE token_hash = ? AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at > ?', hashToken(token), stamp())
+      return r ? toInvitation(r) : undefined
+    },
+    getInvitation: (id: string) => maybe(one('SELECT * FROM invitations WHERE id = ?', id), toInvitation),
+    listInvitations: (invitedBy: string) => q('SELECT * FROM invitations WHERE invited_by = ? ORDER BY created_at DESC', invitedBy).map(toInvitation),
+    revokeInvitation: (id: string) => run('UPDATE invitations SET revoked_at = ? WHERE id = ? AND accepted_at IS NULL AND revoked_at IS NULL', stamp(), id),
+    markAccepted: (id: string) => run('UPDATE invitations SET accepted_at = ? WHERE id = ?', stamp(), id),
+
+    // projects
+    createProject(ownerId: string, name: string): Project {
+      const id = randomUUID()
+      run('INSERT INTO projects (id, name, owner_id, created_at) VALUES (?, ?, ?, ?)', id, name.trim(), ownerId, stamp())
+      return store.getProject(id)!
+    },
+    getProject: (id: string) => maybe(one('SELECT * FROM projects WHERE id = ?', id), toProject),
+    // What a user sees in a list: their own projects, the ones they belong to, and (admin) the ones with an active grant.
+    listProjectsFor(user: { id: string, role: Role }): Project[] {
+      if (user.role === 'admin') return q('SELECT p.* FROM projects p JOIN project_admin_grants g ON g.project_id = p.id AND g.revoked_at IS NULL ORDER BY p.created_at DESC').map(toProject)
+      return q('SELECT * FROM projects WHERE owner_id = ? OR id IN (SELECT project_id FROM project_members WHERE user_id = ?) ORDER BY created_at DESC', user.id, user.id).map(toProject)
+    },
+    addMember: (projectId: string, userId: string) => run('INSERT OR IGNORE INTO project_members (project_id, user_id, added_at) VALUES (?, ?, ?)', projectId, userId, stamp()),
+    removeMember: (projectId: string, userId: string) => run('DELETE FROM project_members WHERE project_id = ? AND user_id = ?', projectId, userId),
+    isMember: (projectId: string, userId: string) => one('SELECT 1 AS x FROM project_members WHERE project_id = ? AND user_id = ?', projectId, userId) !== undefined,
+    listMembers: (projectId: string) => q('SELECT u.* FROM project_members m JOIN users u ON u.id = m.user_id WHERE m.project_id = ? ORDER BY m.added_at', projectId).map(toUser),
+
+    // the owner's grant to the admin
+    grantAdmin(projectId: string, grantedBy: string) {
+      if (!store.adminGrantActive(projectId)) run('INSERT INTO project_admin_grants (id, project_id, granted_by, granted_at) VALUES (?, ?, ?, ?)', randomUUID(), projectId, grantedBy, stamp())
+    },
+    revokeAdmin: (projectId: string) => run('UPDATE project_admin_grants SET revoked_at = ? WHERE project_id = ? AND revoked_at IS NULL', stamp(), projectId),
+    adminGrantActive: (projectId: string) => one('SELECT 1 AS x FROM project_admin_grants WHERE project_id = ? AND revoked_at IS NULL', projectId) !== undefined,
+
+    // key slots
+    setKeySlot(userId: string, sealed: Sealed, setBy: string) {
+      run('INSERT INTO key_slots (user_id, nonce, ciphertext, set_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (user_id) DO UPDATE SET nonce = excluded.nonce, ciphertext = excluded.ciphertext, set_by = excluded.set_by, updated_at = excluded.updated_at', userId, sealed.nonce, sealed.ciphertext, setBy, stamp(), stamp())
+    },
+    getKeySlot(userId: string): (Sealed & { updatedAt: string }) | undefined {
+      const r = one('SELECT * FROM key_slots WHERE user_id = ?', userId)
+      return r ? { nonce: Buffer.from(r.nonce as Uint8Array), ciphertext: Buffer.from(r.ciphertext as Uint8Array), updatedAt: r.updated_at as string } : undefined
+    },
+    deleteKeySlot: (userId: string) => run('DELETE FROM key_slots WHERE user_id = ?', userId),
+
+    // settings
+    getSetting: (key: string) => (one('SELECT value FROM settings WHERE key = ?', key)?.value as string | undefined),
+    setSetting: (key: string, value: string) => run('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value', key, value)
+  }
+  return store
+}
+
+export type Store = ReturnType<typeof createStore>

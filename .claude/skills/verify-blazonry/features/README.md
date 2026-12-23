@@ -4,15 +4,15 @@ This directory is the maintained source for verifying the user-facing behaviour 
 
 ## Baseline preconditions
 
-- Launch with `scripts/launch.sh`: a built server on a free port, the scripted model, empty in-memory state.
+- Launch with `scripts/launch.sh`: a built server on `http://localhost:<free port>`, the scripted model, and an empty database and setup token of its own under `.verify/runs/<run-id>/`.
 - Run `scripts/doctor.sh "$RUN_ID"` and require every line to pass before the first journey.
 - Never drive an instance that this verification run did not start.
-- One instance serves one run: decisions are numbered across the instance's life, so a second run on it sees higher numbers.
+- One instance serves one run. Journeys depend on each other through the people they make: run `onboarding` first, then `projects`, `key-slots`, `account`, then the rest. `onboarding` can run once per instance.
 
 ## Driving conventions
 
 - Start every journey from a launched instance; each journey opens its own browser.
-- Prefer ARIA roles and accessible names. The only test ids are `question-card`, `agent-said` and `decision`.
+- Prefer ARIA roles and accessible names. The only test ids are `question-card`, `agent-said`, `decision`, `invitation-link`, `person`, `project`, `grant-state` and `read-only`.
 - Treat button names as literal: `Start the interview`, `Accept recommendation`, `Edit`, `Use my answer`, `Skip`.
 - Read the page through `ariaSnapshot()`, never through CSS or DOM position.
 - Run `cleanup.sh` at the end, also after a failure. It keeps the proof artifacts.
@@ -27,6 +27,9 @@ This directory is the maintained source for verifying the user-facing behaviour 
 
 ## Features
 
+- [Accounts](./accounts.md) covers setup of the one administrator, invitations, sign-in with passkeys, passkey management and recovery.
+- [Projects](./projects.md) covers projects, collaborators and the administrator's revocable read-only grant.
+- [Admin: model keys](./admin-keys.md) covers the per-user model keys, their secrecy and the installation-key switch.
 - [Home](./home.md) covers the way into the app from `/`: the identity, the source link and the button to the interview spike.
 - [Marketing page](./marketing.md) covers the page in English, Dutch and French: copy, pictures, language switch, layout and footer.
 - [Interview](./interview.md) covers the question card: accept the recommendation, edit the answer, and the draft decision that follows.
