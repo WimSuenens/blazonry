@@ -35,6 +35,14 @@ export default defineNuxtConfig({
     }
   },
 
+  runtimeConfig: {
+    public: {
+      // Where this installation's source is offered, as the AGPL-3.0 asks of every hosted copy. A modified installation
+      // sets NUXT_PUBLIC_SOURCE_URL (when it builds) to its own source.
+      sourceUrl: 'https://github.com/WimSuenens/blazonry'
+    }
+  },
+
   routeRules: {
     '/': { prerender: true },
     '/nl': { prerender: true },

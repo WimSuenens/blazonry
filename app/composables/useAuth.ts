@@ -3,13 +3,20 @@ import { startAuthentication, startRegistration } from '@simplewebauthn/browser'
 export interface SessionUser { id: string, email: string, name: string, role: 'admin' | 'owner' | 'collaborator' }
 interface SessionState { loaded: boolean, setupNeeded: boolean, user: SessionUser | null }
 
+// The sentence of the server in the language the person reads, when this app has it.
+function inLanguage(said: string): string {
+  const locale = useNuxtApp().$i18n.locale.value as string
+  return (locale === 'nl' || locale === 'fr' ? ERRORS[locale][said] : undefined) ?? said
+}
+
 // A call to this installation's own API. A failure carries the server's sentence, which the page shows.
 export async function api<T>(url: string, options: { method?: 'GET' | 'POST' | 'PUT' | 'DELETE', body?: unknown } = {}): Promise<T> {
   try {
     return await $fetch<T>(url, { method: options.method ?? 'GET', body: options.body as never, headers: useRequestHeaders(['cookie']) })
   } catch (error) {
     const e = error as { data?: { statusMessage?: string }, statusMessage?: string }
-    throw new Error(e.data?.statusMessage ?? e.statusMessage ?? 'Something went wrong. Try again.', { cause: error })
+    const said = e.data?.statusMessage ?? e.statusMessage ?? 'Something went wrong. Try again.'
+    throw new Error(inLanguage(said), { cause: error })
   }
 }
 

@@ -380,7 +380,7 @@
     "title": "Export de {name}",
     "facts": "Statut {status}, version {version}.",
     "bundle": "Télécharger le dossier de marque",
-    "bundleText": "Un zip avec les fichiers ci-dessous, dans la disposition de dossier du plugin branding, pour qu’un dépôt les utilise tels quels. Ce qui manque est nommé dans README.txt.",
+    "bundleText": "Un zip avec les fichiers ci-dessous, dans la disposition de dossier du plugin branding. Un dépôt peut l’utiliser tel quel. Ce qui manque est nommé dans README.txt.",
     "download": "Télécharger",
     "needsApproval": "Fait seulement à partir d’un livre de marque approuvé. Encore en brouillon : {drafts}.",
     "fontsLink": "Ajouter des fichiers de polices",

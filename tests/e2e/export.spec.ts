@@ -295,3 +295,34 @@ test('a piece is reviewed against the book: measured findings, what could not be
   await page.getByTestId(`review-remove-${kept[0]!.ref}`).click()
   await expect(page.getByTestId('review-kept')).toHaveCount(2)
 })
+
+test('a refusal of the server is shown in the language the person reads', async ({ page }) => {
+  await page.goto('/projects')
+  await page.getByLabel('Name of the project').fill('Empty shop')
+  await page.getByRole('button', { name: 'Create the project' }).click()
+  await page.getByRole('heading', { name: 'Empty shop', level: 1 }).waitFor()
+  const id = new URL(page.url()).pathname.split('/').pop()!
+  for (const [prefix, said] of [['/nl', 'Het merkboek bevat nog geen besluiten.'], ['/fr', 'La charte ne contient encore aucune décision.'], ['', 'The brand book holds no decisions yet.']] as const) {
+    await page.goto(`${prefix}/projects/${id}/review`)
+    await page.getByTestId('review-text').fill('Some text.')
+    await page.getByTestId('review-run').click()
+    await expect(page.getByTestId('review-error')).toContainText(said)
+  }
+})
+
+test('the server says it is healthy, every response carries the security headers, and the footer offers the source', async ({ page }) => {
+  const health = await page.request.get('/api/health')
+  expect(health.status()).toBe(200)
+  expect(await health.json()).toEqual({ ok: true })
+  for (const path of ['/login', '/api/health', '/api/session']) {
+    const headers = (await page.request.get(path)).headers()
+    expect(headers['x-content-type-options'], path).toBe('nosniff')
+    expect(headers['x-frame-options'], path).toBe('SAMEORIGIN')
+    expect(headers['referrer-policy'], path).toBe('same-origin')
+  }
+  // A built page keeps the stricter policy of its own route.
+  const guide = await page.request.get(`/api/projects/${projectId}/guide.html`)
+  expect(guide.headers()['x-content-type-options']).toBe('nosniff')
+  await page.goto('/login')
+  await expect(page.getByRole('link', { name: 'Source code' })).toHaveAttribute('href', 'https://github.com/WimSuenens/blazonry')
+})

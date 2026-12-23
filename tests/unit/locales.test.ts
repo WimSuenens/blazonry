@@ -1,5 +1,6 @@
 import fs from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { ERRORS } from '../../app/utils/errors'
 
 type Tree = { [key: string]: string | Tree | (string | Tree)[] }
 const LOCALES = ['en', 'nl', 'fr'] as const
@@ -35,9 +36,9 @@ describe('locales', () => {
   })
 })
 
-// The brand's counted rules for copy (brand.md D13 and D14), checked on every language of the marketing page and of the
-// account, admin and project pages.
-const COPY = /^(meta\.description|hero|how|why|decisions|files|knowledge|open|footer|login|setup|invite|account|admin|projects)\b/
+// The brand's counted rules for copy (brand.md D13 and D14), checked on every text of the app in every language, except the
+// demo components, which show sample answers of a fictional company.
+const COPY = /^(?!demo\b)/
 const NEVER = ['magic', 'instantly', 'generate', 'stunning', 'ai-powered']
 
 describe('marketing copy follows the brand', () => {
@@ -60,4 +61,46 @@ describe('marketing copy follows the brand', () => {
       }
     })
   }
+})
+
+// Every key a page or a script asks for by its literal name is a key of the English file. A key built at run time
+// (`t(`a.${b}`)`) is not seen here.
+describe('keys in use', () => {
+  const files = (dir: string): string[] => fs.readdirSync(dir, { withFileTypes: true }).flatMap(e => (e.isDirectory() ? files(`${dir}/${e.name}`) : /\.(vue|ts)$/.test(e.name) ? [`${dir}/${e.name}`] : []))
+  const keys = Object.keys(messages.en!)
+  it('exist in the English file', () => {
+    const missing: string[] = []
+    let seen = 0
+    for (const file of files('app')) {
+      for (const m of fs.readFileSync(file, 'utf8').matchAll(/\b(?:t|\$t|tm|rt)\(\s*'([^'$`]+)'/g)) {
+        seen++
+        const key = m[1]!
+        if (!keys.some(k => k === key || k.startsWith(`${key}.`))) missing.push(`${file}: ${key}`)
+      }
+    }
+    expect(seen).toBeGreaterThan(200)
+    expect(missing).toEqual([])
+  })
+})
+
+// The sentences the server answers with are English; the app shows the Dutch or French one from `app/utils/errors.ts`.
+describe('the sentences of the server', () => {
+  const serverFiles = (dir: string): string[] => fs.readdirSync(dir, { withFileTypes: true }).flatMap(e => (e.isDirectory() ? serverFiles(`${dir}/${e.name}`) : e.name.endsWith('.ts') ? [`${dir}/${e.name}`] : []))
+  const fixed = new Set<string>(['Something went wrong. Try again.'])
+  for (const file of serverFiles('server')) {
+    for (const m of fs.readFileSync(file, 'utf8').matchAll(/statusMessage:\s*(?:'((?:[^'\\]|\\.)*)'|"((?:[^"\\]|\\.)*)"|`([^`$]*)`)/g)) fixed.add((m[1] ?? m[2] ?? m[3])!.replace(/\\'/g, '\''))
+  }
+
+  it.each(['nl', 'fr'] as const)('%s has every fixed sentence, and no sentence that is gone', (locale) => {
+    expect(fixed.size).toBeGreaterThan(60)
+    expect(Object.keys(ERRORS[locale]).sort()).toEqual([...fixed].sort())
+  })
+
+  it.each(['nl', 'fr'] as const)('%s follows the brand copy rules', (locale) => {
+    for (const [english, text] of Object.entries(ERRORS[locale])) {
+      expect(text, english).not.toContain('!')
+      expect(text.trim(), english).not.toBe('')
+      for (const sentence of text.split(/(?<=[.:?])\s+/)) expect(sentence.split(/\s+/).length, `${locale}: ${text}`).toBeLessThanOrEqual(20)
+    }
+  })
 })

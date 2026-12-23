@@ -4,6 +4,7 @@ import screens from '~/assets/screens.json'
 definePageMeta({ auth: 'public' })
 
 const { t, tm, rt, locale } = useI18n()
+const sourceUrl = useSourceUrl()
 const localePath = useLocalePath()
 
 useSeoMeta({ title: () => t('meta.title'), description: () => t('meta.description'), ogTitle: () => t('meta.title'), ogDescription: () => t('meta.description') })
@@ -46,7 +47,7 @@ const principles = computed(() => (tm('knowledge.items') as { term: unknown, gra
             size="xl"
             color="neutral"
             variant="outline"
-            :to="SOURCE_URL"
+            :to="sourceUrl"
           >
             {{ t('hero.source') }}
           </UButton>
@@ -216,7 +217,7 @@ const principles = computed(() => (tm('knowledge.items') as { term: unknown, gra
           size="lg"
           color="neutral"
           variant="outline"
-          :to="SOURCE_URL"
+          :to="sourceUrl"
         >
           {{ t('open.source') }}
         </UButton>

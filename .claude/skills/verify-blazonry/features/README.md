@@ -39,6 +39,7 @@ This directory is the maintained source for verifying the user-facing behaviour 
 - [Export](./export.md) covers the style guide, the tokens, font files with their licence texts, and the branding folder as one zip.
 - [Icons](./icons.md) covers the library icon set: measured, checked against the decisions, and its specimens and licence text in the pages and the zip.
 - [Own icons](./own-icons.md) covers the brand's own icons: concepts drawn in three directions, one kept per concept, and where they show up.
+- [Deployment](./deployment.md) covers the Docker image: health, one volume, the headers, the source link, and that a new container on the same volume is the same installation.
 - [Review](./review.md) covers the review of a piece against the book: measured checks, the model's reading, severities, coverage and the kept reports.
 - [Templates](./templates.md) covers the four templates: a layout and a comment chosen from lo-fi mockups, the HTML built from the book, and where it shows up.
 - [Logo](./logo.md) covers logo files (uploaded and checked, or drawn as concepts), and where the logo shows up: presentation, guide and zip.

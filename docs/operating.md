@@ -1,0 +1,53 @@
+# Operating Blazonry
+
+For whoever runs an installation.
+
+## What runs
+
+One Node 24 process. It serves the app and its API and keeps its data in one folder. It calls out only where this page says.
+
+| Setting | What it does |
+|---|---|
+| `BLAZONRY_DATA_DIR` | The folder with `blazonry.db` and `secret.key`. In the image: `/data`, the one volume. |
+| `BLAZONRY_MODEL` | The model the interview, the drawings and the review use, as a Mastra id such as `anthropic/claude-haiku-5-5`. Empty: a scripted model that needs no key and always answers the same. |
+| the provider key | For example `ANTHROPIC_API_KEY`. The administrator can also save a key per user in the app. |
+| `BLAZONRY_SECRET` | Encrypts the keys saved per user (32 characters or more). Empty: Blazonry makes one in the data folder. |
+| `BLAZONRY_SETUP_TOKEN` | The token for `/setup`. Empty: a random one is written to the log while there is no administrator. |
+| `BLAZONRY_ORIGIN` | The address people open Blazonry on, when it differs from what the server sees. Passkeys and the cross-site check need it behind a proxy. |
+| `BLAZONRY_CONTEXT_ALLOW_PRIVATE` | `true` lets the context step read addresses inside a private network. Off by default. |
+| `BLAZONRY_NO_LOOKUPS` | `true` stops every outbound lookup other than the model: icon sets and licence texts are not fetched. |
+| `NUXT_PUBLIC_SOURCE_URL` | Where this copy's source is, shown in the footer. Set it when you build a modified copy. |
+| `PORT`, `NITRO_HOST` | Where the server listens. The image uses `3000` on `0.0.0.0`. |
+
+## Behind a proxy
+
+Put TLS in front. Pass the host and the protocol (`X-Forwarded-Host`, `X-Forwarded-Proto`) and set `BLAZONRY_ORIGIN` to the public address, for example `https://blazonry.example.org`. Passkeys are tied to that host name: changing the name makes every passkey unusable, and recovery links from the administrator are then the way back in. Streams of the interview are server-sent events: do not let the proxy buffer them.
+
+Blazonry sets `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` and `Permissions-Policy` on every response. It does not set `Strict-Transport-Security`: that belongs to the proxy that terminates TLS.
+
+## Backups and upgrades
+
+Back up the whole data folder or volume while the server runs or stopped. It holds the database (WAL mode, so copy the `-wal` and `-shm` files with it) and `secret.key`. A database without its secret loses the saved model keys, not the brand books.
+
+```
+docker compose pull   # or: git pull && docker compose build
+docker compose up -d
+```
+
+The database migrates itself on start. There is no downgrade: restore the backup to go back.
+
+## What leaves the machine
+
+- **The model provider** gets the context the owner adds, the answers, the decisions, the pieces under review and the drawing briefs. Nothing else.
+- **Websites** the owner names as context are read from the server.
+- **jsDelivr** serves the icon sets (Heroicons, Lucide, Tabler) and their licence texts. They are fetched when an owner measures or uses a set. Only the set name is in the request. `BLAZONRY_NO_LOOKUPS=true` switches this off.
+
+No analytics, no telemetry, no email: invitations and recovery links are one-time links that a person sends.
+
+## Health
+
+`GET /api/health` answers `{"ok":true}` when the database answers, and 503 otherwise. It carries nothing else. The image's health check uses it.
+
+## Checking an installation
+
+`.claude/skills/verify-blazonry/scripts/docker-smoke.sh` builds the image and starts it with one volume. It drives the sign-up and export journeys against the container. Then it starts a new container on the same volume and checks that the administrator and the passkeys are still there. It removes what it made.
