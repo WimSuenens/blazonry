@@ -274,6 +274,8 @@
     "working": "Preparing the next question.",
     "written": "Written down in this sitting",
     "stopped": "The interview stopped",
+    "retry": "Try again",
+    "keyRefused": "The model provider refused the key. Ask the administrator to check it.",
     "noAccess": "You cannot interview this project.",
     "progress": "{answered} of {total} questions answered, {skipped} skipped.",
     "waiting": "What is left rests on sections that someone else is answering: {sections}. Come back when they are done.",

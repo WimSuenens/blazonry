@@ -274,6 +274,8 @@
     "working": "De volgende vraag wordt klaargemaakt.",
     "written": "Opgeschreven in deze sessie",
     "stopped": "Het interview is gestopt",
+    "retry": "Probeer opnieuw",
+    "keyRefused": "De modelaanbieder heeft de sleutel geweigerd. Vraag de beheerder hem na te kijken.",
     "noAccess": "Je kunt dit project niet interviewen.",
     "progress": "{answered} van {total} vragen beantwoord, {skipped} overgeslagen.",
     "waiting": "Wat overblijft hangt af van secties die iemand anders beantwoordt: {sections}. Kom terug als ze klaar zijn.",

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Starts a built Blazonry server for verification on a free port, with the scripted model, an empty database of its own
-# and a setup token of its own, and waits until it is usable. Usage: launch.sh [--no-build]   Prints RUN_ID=, URL= and STATE= lines.
+# and a setup token of its own, and waits until it is usable. Usage: [VERIFY_MODEL=<provider/model>] launch.sh [--no-build]   Prints RUN_ID=, URL= and STATE= lines.
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
 cd "$root"
@@ -20,7 +20,7 @@ data_dir="$root/$run_dir/data"
 setup_token="verify-$(node -e "console.log(require('crypto').randomBytes(9).toString('base64url'))")"
 mkdir -p "$data_dir"
 
-BLAZONRY_MODEL= BLAZONRY_DATA_DIR="$data_dir" BLAZONRY_SETUP_TOKEN="$setup_token" PORT="$port" NITRO_HOST=127.0.0.1 nohup node .output/server/index.mjs > "$run_dir/server.log" 2>&1 &
+BLAZONRY_MODEL="${VERIFY_MODEL:-}" BLAZONRY_DATA_DIR="$data_dir" BLAZONRY_SETUP_TOKEN="$setup_token" PORT="$port" NITRO_HOST=127.0.0.1 nohup node .output/server/index.mjs > "$run_dir/server.log" 2>&1 &
 pid=$!
 disown
 
@@ -38,8 +38,8 @@ curl -sf "$url/api/session" > /dev/null 2>&1 || { echo "server never answered on
 [[ "$(curl -s -o /dev/null -w '%{http_code}' -X POST "$url/api/projects/none/interview" -H 'content-type: application/json' -d '{}')" == 401 ]] || { echo "the interview route did not refuse a visitor who is not signed in" >&2; tail -20 "$run_dir/server.log" >&2; stop; exit 1; }
 
 dirty=false; [[ -n "$(git status --porcelain -- app server i18n public scripts nuxt.config.ts package.json 2>/dev/null)" ]] && dirty=true
-printf '{"runId":"%s","pid":%s,"port":%s,"url":"%s","model":"scripted","dataDir":"%s","setupToken":"%s","gitSha":"%s","dirty":%s,"startedAt":"%s"}\n' \
-  "$run_id" "$pid" "$port" "$url" "$data_dir" "$setup_token" "$(git rev-parse --short HEAD 2>/dev/null || echo none)" "$dirty" "$(date -u +%FT%TZ)" > "$run_dir/state.json"
+printf '{"runId":"%s","pid":%s,"port":%s,"url":"%s","model":"%s","dataDir":"%s","setupToken":"%s","gitSha":"%s","dirty":%s,"startedAt":"%s"}\n' \
+  "$run_id" "$pid" "$port" "$url" "${VERIFY_MODEL:-scripted}" "$data_dir" "$setup_token" "$(git rev-parse --short HEAD 2>/dev/null || echo none)" "$dirty" "$(date -u +%FT%TZ)" > "$run_dir/state.json"
 echo "RUN_ID=$run_id"
 echo "URL=$url"
 echo "STATE=$root/$run_dir/state.json"

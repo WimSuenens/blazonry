@@ -10,6 +10,7 @@ The owner of a project answers 36 questions of strategy and identity, one card a
 - `interview-why` opens the note that says why the question is asked.
 - `interview-skip` skips the card: nothing is written, the question counts as skipped and comes back only when nothing else is open.
 - `interview-progress` shows `<n> of 36 questions answered, <m> skipped.` and the decisions written so far.
+- `interview-stopped` says in plain words why a run stopped (a refused key, no key and the fallback off) and offers `Try again`; no card is left on screen.
 - `interview-order` follows the order of the branding plugin; Naming, Colour and Type wait for Audience, Personality and tone and Core message, Imagery waits for Colour.
 
 ## How to get to it (user POV)
@@ -26,6 +27,8 @@ Preconditions:
 - **Accept.** `node .claude/skills/verify-blazonry/scripts/drive.mjs "$RUN_ID" interview-accept`. After `Accept recommendation` the status line reads `Written down as a draft decision.`, one `decision` shows the recommended text and `draft`, the progress reads `1 of 36 questions answered, 0 skipped.` and the next card is `What will the company refuse?`.
 - **Edit.** `... "$RUN_ID" interview-edit`. After `Edit`, a textbox named `Your answer` appears; after `Use my answer` the decision shows `We fix bikes within two working days.`
 - **Why and skip.** `... "$RUN_ID" interview-skip-why`. The note is closed until `Why do we ask this?` is pressed, then `why` shows the reason. `Skip` writes no decision (the exported `brand.md` holds none), the progress reads `0 of 36 questions answered, 1 skipped.` and the next card is shown.
+- **Failures.** `... "$RUN_ID" interview-failures`, on an instance launched with `VERIFY_MODEL=anthropic/claude-haiku-5-5` and a dummy `ANTHROPIC_API_KEY` (no call that costs anything is made). With an invalid key in the owner's slot the alert reads `The model provider refused the key. Ask the administrator to check it.`; with no key and the fallback off, `No model key is set for you. Ask the admin.` Both show `Try again`, no raw JSON and no card.
+- **Real model.** `real-model` is a smoke test, not part of the sequence: launch with `VERIFY_MODEL=<provider/model>`, run `onboarding` and `projects`, then run it with the provider key in the environment (`set -a; . ./.env; set +a`). `VERIFY_HEADED=1` opens a visible browser. It records `cards.json` and a `brand-<run>.md` per project and scans its evidence for the key. It asserts on what the model did, not on its wording.
 - **Proof.** `.verify/artifacts/<run-id>/<journey>/1-question-card.png`, `2-decision-written.png` (with `.aria.txt`) and `agent-run-1.sse`, `agent-run-2.sse`. The second transcript holds the `TOOL_CALL_RESULT` of `write_decision` with the decision id and `draft`.
 
 ## Gotchas

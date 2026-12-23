@@ -2,7 +2,7 @@
 // Drives one journey of the feature map against a launched instance and writes the proof.
 //   node .claude/skills/verify-blazonry/scripts/drive.mjs <run-id> <journey>
 // Journeys: home, marketing-locales, onboarding, projects, key-slots, account, interview-accept, interview-edit,
-// interview-skip-why, delegation, brand-book, agent-stream. `onboarding` runs first on a fresh instance: it makes the people the other journeys sign in as.
+// interview-skip-why, delegation, brand-book, agent-stream. `real-model` and `interview-failures` need an instance launched with VERIFY_MODEL (see their comments). `onboarding` runs first on a fresh instance: it makes the people the other journeys sign in as.
 // Exit 0 when every assertion held.
 import { chromium } from '@playwright/test'
 import assert from 'node:assert/strict'
@@ -13,6 +13,8 @@ import { fileURLToPath } from 'node:url'
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..')
 const [runId, journeyName] = process.argv.slice(2)
 const journeys = {}
+// VERIFY_HEADED=1 opens a visible browser, so a person can follow the journey.
+const launchOptions = process.env.VERIFY_HEADED ? { headless: false, slowMo: 250 } : {}
 const stamp = Date.now().toString(36)
 
 const askQuestion = { name: 'ask_question', description: 'Show the owner a question card.', parameters: { type: 'object', properties: { id: { type: 'string' }, title: { type: 'string' }, body: { type: 'string' }, recommendation: { type: 'string' } }, required: ['id', 'title', 'body', 'recommendation'] } }
@@ -61,7 +63,7 @@ async function signInOn(page, ctx, destination = /\/(projects|admin)$/) {
 // Runs a browser journey and keeps every interview run's response as a transcript next to the screenshots. With `as`, the
 // browser starts signed in as that person, by their passkey. The body gets `tools.device(who)` for a second browser.
 async function inBrowser(ctx, body, { as } = {}) {
-  const browser = await chromium.launch()
+  const browser = await chromium.launch(launchOptions)
   const main = await openDevice(browser, as)
   const page = main.page
   const responses = []
@@ -96,7 +98,9 @@ async function inBrowser(ctx, body, { as } = {}) {
     for (const r of responses) {
       n += 1
       const file = `agent-run-${n}.sse`
-      fs.writeFileSync(path.join(ctx.out, file), await r.text().catch(() => '(response body not readable)'))
+      // A stream that never ended must not hold the journey up.
+      const body = await Promise.race([r.text().catch(() => '(response body not readable)'), new Promise(resolve => setTimeout(resolve, 5000, '(response body not finished)'))])
+      fs.writeFileSync(path.join(ctx.out, file), body)
       ctx.artifacts.push(file)
     }
     await browser.close()
@@ -380,7 +384,7 @@ journeys['brand-book'] = {
 
 // The session cookie of a person who signed in with their passkey in a browser, for a client that speaks HTTP.
 async function sessionCookie(ctx, who) {
-  const browser = await chromium.launch()
+  const browser = await chromium.launch(launchOptions)
   try {
     const device = await openDevice(browser, who)
     await signInOn(device.page, ctx)
@@ -711,6 +715,136 @@ journeys.account = {
       await replay.page.goto(url)
       await replay.page.getByText('This link is not valid any more').waitFor()
     }, { as: 'owner' })
+  }
+}
+
+// A short run on a REAL model, not part of the normal sequence: launch with VERIFY_MODEL=<provider/model> and the provider
+// key in the environment (ANTHROPIC_API_KEY, from the untracked .env), and run this journey with the same environment.
+// The installation key serves the first runs; one run then uses the key in the owner's slot, put there through the admin
+// route. The key goes into no screenshot, log or artifact: the journey scans its evidence for it at the end. Needs
+// `onboarding` and `projects` to have run. It records what the model did (cards.json) instead of asserting on its wording.
+journeys['real-model'] = {
+  feature: 'interview',
+  entry: 'browser: a project\'s /interview on a real model; the owner\'s key slot; failure paths',
+  async run(ctx) {
+    needPerson('admin')
+    needPerson('owner')
+    const key = process.env.ANTHROPIC_API_KEY
+    assert.ok(key && ctx.state.model !== 'scripted', 'precondition: launch with VERIFY_MODEL and run with ANTHROPIC_API_KEY in the environment')
+    const log = { cards: [], failures: {} }
+    const save = () => {
+      fs.writeFileSync(path.join(ctx.out, 'cards.json'), JSON.stringify(log, null, 2))
+      if (!ctx.artifacts.includes('cards.json')) ctx.artifacts.push('cards.json')
+    }
+    const ownerEmail = people().owner.email
+    await inBrowser(ctx, async (admin, snap, t) => {
+      const users = await (await admin.request.get(ctx.url + '/api/admin/users')).json()
+      const ownerId = users.find(u => u.email === ownerEmail).id
+      const setKey = async value => assert.equal((await admin.request.put(`${ctx.url}/api/admin/users/${ownerId}/key`, { data: { key: value } })).status(), 200)
+      const owner = await t.device('owner')
+      const page = owner.page
+
+      // One question card per step. `plan` says what to do with each: accept or skip.
+      const run = async (label, language, plan, projectName) => {
+        await page.goto(ctx.url + '/projects')
+        await page.getByLabel('Name of the project').fill(projectName)
+        await page.getByLabel('Language of the brand book').selectOption({ label: { en: 'English', nl: 'Nederlands', fr: 'Français' }[language] })
+        await page.getByRole('button', { name: 'Create the project' }).click()
+        await page.getByRole('heading', { name: projectName, level: 1 }).waitFor()
+        const projectId = new URL(page.url()).pathname.split('/').pop()
+        await page.goto(`${ctx.url}/projects/${projectId}/interview`)
+        await page.getByRole('button', { name: 'Start the interview' }).click()
+        let previous = ''
+        for (const step of plan) {
+          const heading = card(page).getByRole('heading').first()
+          await heading.waitFor({ timeout: 120000 })
+          await page.waitForFunction(prev => document.querySelector('[data-testid="question-card"] h1, [data-testid="question-card"] h2, [data-testid="question-card"] h3, [data-testid="question-card"] h4')?.textContent !== prev, previous, { timeout: 120000 })
+          const title = await heading.innerText()
+          previous = title
+          await card(page).getByText('Why do we ask this?').click().catch(() => {})
+          const text = await card(page).innerText()
+          const why = await card(page).getByTestId('why').innerText().catch(() => '')
+          const entry = { run: label, language, step, title, card: text, why }
+          if (step === 'accept') await card(page).getByRole('button', { name: 'Accept recommendation' }).click()
+          else await card(page).getByRole('button', { name: 'Skip' }).click()
+          await snap(`${label}-${log.cards.filter(c => c.run === label).length + 1}-${step}`)
+          log.cards.push(entry)
+          save()
+        }
+        await page.waitForTimeout(8000)
+        const decisions = await page.getByTestId('decision').allInnerTexts()
+        const book = await (await page.request.get(`${ctx.url}/api/projects/${projectId}/brand.md`)).text()
+        fs.writeFileSync(path.join(ctx.out, `brand-${label}.md`), book)
+        ctx.artifacts.push(`brand-${label}.md`)
+        log[`decisions-${label}`] = decisions
+        save()
+        return projectId
+      }
+      // Language-dependent button names: the interview page speaks the language of the interface, which is English here.
+      await run('en', 'en', ['accept', 'accept', 'skip', 'accept', 'accept'], `Smoke en ${stamp}`)
+      await run('nl', 'nl', ['accept', 'accept'], `Smoke nl ${stamp}`)
+      await run('fr', 'fr', ['accept', 'accept'], `Smoke fr ${stamp}`)
+      // The same, on the key in the owner's own slot.
+      await setKey(key)
+      await run('slot', 'en', ['accept'], `Smoke slot ${stamp}`)
+    }, { as: 'admin' })
+    // The key must be nowhere in the evidence.
+    const leaked = []
+    const scan = (dir) => {
+      for (const f of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, f.name)
+        if (f.isDirectory()) scan(full)
+        else if (fs.readFileSync(full).includes(key)) leaked.push(path.relative(root, full))
+      }
+    }
+    scan(ctx.out)
+    assert.deepEqual(leaked, [], `the key appears in: ${leaked.join(', ')}`)
+  }
+}
+
+// What the owner sees when the model cannot run. Needs an instance launched with VERIFY_MODEL (any model id: no call
+// that costs anything is made, because every key here is missing or invalid) and `onboarding`, `projects` before it.
+journeys['interview-failures'] = {
+  feature: 'interview',
+  entry: 'browser: a project\'s /interview with a refused key, and with no key and the fallback off',
+  async run(ctx) {
+    needPerson('admin')
+    needPerson('owner')
+    assert.ok(ctx.state.model !== 'scripted', 'precondition: launch with VERIFY_MODEL=<provider/model>')
+    const ownerEmail = people().owner.email
+    await inBrowser(ctx, async (admin, snap, t) => {
+      const users = await (await admin.request.get(ctx.url + '/api/admin/users')).json()
+      const ownerId = users.find(u => u.email === ownerEmail).id
+      const owner = await t.device('owner')
+      const page = owner.page
+      const failure = async (name, prepare, expected) => {
+        await prepare()
+        const projectId = await newProject(page, ctx, `Fail ${name} ${stamp}`)
+        await startInterview(page, ctx, projectId)
+        const alert = page.getByRole('alert').first()
+        await alert.waitFor({ timeout: 60000 })
+        const text = await alert.innerText()
+        assert.match(text, /The interview stopped/)
+        assert.match(text, expected, `the message was: ${text}`)
+        assert.ok(!/[{}]/.test(text), `the message holds raw JSON: ${text}`)
+        assert.equal(await card(page).count(), 0, 'a card is shown after the failure')
+        await page.getByRole('button', { name: 'Try again' }).waitFor()
+        await snap(`${name}-1-stopped`, page)
+        // Trying again meets the same wall, and the owner stays in control.
+        await page.getByRole('button', { name: 'Try again' }).click()
+        await alert.waitFor()
+        await page.getByRole('button', { name: 'Try again' }).waitFor()
+        assert.match(await alert.innerText(), expected)
+      }
+      await failure('invalid-key', async () => {
+        assert.equal((await admin.request.put(`${ctx.url}/api/admin/users/${ownerId}/key`, { data: { key: 'sk-ant-invalid-smoke-00000000000000000000' } })).status(), 200)
+      }, /The model provider refused the key\. Ask the administrator to check it\./)
+      await failure('no-key-no-fallback', async () => {
+        assert.equal((await admin.request.delete(`${ctx.url}/api/admin/users/${ownerId}/key`)).status(), 200)
+        assert.equal((await admin.request.put(`${ctx.url}/api/admin/settings`, { data: { fallbackToInstallationKey: false } })).status(), 200)
+      }, /No model key is set for you\. Ask the admin\./)
+      assert.equal((await admin.request.put(`${ctx.url}/api/admin/settings`, { data: { fallbackToInstallationKey: true } })).status(), 200)
+    }, { as: 'admin' })
   }
 }
 
