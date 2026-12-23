@@ -204,8 +204,12 @@ async function addContext(page, ctx, projectId, text = BIKE_CONTEXT) {
   assert.equal(added.status(), 200, `adding context failed: ${await added.text()}`)
 }
 
+// The page answers only after hydration (plugins/hydrated.client.ts): a field filled before is emptied again.
+const hydrated = page => page.waitForFunction(() => document.documentElement.dataset.hydrated === 'true')
+
 async function newProject(page, ctx, name, context = null) {
   await page.goto(ctx.url + '/projects')
+  await hydrated(page)
   await page.getByLabel('Name of the project').fill(name)
   await page.getByRole('button', { name: 'Create the project' }).click()
   await page.getByRole('heading', { name, level: 1 }).waitFor()

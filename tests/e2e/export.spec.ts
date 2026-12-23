@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures'
 import fs from 'node:fs'
 import { serializeDoc } from '../../server/interview/brand'
 import { fullBook } from '../unit/book-fixture'

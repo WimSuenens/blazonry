@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures'
 import type { Page } from '@playwright/test'
 import fs from 'node:fs'
 import { addDecision, serializeDoc, setList, skeleton } from '../../server/interview/brand'
