@@ -1,0 +1,75 @@
+---
+name: verify-blazonry
+description: Launch the built Blazonry app (Nuxt 4 server with the Mastra interviewer behind AG-UI), drive its real user paths in a browser and over HTTP, and capture proof. Use when a change to app/, server/ or nuxt.config.ts needs showing that it works, after every slice, or when something looks broken in a built server.
+---
+
+# Verify Blazonry
+
+Blazonry is a Nuxt 4 app: pages in `app/`, one streaming route `POST /api/agent` in `server/` that runs a Mastra agent and speaks AG-UI over server-sent events. Verification drives the **built** server (`.output/`), not `pnpm dev`: a traced build once failed on the first agent call while dev and the unit tests passed.
+
+Every command runs from the repo root. Each launch is its own instance (free port, own state under `.verify/`), so two runs never share anything and you never drive a server you did not start.
+
+## Launch
+
+```
+.claude/skills/verify-blazonry/scripts/launch.sh          # builds first; add --no-build to reuse .output
+```
+
+It starts `node .output/server/index.mjs` on a free port with `BLAZONRY_MODEL` empty (the scripted model: no provider key, no cost, fixed answers) and no stored state. It returns only when the page answers **and** the agent route starts a run, and prints `RUN_ID=`, `URL=` and `STATE=`. Keep the `RUN_ID`: every other step takes it. A failed launch prints the server log and stops what it started.
+
+The decisions live in server memory today. A fresh launch starts empty, and decision numbers (`D1`, `D2`, ...) count up within one instance. When a real database arrives, this section names its data directory and the launch gives each run its own.
+
+## Doctor
+
+```
+.claude/skills/verify-blazonry/scripts/doctor.sh "$RUN_ID"
+```
+
+Read-only. Passes when the recorded process is alive and is our server, the port belongs to that pid, `/spike` answers 200, the agent route starts a run, and the build is not older than `app/`, `server/`, `nuxt.config.ts`, `package.json` or the lockfile. Run it first whenever anything looks off. A stale build fails it: rebuild before you believe any proof.
+
+## Drive
+
+```
+node .claude/skills/verify-blazonry/scripts/drive.mjs "$RUN_ID" <journey>
+```
+
+| Journey | Feature | Entry point |
+|---|---|---|
+| `home` | [home](features/home.md) | browser `/` |
+| `interview-accept` | [interview](features/interview.md) | browser `/spike`, "Accept recommendation" |
+| `interview-edit` | [interview](features/interview.md) | browser `/spike`, "Edit", "Use my answer" |
+| `agent-stream` | [agent-stream](features/agent-stream.md) | HTTP `POST /api/agent` |
+
+Read [features/README.md](features/README.md) before driving: it holds the baseline and conventions, and each feature file says what proves it. Selectors are ARIA roles and accessible names, plus the `data-testid` values `question-card`, `agent-said` and `decision`. Exit code 0 means every assertion held.
+
+`pnpm test:e2e` and `pnpm vitest run` are the repo's own tests. They start their own server on port 3100 and stay green independently; they are not proof for a verification run.
+
+## Evidence
+
+Each journey writes to `.verify/artifacts/<run-id>/<journey>/`: an ARIA snapshot (with the URL) and a full-page screenshot per step, every `/api/agent` response as `agent-run-<n>.sse`, and `result.json` with the feature ID, the entry point and the verdict.
+
+- Exercise the user path: click the buttons, send the HTTP request. Never call internals, and never seed state through anything but the UI or the route.
+- Capture the action and the result: the question card before the answer, the decision after it.
+- Verify the side effect with a second view: the `write_decision` result in the server's own stream (`TOOL_CALL_RESULT` with the decision id and `draft`), next to what the page shows.
+- The scripted model is the one allowed substitution: it replaces the paid provider. A real-model run is a separate proof (`BLAZONRY_MODEL` plus its key, never written to disk) and is not claimed unless it ran.
+
+## Cleanup
+
+```
+.claude/skills/verify-blazonry/scripts/cleanup.sh "$RUN_ID"
+```
+
+Stops the process recorded for that run (checked to be our server first, never by name), removes `.verify/runs/<run-id>/`, and copies the server log and state next to the artifacts. The artifacts stay. After a failed attempt, run cleanup before launching again, so no port or process is left behind.
+
+## Helpers
+
+| Script | Use |
+|---|---|
+| `scripts/launch.sh [--no-build]` | build and start an instance, wait until usable |
+| `scripts/doctor.sh <run-id>` | read-only health check |
+| `scripts/drive.mjs <run-id> <journey>` | run one journey and write the proof |
+| `scripts/cleanup.sh <run-id>` | stop the instance, keep the evidence |
+
+## Keeping it honest
+
+This skill is part of the work. A slice that adds or changes a user-facing path ends with its feature file in `features/` written or updated, a journey in `drive.mjs` for it, and one green run of that journey. A journey that fails because a precondition is missing reports that; it is never weakened to pass. `/pstack:maintain-verification-skill` audits the map against the app.
