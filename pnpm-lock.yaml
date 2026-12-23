@@ -20,12 +20,9 @@ importers:
       '@ag-ui/mastra':
         specifier: ^2.1.1
         version: 2.1.1(@ag-ui/client@1.0.6(zod@4.6.7))(@ag-ui/core@1.0.6(zod@4.6.7))(@mastra/core@1.91.0(@bufbuild/protobuf@2.17.0)(@opentelemetry/api@1.9.1)(rxjs@7.8.1)(zod@4.6.7))
-      '@iconify-json/lucide':
-        specifier: ^1.2.168
-        version: 1.2.169
-      '@iconify-json/simple-icons':
-        specifier: ^1.2.107
-        version: 1.2.107
+      '@iconify-json/heroicons':
+        specifier: ^1.2.3
+        version: 1.2.3
       '@mastra/core':
         specifier: ^1.91.0
         version: 1.91.0(@bufbuild/protobuf@2.17.0)(@opentelemetry/api@1.9.1)(rxjs@7.8.1)(zod@4.6.7)
@@ -643,11 +640,8 @@ packages:
     resolution: {integrity: sha512-bV0Tgo9K4hfPCek+aMAn81RppFKv2ySDQeMoSZuvTASywNTnVJCArCZE2FWqpvIatKu7VMRLWlR1EazvVhDyhQ==}
     engines: {node: '>=18.18'}
 
-  '@iconify-json/lucide@1.2.169':
-    resolution: {integrity: sha512-GnhLzCgHttslo1V6BpHHDVh12jlEoG0xkpSxrCjMU4k3iJBBeWrOudNNgc6xmfDZ3NDc8LSy2kOrsGmwNgI9TQ==}
-
-  '@iconify-json/simple-icons@1.2.107':
-    resolution: {integrity: sha512-rSewGYyWwItIp+wn9sUC6V4ILwwkOxYaVVrw3Tn/oL3R1OuQUEvgyY7Tu9B9sJCBwq2b2yogbyJ7xaxa7EFXFA==}
+  '@iconify-json/heroicons@1.2.3':
+    resolution: {integrity: sha512-n+vmCEgTesRsOpp5AB5ILB6srsgsYK+bieoQBNlafvoEhjVXLq8nIGN4B0v/s4DUfa0dOrjwE/cKJgIKdJXOEg==}
 
   '@iconify/collections@1.0.781':
     resolution: {integrity: sha512-XRuOvzkeKfIRh+obxVPythGdNmJ1+A4IFyPM0qdaNqSMT2WLhdktG/F17p1SLuLvh38tkuGpRvHIpQu6l29Z0Q==}
@@ -6414,11 +6408,7 @@ snapshots:
 
   '@humanwhocodes/retry@0.4.3': {}
 
-  '@iconify-json/lucide@1.2.169':
-    dependencies:
-      '@iconify/types': 2.0.0
-
-  '@iconify-json/simple-icons@1.2.107':
+  '@iconify-json/heroicons@1.2.3':
     dependencies:
       '@iconify/types': 2.0.0
 

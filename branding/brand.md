@@ -41,6 +41,12 @@ logo:
     path: assets/logo-mono-argent.svg
   - variant: icon
     path: assets/logo-icon.svg
+icons:
+  - set: Heroicons
+    source: https://github.com/tailwindlabs/heroicons
+    licence: open
+    size: 24
+    stroke: 1.5
 ---
 
 # Blazonry

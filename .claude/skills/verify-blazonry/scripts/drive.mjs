@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url'
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..')
 const [runId, journeyName] = process.argv.slice(2)
 const journeys = {}
-// VERIFY_HEADED=1 opens a visible browser, so a person can follow the journey.
+// VERIFY_HEADED=1 opens a visible browser, so a person can follow the journey. VERIFY_VIEWPORT=390x844 sets its size.
 const launchOptions = process.env.VERIFY_HEADED ? { headless: false, slowMo: 250 } : {}
 const stamp = Date.now().toString(36)
 
@@ -38,7 +38,8 @@ function needPerson(who) {
 // person's passkeys hands the new state back when its journey ends.
 // A browser with a virtual passkey device, optionally holding the passkeys of a person from an earlier journey.
 async function openDevice(browser, who) {
-  const context = await browser.newContext({ viewport: { width: 1280, height: 800 } })
+  const [width, height] = (process.env.VERIFY_VIEWPORT ?? '1280x800').split('x').map(Number)
+  const context = await browser.newContext({ viewport: { width, height } })
   const page = await context.newPage()
   const cdp = await context.newCDPSession(page)
   await cdp.send('WebAuthn.enable')
