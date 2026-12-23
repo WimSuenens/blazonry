@@ -1,0 +1,31 @@
+# Context
+
+Before the interview the owner tells Blazonry what they know about the company: their own words, and websites that Blazonry reads for them. The interview recommends answers only from this and from the owner's earlier decisions. With neither, a card is open: no recommendation, an answer box.
+
+## Sub-features
+
+- `context-text` the owner adds a description (`Your description`, `Add the description`).
+- `context-url` the owner adds a website (`Web address`, `Read the website`); Blazonry keeps what a reader would see: title, description, headings and text, capped.
+- `context-edit` the owner edits what the interview reads (`What the interview reads`, `Save`) and removes a source (`Remove`).
+- `context-refuse` an address inside the network, a login in the address, an unusual port or another scheme is refused in plain words, and nothing is added.
+- `context-basis` the state says what a recommendation rests on (`context`, `decisions`, `none`); with `none` the card has no recommendation and the state holds no example.
+- `context-banner` the interview page of an owner without context says so and links to the context page.
+
+## How to get to it (user POV)
+
+- Owner: open a project, follow `Add context`. Collaborators and an administrator with a grant can read the context, not change it.
+
+## Driving it with drive.mjs
+
+Preconditions: a launched instance, the owner exists (`onboarding`).
+
+- **Run.** `node .claude/skills/verify-blazonry/scripts/drive.mjs "$RUN_ID" context`. The journey makes a project, sees the banner `You have not told us about the company yet.`, adds a description, edits and saves it, tries four addresses (this instance's own URL, `127.0.0.1`, the cloud metadata address, `ftp://`) and gets a message each time with no source added, starts the interview and finds `Recommended answer`, removes the source and finds the state without context again.
+- **Other journeys.** Every journey that accepts a recommendation adds context first through `POST /api/projects/<id>/context`. `interview-skip-why` and `agent-stream` also assert the open card for a project without context.
+- **Proof.** `.verify/artifacts/<run-id>/context/1-no-context.png` to `5-removed.png` (with `.aria.txt`).
+
+## Gotchas
+
+- Reading a website that works is not driven here: the instance refuses private addresses (the default) and the journey does not depend on an outside site. The Playwright test `context.spec.ts` reads a page from a server of its own, with `BLAZONRY_CONTEXT_ALLOW_PRIVATE=true`; `fetch-page.test.ts` covers redirects and the address check.
+- A redirect from a public site to a private address is refused by unit test only, not by a journey.
+- What the owner adds goes to the model provider that runs the interview. The page says so.
+- The extract is cut, not summarised by a model: it costs no tokens, and the owner can correct it.

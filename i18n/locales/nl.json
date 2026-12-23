@@ -250,7 +250,8 @@
     "language": "Taal van het merkboek",
     "brand": "Merkboek",
     "bookLink": "Het merkboek openen",
-    "interview": "Interview"
+    "interview": "Interview",
+    "contextLink": "Context toevoegen"
   },
   "sections": {
     "purpose": "Doel",
@@ -280,7 +281,9 @@
     "progress": "{answered} van {total} vragen beantwoord, {skipped} overgeslagen.",
     "waiting": "Wat overblijft hangt af van secties die iemand anders beantwoordt: {sections}. Kom terug als ze klaar zijn.",
     "done": "Elke vraag is beantwoord. De beslissingen blijven concept tot de eigenaars ze goedkeuren.",
-    "nothing": "Je hebt geen sectie gekregen. Vraag het aan de eigenaar."
+    "nothing": "Je hebt geen sectie gekregen. Vraag het aan de eigenaar.",
+    "noContext": "Je hebt nog niets over het bedrijf verteld. De eerste vragen zijn open.",
+    "addContext": "Context toevoegen"
   },
   "book": {
     "title": "Merkboek van {name}",
@@ -309,5 +312,29 @@
     "imported": "Het merkboek is vervangen.",
     "importFailed": "Het bestand is niet geïmporteerd.",
     "line": "Regel {line}"
+  },
+  "context": {
+    "title": "Context",
+    "back": "Terug naar het project",
+    "intro": "Vertel Blazonry wat je al over het bedrijf weet. Het interview doet aanbevelingen op basis hiervan en van je eerdere beslissingen, en op niets anders.",
+    "privacy": "Wat je hier toevoegt gaat naar de modelaanbieder die het interview uitvoert.",
+    "notDecision": "Niets hiervan wordt een beslissing tot je een antwoord aanvaardt.",
+    "empty": "Nog niets. Zonder context zijn de eerste vragen open.",
+    "textTitle": "Beschrijf het bedrijf",
+    "textLabel": "Je beschrijving",
+    "titleLabel": "Titel (optioneel)",
+    "addText": "De beschrijving toevoegen",
+    "urlTitle": "Een website toevoegen",
+    "urlLabel": "Webadres",
+    "addUrl": "De website lezen",
+    "reading": "De website wordt gelezen.",
+    "extract": "Wat het interview leest",
+    "ownWords": "Je eigen woorden",
+    "fromUrl": "Gelezen van {url}",
+    "save": "Bewaren",
+    "saved": "Bewaard.",
+    "remove": "Verwijderen",
+    "readOnly": "Alleen de eigenaar wijzigt de context.",
+    "full": "Een project heeft hoogstens 12 bronnen."
   }
 }

@@ -8,6 +8,7 @@ export interface InterviewState {
   phase: 'ask' | 'revisit' | 'waiting' | 'done' | 'nothing'
   access: 'owner' | 'member'
   brand: { name: string, language: string, status: string }
+  hasContext: boolean
   mine: { total: number, answered: number, skipped: number, open: number }
   progress: SectionProgress[]
   waiting: { section: string, for: string[] }[]
@@ -18,7 +19,7 @@ export interface InterviewState {
 // goes back to the agent as the result of that call.
 const askQuestion: Tool = {
   name: 'ask_question',
-  description: 'Show the owner one question card with a recommended answer and the reason we ask. The owner answers it, edits it, or skips it.',
+  description: 'Show the owner one question card, with a recommended answer when there is a basis for one, and the reason we ask. The owner answers it, edits it, or skips it.',
   parameters: {
     type: 'object',
     properties: {
@@ -29,7 +30,7 @@ const askQuestion: Tool = {
       recommendation: { type: 'string' },
       why: { type: 'string' }
     },
-    required: ['id', 'section', 'title', 'body', 'recommendation', 'why']
+    required: ['id', 'section', 'title', 'body', 'why']
   }
 }
 
@@ -58,11 +59,26 @@ export function useInterview(projectId: string) {
     return args ? [{ call, args }] : []
   }))
 
+  // What the server said the next question rests on, from the latest state it handed the model: "none" means we know
+  // nothing of the company, and then no recommendation is shown, whatever the model wrote.
+  const basis = computed(() => {
+    for (const m of [...messages.value].reverse()) {
+      if (m.role !== 'tool' || typeof m.content !== 'string') continue
+      const value = parse<{ next?: { basis?: string }, state?: { next?: { basis?: string } } }>(m.content)
+      const found = value?.next?.basis ?? value?.state?.next?.basis
+      if (found) return found
+    }
+    return null
+  })
+
   const question = computed<QuestionCard | null>(() => {
     const last = asked.value.at(-1)
     if (!last || resultOf(last.call)) return null
     const { args } = last
-    return args.title && args.recommendation ? { toolCallId: last.call.id, ...args } : null
+    if (!args.title) return null
+    const proposed = (args.recommendation ?? '').trim()
+    const usable = proposed && basis.value !== 'none' && !/\[[^\]]+\]/.test(proposed)
+    return { toolCallId: last.call.id, ...args, recommendation: usable ? proposed : '' }
   })
 
   // What was written down in this sitting, in the order it was written.

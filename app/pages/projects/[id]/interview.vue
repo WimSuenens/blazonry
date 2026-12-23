@@ -50,6 +50,17 @@ const hasProgress = computed(() => (state.value?.mine.answered ?? 0) + (state.va
       </p>
 
       <p
+        v-if="!state.hasContext && !hasProgress && state.access === 'owner'"
+        class="mt-6 text-sm"
+        data-testid="no-context"
+      >
+        {{ t('interview.noContext') }}
+        <NuxtLink
+          :to="localePath(`/projects/${id}/context`)"
+          class="text-primary underline underline-offset-4"
+        >{{ t('interview.addContext') }}</NuxtLink>
+      </p>
+      <p
         v-if="state.phase === 'waiting'"
         class="mt-6"
         data-testid="phase"
@@ -106,6 +117,7 @@ const hasProgress = computed(() => (state.value?.mine.answered ?? 0) + (state.va
     </p>
     <QuestionCard
       v-if="question"
+      :key="question.toolCallId"
       class="mt-4"
       :section="sectionName(question.section)"
       :title="question.title"

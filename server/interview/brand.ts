@@ -288,6 +288,7 @@ export function cleanText(text: string): string {
   if (!t) throw new Error('A decision cannot be empty.')
   if (t.length > 600) throw new Error('A decision is one counted line: at most 600 characters.')
   if (/^(#|- D\d|- v\d)/.test(t)) throw new Error('A decision cannot start like a heading or another line of the file.')
+  if (/\[[^\]]+\]/.test(t)) throw new Error('A decision holds no placeholder in brackets. Ask the owner for the real answer.')
   return t
 }
 

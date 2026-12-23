@@ -3,6 +3,7 @@
 // or an agent calling a tool. It talks to the store and to nothing else.
 import { contrastRatio, shownRatio } from '../../app/utils/contrast'
 import type { Store } from '../utils/store'
+import { basisOf, compileContext } from '../context/compile'
 import { QUESTIONS, SECTION_ORDER, questionById } from './bank'
 import type { Question } from './bank'
 import { addDecision, checkText, decisionsOf, facts, highestNumber, parseDoc, serializeDoc, setList, setScalar, skeleton, syncStatus } from './brand'
@@ -46,10 +47,13 @@ export function interviewState(ctx: Ctx) {
   const brand = facts(doc)
   const names = new Map(ctx.store.listMembers(ctx.projectId).map(m => [m.id, m.name]))
   const decisions = decisionsOf(doc)
+  const sources = ctx.store.listContext(ctx.projectId)
+  const basis = basisOf({ sources: sources.length }, decisions.length)
   return {
     phase: p.phase,
     brand: { name: brand.name, language: brand.language, status: brand.status },
-    next: p.next ? { id: p.next.id, section: p.next.section, title: p.next.title, ask: p.next.ask, why: p.next.why, example: p.next.example, writes: p.next.writes, revisit: p.phase === 'revisit', earlier: decisions.map(d => ({ id: `D${d.n}`, section: d.section, text: d.text })) } : undefined,
+    next: p.next ? { id: p.next.id, section: p.next.section, title: p.next.title, ask: p.next.ask, why: p.next.why, example: basis === 'none' ? undefined : p.next.example, writes: p.next.writes, revisit: p.phase === 'revisit', basis, earlier: decisions.map(d => ({ id: `D${d.n}`, section: d.section, text: d.text })) } : undefined,
+    context: { sources: sources.length, text: compileContext(sources) },
     waiting: p.waiting,
     mine: p.mine,
     progress: p.progress.map(s => ({ ...s, assignee: s.assignee ? (names.get(s.assignee) ?? 'someone') : null, assigneeId: s.assignee }))

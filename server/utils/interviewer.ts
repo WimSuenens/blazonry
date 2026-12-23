@@ -24,7 +24,7 @@ export function createInterviewer(ctx: Ctx, options: { model?: Model } = {}) {
   const tools = {
     get_interview_state: createTool({
       id: 'get_interview_state',
-      description: 'The state of the interview for this person: the phase, the next question with the reason we ask it, the decisions so far and the progress. Call it first, and whenever you need to know what is next.',
+      description: 'The state of the interview for this person: the phase, the next question with the reason we ask it, the decisions so far, what the owner told us about the company (context) and the progress. Call it first, and whenever you need to know what is next.',
       inputSchema: z.object({}),
       execute: async () => interviewState(ctx)
     }),

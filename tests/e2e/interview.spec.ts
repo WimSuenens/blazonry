@@ -10,11 +10,16 @@ test.describe.configure({ mode: 'serial' })
 const openProject = async (page: Page) => {
   await page.goto('/projects')
   await page.getByRole('link', { name: 'Bike shop' }).click()
+  await page.waitForURL(url => /^\/projects\/[\w-]+$/.test(url.pathname))
 }
 const card = (page: Page) => page.getByTestId('question-card')
 
 test('the owner accepts, edits and skips, and the book shows what was written', async ({ page }) => {
   await openProject(page)
+  // What the owner knows about the company, so the interview has something to recommend from.
+  const projectId = new URL(page.url()).pathname.split('/').pop()
+  const added = await page.request.post(`/api/projects/${projectId}/context`, { data: { kind: 'text', text: 'We repair bicycles that can still be saved, in Ghent.' } })
+  expect(added.ok(), await added.text()).toBe(true)
   await expect(page.getByTestId('progress')).toHaveText('0 of 36 questions answered, 0 skipped.')
   await page.getByRole('link', { name: 'Start the interview' }).click()
   await page.getByRole('button', { name: 'Start the interview' }).click()

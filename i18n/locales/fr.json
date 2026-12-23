@@ -250,7 +250,8 @@
     "language": "Langue de la charte",
     "brand": "Charte de marque",
     "bookLink": "Ouvrir la charte de marque",
-    "interview": "Entretien"
+    "interview": "Entretien",
+    "contextLink": "Ajouter du contexte"
   },
   "sections": {
     "purpose": "Raison d'être",
@@ -280,7 +281,9 @@
     "progress": "{answered} questions sur {total} répondues, {skipped} passées.",
     "waiting": "Ce qui reste dépend de sections que quelqu'un d'autre traite : {sections}. Revenez quand elles sont finies.",
     "done": "Toutes les questions ont une réponse. Les décisions restent des brouillons jusqu'à l'approbation des propriétaires.",
-    "nothing": "Aucune section ne vous est confiée. Demandez au propriétaire."
+    "nothing": "Aucune section ne vous est confiée. Demandez au propriétaire.",
+    "noContext": "Vous n'avez encore rien dit de l'entreprise. Les premières questions sont ouvertes.",
+    "addContext": "Ajouter du contexte"
   },
   "book": {
     "title": "Charte de marque de {name}",
@@ -309,5 +312,29 @@
     "imported": "La charte de marque est remplacée.",
     "importFailed": "Le fichier n'a pas été importé.",
     "line": "Ligne {line}"
+  },
+  "context": {
+    "title": "Contexte",
+    "back": "Retour au projet",
+    "intro": "Dites à Blazonry ce que vous savez déjà de l'entreprise. L'entretien recommande des réponses à partir de cela et de vos décisions précédentes, et de rien d'autre.",
+    "privacy": "Ce que vous ajoutez ici part chez le fournisseur du modèle qui mène l'entretien.",
+    "notDecision": "Rien de tout cela ne devient une décision tant que vous n'acceptez pas une réponse.",
+    "empty": "Rien pour l'instant. Sans contexte, les premières questions sont ouvertes.",
+    "textTitle": "Décrire l'entreprise",
+    "textLabel": "Votre description",
+    "titleLabel": "Titre (facultatif)",
+    "addText": "Ajouter la description",
+    "urlTitle": "Ajouter un site web",
+    "urlLabel": "Adresse web",
+    "addUrl": "Lire le site",
+    "reading": "Lecture du site.",
+    "extract": "Ce que l'entretien lit",
+    "ownWords": "Vos propres mots",
+    "fromUrl": "Lu sur {url}",
+    "save": "Enregistrer",
+    "saved": "Enregistré.",
+    "remove": "Supprimer",
+    "readOnly": "Seul le propriétaire modifie le contexte.",
+    "full": "Un projet compte au plus 12 sources."
   }
 }

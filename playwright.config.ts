@@ -2,6 +2,7 @@ import { defineConfig } from '@playwright/test'
 
 const port = 3100
 const DATA = '.data-e2e'
+// The context spec reads a page from a server of its own on localhost, which the installation refuses by default.
 
 // The accounts project runs first, on an empty installation, and leaves a signed-in owner for the app project.
 export default defineConfig({
@@ -14,7 +15,7 @@ export default defineConfig({
   ],
   webServer: {
     command: `rm -rf ${DATA} && pnpm build && PORT=${port} node .output/server/index.mjs`,
-    env: { BLAZONRY_DATA_DIR: DATA, BLAZONRY_SETUP_TOKEN: 'e2e-setup-token', BLAZONRY_MODEL: '' },
+    env: { BLAZONRY_DATA_DIR: DATA, BLAZONRY_SETUP_TOKEN: 'e2e-setup-token', BLAZONRY_MODEL: '', BLAZONRY_CONTEXT_ALLOW_PRIVATE: 'true' },
     url: `http://localhost:${port}`,
     timeout: 300_000,
     reuseExistingServer: false
