@@ -12,13 +12,14 @@ The owner starts the interview, gets one question card with a recommended answer
 
 ## How to get to it (user POV)
 
-- Open `/spike` and choose the button `Start the interview`.
+- Sign in with a passkey (owner), open `/spike` and choose the button `Start the interview`. A visitor who is not signed in is sent to `/login` first.
 
 ## Driving it with drive.mjs
 
 Preconditions:
 
 - A launched instance; `doctor.sh` passes.
+- The owner exists with a passkey: `onboarding` ran on this instance. The journey signs in with that passkey before it opens `/spike`.
 - The page `/spike` has not been used on this instance in the same browser session (each journey opens a fresh browser).
 
 - **Accept.** `node .claude/skills/verify-blazonry/scripts/drive.mjs "$RUN_ID" interview-accept`. The card named `Why does the company exist?` appears; after `Accept recommendation` the status line reads `Written down as a draft decision.` and one `decision` shows the recommended text and `draft`; the card is gone.

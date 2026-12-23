@@ -10,7 +10,12 @@
     "files": "Bestanden",
     "open": "Open source",
     "interview": "Probeer het interview",
-    "language": "Taal"
+    "language": "Taal",
+    "signIn": "Aanmelden",
+    "signOut": "Afmelden",
+    "projects": "Projecten",
+    "admin": "Beheer",
+    "account": "Account"
   },
   "hero": {
     "kicker": "Open source · AGPL-3.0 · op je eigen server",
@@ -23,9 +28,18 @@
   "how": {
     "title": "Van niets naar een goedgekeurd merk",
     "intro": "Drie delen, in volgorde. Bij elke vraag hoort een aanbevolen antwoord en jij beslist.",
-    "strategy": { "title": "Strategie", "text": "Doel, doelgroep, positionering, persoonlijkheid, kernboodschap en regels." },
-    "identity": { "title": "Identiteit", "text": "Naam, logo, kleur, lettertype en beeld. Je kiest tussen concrete opties, geen stemmingswoorden." },
-    "expression": { "title": "Uitdrukking", "text": "Presentatie, stijlgids en sjablonen. Elk bestand noemt de merkversie waaruit het komt." }
+    "strategy": {
+      "title": "Strategie",
+      "text": "Doel, doelgroep, positionering, persoonlijkheid, kernboodschap en regels."
+    },
+    "identity": {
+      "title": "Identiteit",
+      "text": "Naam, logo, kleur, lettertype en beeld. Je kiest tussen concrete opties, geen stemmingswoorden."
+    },
+    "expression": {
+      "title": "Uitdrukking",
+      "text": "Presentatie, stijlgids en sjablonen. Elk bestand noemt de merkversie waaruit het komt."
+    }
   },
   "why": {
     "title": "Elke vraag zegt waarom",
@@ -55,9 +69,21 @@
     "intro": "Blazonry gebruikt benoemde principes en zegt hoe goed elk principe onderbouwd is.",
     "grade": "Bewijsgraad",
     "items": [
-      { "term": "Verwerkingsgemak", "grade": "replicated", "text": "Wat makkelijk te lezen is, wordt positiever beoordeeld. Daarom vragen we om simpele namen, simpele tekens en leesbaar lettertype." },
-      { "term": "Persoonlijkheidskenmerken van een merk", "grade": "contested", "text": "Een nuttige lijst om uit te kiezen, geen meting. Daarom zetten we de keuze om in een geteld besluit." },
-      { "term": "“Blauw wekt vertrouwen”", "grade": "folklore", "text": "Een tint heeft geen vaste betekenis. Daarom kiezen we kleur op contrast en onderscheidend vermogen, niet op vermeende betekenis." }
+      {
+        "term": "Verwerkingsgemak",
+        "grade": "replicated",
+        "text": "Wat makkelijk te lezen is, wordt positiever beoordeeld. Daarom vragen we om simpele namen, simpele tekens en leesbaar lettertype."
+      },
+      {
+        "term": "Persoonlijkheidskenmerken van een merk",
+        "grade": "contested",
+        "text": "Een nuttige lijst om uit te kiezen, geen meting. Daarom zetten we de keuze om in een geteld besluit."
+      },
+      {
+        "term": "“Blauw wekt vertrouwen”",
+        "grade": "folklore",
+        "text": "Een tint heeft geen vaste betekenis. Daarom kiezen we kleur op contrast en onderscheidend vermogen, niet op vermeende betekenis."
+      }
     ]
   },
   "open": {
@@ -76,7 +102,11 @@
   },
   "status": {
     "draft": "concept",
-    "approved": "goedgekeurd"
+    "approved": "goedgekeurd",
+    "open": "open",
+    "accepted": "aanvaard",
+    "revoked": "ingetrokken",
+    "expired": "verlopen"
   },
   "card": {
     "recommended": "Aanbevolen antwoord",
@@ -99,9 +129,18 @@
       "why": "Lezers komen met een reeks lengtes goed uit en voorkeuren verschillen. We behandelen het getal als hypothese en leggen het vast als geteld maximum."
     },
     "decisions": {
-      "d16": { "section": "Kernboodschap", "text": "Kernzin: “Say it once. Precisely.”" },
-      "d24": { "section": "Naam", "text": "De naam is Blazonry: één hoofdletter, nooit BLAZONRY." },
-      "d30": { "section": "Lettertype", "text": "Hooguit 66 tekens per regel." }
+      "d16": {
+        "section": "Kernboodschap",
+        "text": "Kernzin: “Say it once. Precisely.”"
+      },
+      "d24": {
+        "section": "Naam",
+        "text": "De naam is Blazonry: één hoofdletter, nooit BLAZONRY."
+      },
+      "d30": {
+        "section": "Lettertype",
+        "text": "Hooguit 66 tekens per regel."
+      }
     },
     "palette": {
       "title": "Palet",
@@ -122,5 +161,98 @@
     "start": "Start the interview",
     "stopped": "The interview stopped",
     "decisions": "Decisions"
+  },
+  "roles": {
+    "admin": "beheerder",
+    "owner": "eigenaar",
+    "collaborator": "medewerker"
+  },
+  "login": {
+    "title": "Aanmelden",
+    "text": "Gebruik de passkey op dit toestel. Blazonry kent geen wachtwoorden.",
+    "button": "Aanmelden met een passkey",
+    "failed": "Aanmelden is niet gelukt",
+    "noAdmin": "Deze installatie heeft nog geen beheerder.",
+    "setupLink": "Richt ze in"
+  },
+  "setup": {
+    "title": "Deze installatie inrichten",
+    "text": "Maak het ene beheerdersaccount aan. Het installatietoken staat in het serverlogboek, of in BLAZONRY_SETUP_TOKEN.",
+    "name": "Je naam",
+    "email": "Je e-mailadres",
+    "token": "Installatietoken",
+    "button": "Account aanmaken met een passkey",
+    "failed": "Inrichten is niet gelukt"
+  },
+  "invite": {
+    "title": "Aanvaard je uitnodiging",
+    "recoveryTitle": "Een nieuwe passkey toevoegen",
+    "recoveryText": "{name}, je passkeys zijn kwijt. Maak een nieuwe aan om opnieuw binnen te geraken.",
+    "forProject": "Je neemt deel aan het project {project}.",
+    "asRole": "Je rol: {role}.",
+    "email": "E-mailadres",
+    "name": "Je naam",
+    "button": "Account aanmaken met een passkey",
+    "recoveryButton": "Nieuwe passkey aanmaken",
+    "invalid": "Deze link is niet meer geldig. Vraag een nieuwe aan.",
+    "failed": "De uitnodiging is niet gelukt"
+  },
+  "account": {
+    "title": "Je account",
+    "passkeys": "Passkeys",
+    "unnamed": "Passkey",
+    "remove": "Verwijderen",
+    "label": "Naam van de nieuwe passkey",
+    "add": "Een passkey toevoegen"
+  },
+  "admin": {
+    "title": "Beheer",
+    "invite": "Een eigenaar uitnodigen",
+    "email": "E-mailadres",
+    "createLink": "Een link maken",
+    "linkTitle": "Link voor {email}",
+    "linkText": "Kopieer ze nu en verstuur ze zelf. Ze wordt één keer getoond en werkt zeven dagen.",
+    "copy": "Kopiëren",
+    "people": "Mensen",
+    "disabled": "uitgeschakeld",
+    "passkeys": "geen passkeys | {n} passkey | {n} passkeys",
+    "keySet": "Modelsleutel ingesteld",
+    "keyNone": "Geen modelsleutel",
+    "keyLabel": "Modelsleutel voor {name}",
+    "setKey": "Sleutel bewaren",
+    "removeKey": "Sleutel verwijderen",
+    "keyText": "Een bewaarde sleutel staat versleuteld opgeslagen. Hij wordt nooit meer getoond en nooit naar een browser gestuurd.",
+    "recovery": "Herstellink",
+    "disable": "Uitschakelen",
+    "enable": "Inschakelen",
+    "fallbackTitle": "Installatiesleutel",
+    "fallbackText": "Heeft een gebruiker geen eigen sleutel, dan kan de sleutel van deze installatie het interview betalen. Zet dit uit om een sleutel per gebruiker te eisen.",
+    "fallbackToggle": "Terugvallen op de installatiesleutel",
+    "invitations": "Uitnodigingen",
+    "inviteKind": "uitnodiging",
+    "recoveryKind": "herstel",
+    "revoke": "Intrekken"
+  },
+  "projects": {
+    "title": "Projecten",
+    "empty": "Je hebt nog geen project.",
+    "emptyAdmin": "Geen enkele eigenaar gaf je toegang tot een project. Je ziet een project alleen als de eigenaar het toelaat.",
+    "mine": "van jou",
+    "name": "Naam van het project",
+    "create": "Het project aanmaken",
+    "back": "Alle projecten",
+    "notFound": "Dit project bestaat niet, of je hebt er geen toegang toe.",
+    "owner": "Eigenaar",
+    "readOnly": "Je leest dit project met toestemming van de eigenaar. Je kunt het niet wijzigen.",
+    "members": "Medewerkers",
+    "noMembers": "Nog geen medewerkers.",
+    "removeMember": "Verwijderen",
+    "invite": "Een medewerker uitnodigen",
+    "adminAccess": "Toegang voor de beheerder",
+    "grantText": "De beheerder kan je project niet openen zonder jouw toestemming. De toegang is alleen-lezen en je trekt ze op elk moment in.",
+    "grantOn": "De beheerder kan dit project lezen.",
+    "grantOff": "De beheerder kan dit project niet lezen.",
+    "grant": "De beheerder laten lezen",
+    "revokeGrant": "De toegang intrekken"
   }
 }

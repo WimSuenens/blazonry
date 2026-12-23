@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import screens from '~/assets/screens.json'
 
+definePageMeta({ auth: 'public' })
+
 const { t, tm, rt, locale } = useI18n()
 const localePath = useLocalePath()
 

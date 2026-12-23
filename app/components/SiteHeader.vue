@@ -3,6 +3,7 @@ const { t, locale, locales } = useI18n()
 const localePath = useLocalePath()
 const switchLocalePath = useSwitchLocalePath()
 
+const { user, signOut, homeFor } = useAuth()
 const anchors = ['how', 'why', 'files', 'open'] as const
 const options = computed(() => locales.value.map(l => (typeof l === 'string' ? { code: l, name: l } : { code: l.code, name: l.name ?? l.code })))
 </script>
@@ -52,9 +53,39 @@ const options = computed(() => locales.value.map(l => (typeof l === 'string' ? {
             </NuxtLink>
           </li>
         </ul>
-        <UButton :to="localePath('/spike')">
-          {{ t('nav.interview') }}
-        </UButton>
+        <template v-if="user">
+          <NuxtLink
+            :to="homeFor(user)"
+            class="text-sm text-muted hover:text-default"
+          >
+            {{ user.role === 'admin' ? t('nav.admin') : t('nav.projects') }}
+          </NuxtLink>
+          <NuxtLink
+            :to="localePath('/account')"
+            class="text-sm text-muted hover:text-default"
+          >
+            {{ t('nav.account') }}
+          </NuxtLink>
+          <UButton
+            color="neutral"
+            variant="outline"
+            @click="signOut"
+          >
+            {{ t('nav.signOut') }}
+          </UButton>
+        </template>
+        <template v-else>
+          <UButton
+            color="neutral"
+            variant="outline"
+            :to="localePath('/login')"
+          >
+            {{ t('nav.signIn') }}
+          </UButton>
+          <UButton :to="localePath('/spike')">
+            {{ t('nav.interview') }}
+          </UButton>
+        </template>
       </div>
     </UContainer>
   </header>

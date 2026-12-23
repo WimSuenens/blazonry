@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // A component in demo mode: fixed data, no state, no header. `pnpm screenshots` photographs it for the marketing page.
-definePageMeta({ layout: 'bare' })
+definePageMeta({ layout: 'bare', auth: 'public' })
 useHead({ meta: [{ name: 'robots', content: 'noindex' }] })
 
 const route = useRoute()

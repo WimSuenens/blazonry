@@ -24,6 +24,17 @@ The marketing page is in English (`/`), Dutch (`/nl`) and French (`/fr`); its te
 
 Without `BLAZONRY_MODEL` the interviewer runs on a scripted model (see `.env.example`).
 
+### Accounts, roles and keys
+
+Everyone signs in with a passkey; there are no passwords. A new installation has no administrator: open `/setup` and enter the setup token (`BLAZONRY_SETUP_TOKEN`, or the random one in the server log). There is one administrator per installation, and the database enforces it.
+
+- The **administrator** invites **owners**, sets a model key per user, and can make a recovery link for anyone who lost their passkeys. The administrator reads a project only when its owner allows it, read only, until the owner withdraws it.
+- An **owner** makes projects and invites **collaborators** into them.
+- Invitations and recovery links are one-time links that the inviter sends. Blazonry sends no email.
+- A model key set for a user is stored encrypted (AES-256-GCM, bound to that user) and is never sent to a browser. The key of the installation (`BLAZONRY_MODEL` and its provider variable) serves users without a key of their own, unless the administrator switches that off.
+
+Data lives in `BLAZONRY_DATA_DIR` (`blazonry.db`, `secret.key`). Back up the whole folder. Blazonry needs Node 24, whose built-in `node:sqlite` it uses.
+
 ### Running a built server
 
 `pnpm build` writes `.output/`, but the server loads its packages from the project's own `node_modules`: Mastra imports its AI SDK packages under npm aliases that Nitro's file tracing cannot copy (see `nuxt.config.ts`). Start it from the project folder after `pnpm install --prod`, which is what the Docker image will do.

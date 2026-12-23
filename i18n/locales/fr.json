@@ -10,7 +10,12 @@
     "files": "Fichiers",
     "open": "Open source",
     "interview": "Essayer l’entretien",
-    "language": "Langue"
+    "language": "Langue",
+    "signIn": "Se connecter",
+    "signOut": "Se déconnecter",
+    "projects": "Projets",
+    "admin": "Administration",
+    "account": "Compte"
   },
   "hero": {
     "kicker": "Open source · AGPL-3.0 · sur votre propre serveur",
@@ -23,9 +28,18 @@
   "how": {
     "title": "De rien à une marque approuvée",
     "intro": "Trois parties, dans l’ordre. Chaque question s’accompagne d’une réponse recommandée, et vous décidez.",
-    "strategy": { "title": "Stratégie", "text": "Raison d’être, public, positionnement, personnalité, message central et règles." },
-    "identity": { "title": "Identité", "text": "Nom, logo, couleur, typographie et images. Vous choisissez entre des options concrètes, pas des mots d’ambiance." },
-    "expression": { "title": "Expression", "text": "Présentation, guide de style et modèles. Chaque fichier indique la version de la marque dont il provient." }
+    "strategy": {
+      "title": "Stratégie",
+      "text": "Raison d’être, public, positionnement, personnalité, message central et règles."
+    },
+    "identity": {
+      "title": "Identité",
+      "text": "Nom, logo, couleur, typographie et images. Vous choisissez entre des options concrètes, pas des mots d’ambiance."
+    },
+    "expression": {
+      "title": "Expression",
+      "text": "Présentation, guide de style et modèles. Chaque fichier indique la version de la marque dont il provient."
+    }
   },
   "why": {
     "title": "Chaque question dit pourquoi",
@@ -55,9 +69,21 @@
     "intro": "Blazonry s’appuie sur des principes nommés et dit dans quelle mesure chacun est étayé.",
     "grade": "Degré de preuve",
     "items": [
-      { "term": "Fluidité de traitement", "grade": "replicated", "text": "Ce qui se lit facilement est jugé plus favorablement. Nous demandons donc des noms simples, des signes simples et une typographie lisible." },
-      { "term": "Traits de personnalité d’une marque", "grade": "contested", "text": "Une liste utile pour choisir, pas une mesure. Nous transformons donc le choix en décision chiffrée." },
-      { "term": "« Le bleu inspire confiance »", "grade": "folklore", "text": "Une teinte n’a pas de sens fixe. Nous choisissons donc la couleur par le contraste et le caractère distinctif, pas par un sens supposé." }
+      {
+        "term": "Fluidité de traitement",
+        "grade": "replicated",
+        "text": "Ce qui se lit facilement est jugé plus favorablement. Nous demandons donc des noms simples, des signes simples et une typographie lisible."
+      },
+      {
+        "term": "Traits de personnalité d’une marque",
+        "grade": "contested",
+        "text": "Une liste utile pour choisir, pas une mesure. Nous transformons donc le choix en décision chiffrée."
+      },
+      {
+        "term": "« Le bleu inspire confiance »",
+        "grade": "folklore",
+        "text": "Une teinte n’a pas de sens fixe. Nous choisissons donc la couleur par le contraste et le caractère distinctif, pas par un sens supposé."
+      }
     ]
   },
   "open": {
@@ -76,7 +102,11 @@
   },
   "status": {
     "draft": "brouillon",
-    "approved": "approuvé"
+    "approved": "approuvé",
+    "open": "ouverte",
+    "accepted": "acceptée",
+    "revoked": "révoquée",
+    "expired": "expirée"
   },
   "card": {
     "recommended": "Réponse recommandée",
@@ -99,9 +129,18 @@
       "why": "Les lecteurs s’accommodent d’une plage de longueurs et les préférences varient. Nous traitons ce nombre comme une hypothèse et le consignons comme maximum chiffré."
     },
     "decisions": {
-      "d16": { "section": "Message central", "text": "Phrase centrale : « Say it once. Precisely. »" },
-      "d24": { "section": "Nom", "text": "Le nom est Blazonry : une seule majuscule, jamais BLAZONRY." },
-      "d30": { "section": "Typographie", "text": "Au plus 66 caractères par ligne." }
+      "d16": {
+        "section": "Message central",
+        "text": "Phrase centrale : « Say it once. Precisely. »"
+      },
+      "d24": {
+        "section": "Nom",
+        "text": "Le nom est Blazonry : une seule majuscule, jamais BLAZONRY."
+      },
+      "d30": {
+        "section": "Typographie",
+        "text": "Au plus 66 caractères par ligne."
+      }
     },
     "palette": {
       "title": "Palette",
@@ -122,5 +161,98 @@
     "start": "Start the interview",
     "stopped": "The interview stopped",
     "decisions": "Decisions"
+  },
+  "roles": {
+    "admin": "administrateur",
+    "owner": "propriétaire",
+    "collaborator": "collaborateur"
+  },
+  "login": {
+    "title": "Se connecter",
+    "text": "Utilisez la passkey de cet appareil. Blazonry n'a pas de mots de passe.",
+    "button": "Se connecter avec une passkey",
+    "failed": "La connexion a échoué",
+    "noAdmin": "Cette installation n'a pas encore d'administrateur.",
+    "setupLink": "La configurer"
+  },
+  "setup": {
+    "title": "Configurer cette installation",
+    "text": "Créez l'unique compte administrateur. Le jeton de configuration se trouve dans le journal du serveur, ou dans BLAZONRY_SETUP_TOKEN.",
+    "name": "Votre nom",
+    "email": "Votre adresse e-mail",
+    "token": "Jeton de configuration",
+    "button": "Créer le compte avec une passkey",
+    "failed": "La configuration a échoué"
+  },
+  "invite": {
+    "title": "Acceptez votre invitation",
+    "recoveryTitle": "Ajouter une nouvelle passkey",
+    "recoveryText": "{name}, vous avez perdu vos passkeys. Créez-en une nouvelle pour revenir.",
+    "forProject": "Vous rejoignez le projet {project}.",
+    "asRole": "Votre rôle : {role}.",
+    "email": "Adresse e-mail",
+    "name": "Votre nom",
+    "button": "Créer le compte avec une passkey",
+    "recoveryButton": "Créer la nouvelle passkey",
+    "invalid": "Ce lien n'est plus valable. Demandez-en un nouveau.",
+    "failed": "L'invitation a échoué"
+  },
+  "account": {
+    "title": "Votre compte",
+    "passkeys": "Passkeys",
+    "unnamed": "Passkey",
+    "remove": "Supprimer",
+    "label": "Nom de la nouvelle passkey",
+    "add": "Ajouter une passkey"
+  },
+  "admin": {
+    "title": "Administration",
+    "invite": "Inviter un propriétaire",
+    "email": "Adresse e-mail",
+    "createLink": "Créer un lien",
+    "linkTitle": "Lien pour {email}",
+    "linkText": "Copiez-le maintenant et envoyez-le vous-même. Il s'affiche une seule fois et vaut sept jours.",
+    "copy": "Copier",
+    "people": "Personnes",
+    "disabled": "désactivé",
+    "passkeys": "aucune passkey | {n} passkey | {n} passkeys",
+    "keySet": "Clé du modèle enregistrée",
+    "keyNone": "Pas de clé du modèle",
+    "keyLabel": "Clé du modèle pour {name}",
+    "setKey": "Enregistrer la clé",
+    "removeKey": "Supprimer la clé",
+    "keyText": "Une clé enregistrée est stockée chiffrée. Elle n'est plus jamais affichée ni envoyée à un navigateur.",
+    "recovery": "Lien de récupération",
+    "disable": "Désactiver",
+    "enable": "Activer",
+    "fallbackTitle": "Clé de l'installation",
+    "fallbackText": "Quand un utilisateur n'a pas de clé propre, la clé de cette installation peut payer l'entretien. Désactivez-le pour exiger une clé par utilisateur.",
+    "fallbackToggle": "Se rabattre sur la clé de l'installation",
+    "invitations": "Invitations",
+    "inviteKind": "invitation",
+    "recoveryKind": "récupération",
+    "revoke": "Révoquer"
+  },
+  "projects": {
+    "title": "Projets",
+    "empty": "Vous n'avez pas encore de projet.",
+    "emptyAdmin": "Aucun propriétaire ne vous a donné accès à un projet. Vous ne voyez un projet que si son propriétaire le permet.",
+    "mine": "à vous",
+    "name": "Nom du projet",
+    "create": "Créer le projet",
+    "back": "Tous les projets",
+    "notFound": "Ce projet n'existe pas, ou vous n'y avez pas accès.",
+    "owner": "Propriétaire",
+    "readOnly": "Vous lisez ce projet avec l'accord du propriétaire. Vous ne pouvez pas le modifier.",
+    "members": "Collaborateurs",
+    "noMembers": "Pas encore de collaborateurs.",
+    "removeMember": "Retirer",
+    "invite": "Inviter un collaborateur",
+    "adminAccess": "Accès pour l'administrateur",
+    "grantText": "L'administrateur ne peut pas ouvrir votre projet sans votre accord. L'accès est en lecture seule et vous le retirez à tout moment.",
+    "grantOn": "L'administrateur peut lire ce projet.",
+    "grantOff": "L'administrateur ne peut pas lire ce projet.",
+    "grant": "Laisser l'administrateur lire",
+    "revokeGrant": "Retirer l'accès"
   }
 }

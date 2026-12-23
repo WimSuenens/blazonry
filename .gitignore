@@ -12,3 +12,5 @@ test-results
 playwright-report
 .DS_Store
 .verify/
+tests/e2e/.auth
+.data-e2e

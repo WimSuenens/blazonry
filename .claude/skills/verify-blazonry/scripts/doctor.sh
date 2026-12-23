@@ -14,8 +14,11 @@ check() { if eval "$2"; then echo "PASS  $1"; else echo "FAIL  $1"; bad=1; fi; }
 check "process $pid is alive and is our server" "ps -p $pid -o command= 2>/dev/null | grep -q '.output/server/index.mjs'"
 check "port $port is listened on by pid $pid" "[[ \"\$(lsof -nP -iTCP:$port -sTCP:LISTEN -t 2>/dev/null | head -1)\" == \"$pid\" ]]"
 check "GET /, /nl and /fr answer 200" "[[ \"\$(for p in / /nl /fr; do curl -s -o /dev/null -w '%{http_code}' $url\$p; done)\" == 200200200 ]]"
-check "GET /spike answers 200" "[[ \"\$(curl -s -o /dev/null -w '%{http_code}' $url/spike)\" == 200 ]]"
-check "the agent route starts a run" "curl -s -m 20 -X POST $url/api/agent -H 'content-type: application/json' -H 'accept: text/event-stream' -d '{\"threadId\":\"doctor\",\"runId\":\"doctor\",\"messages\":[{\"id\":\"m1\",\"role\":\"user\",\"content\":\"x\"}],\"tools\":[{\"name\":\"ask_question\",\"description\":\"x\",\"parameters\":{\"type\":\"object\",\"properties\":{}}}]}' | head -c 300 | grep -q RUN_STARTED"
+check "GET /login and /setup answer 200" "[[ \"\$(for p in /login /setup; do curl -s -o /dev/null -w '%{http_code}' $url\$p; done)\" == 200200 ]]"
+check "GET /api/session answers with JSON" "curl -sf $url/api/session | grep -q setupNeeded"
+check "the agent route refuses a visitor who is not signed in (401)" "[[ \"\$(curl -s -o /dev/null -w '%{http_code}' -X POST $url/api/agent -H 'content-type: application/json' -d '{}')\" == 401 ]]"
+check "the project list refuses a visitor who is not signed in (401)" "[[ \"\$(curl -s -o /dev/null -w '%{http_code}' $url/api/projects)\" == 401 ]]"
+check "the data directory holds a database and a secret that only the owner of the process can read" "[[ -f \"\$(field dataDir)/blazonry.db\" && \"\$(stat -f %Lp \"\$(field dataDir)/secret.key\" 2>/dev/null || stat -c %a \"\$(field dataDir)/secret.key\")\" == 600 ]]"
 check "the build is not older than the sources" "[[ -z \"\$(find app server i18n public scripts branding/tokens.json nuxt.config.ts package.json pnpm-lock.yaml -type f -newer .output/server/index.mjs 2>/dev/null | head -1)\" ]]"
 echo "info  model=$(field model) git=$(field gitSha) dirty-at-launch=$(field dirty) started=$(field startedAt)"
 exit $bad

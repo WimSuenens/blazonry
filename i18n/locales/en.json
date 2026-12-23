@@ -10,7 +10,12 @@
     "files": "Files",
     "open": "Open source",
     "interview": "Try the interview",
-    "language": "Language"
+    "language": "Language",
+    "signIn": "Sign in",
+    "signOut": "Sign out",
+    "projects": "Projects",
+    "admin": "Administration",
+    "account": "Account"
   },
   "hero": {
     "kicker": "Open source · AGPL-3.0 · self-hosted",
@@ -23,9 +28,18 @@
   "how": {
     "title": "From nothing to an approved brand",
     "intro": "Three parts, in order. Each question comes with a recommended answer, and you decide.",
-    "strategy": { "title": "Strategy", "text": "Purpose, audience, positioning, personality, core message and rules." },
-    "identity": { "title": "Identity", "text": "Name, logo, colour, type and imagery. You pick between concrete options, not mood words." },
-    "expression": { "title": "Expression", "text": "Presentation, style guide and templates. Each file names the brand version it comes from." }
+    "strategy": {
+      "title": "Strategy",
+      "text": "Purpose, audience, positioning, personality, core message and rules."
+    },
+    "identity": {
+      "title": "Identity",
+      "text": "Name, logo, colour, type and imagery. You pick between concrete options, not mood words."
+    },
+    "expression": {
+      "title": "Expression",
+      "text": "Presentation, style guide and templates. Each file names the brand version it comes from."
+    }
   },
   "why": {
     "title": "Every question says why",
@@ -55,9 +69,21 @@
     "intro": "Blazonry uses named principles and says how well each one is supported.",
     "grade": "Evidence grade",
     "items": [
-      { "term": "Processing fluency", "grade": "replicated", "text": "What is easy to read is judged more positively. So we ask for simple names, simple marks and legible type." },
-      { "term": "Brand personality traits", "grade": "contested", "text": "A useful list to choose from, not a measurement. So we turn the choice into a counted decision." },
-      { "term": "“Blue builds trust”", "grade": "folklore", "text": "A hue has no fixed meaning. So we choose colour by contrast and distinctiveness, not by supposed meaning." }
+      {
+        "term": "Processing fluency",
+        "grade": "replicated",
+        "text": "What is easy to read is judged more positively. So we ask for simple names, simple marks and legible type."
+      },
+      {
+        "term": "Brand personality traits",
+        "grade": "contested",
+        "text": "A useful list to choose from, not a measurement. So we turn the choice into a counted decision."
+      },
+      {
+        "term": "“Blue builds trust”",
+        "grade": "folklore",
+        "text": "A hue has no fixed meaning. So we choose colour by contrast and distinctiveness, not by supposed meaning."
+      }
     ]
   },
   "open": {
@@ -76,7 +102,11 @@
   },
   "status": {
     "draft": "draft",
-    "approved": "approved"
+    "approved": "approved",
+    "open": "open",
+    "accepted": "accepted",
+    "revoked": "revoked",
+    "expired": "expired"
   },
   "card": {
     "recommended": "Recommended answer",
@@ -99,9 +129,18 @@
       "why": "Readers cope with a range of lengths, and preferences vary. We treat the number as a hypothesis and write it down as a counted maximum."
     },
     "decisions": {
-      "d16": { "section": "Core message", "text": "Core line: “Say it once. Precisely.”" },
-      "d24": { "section": "Naming", "text": "The name is Blazonry: one capital letter, never BLAZONRY." },
-      "d30": { "section": "Type", "text": "At most 66 characters per line." }
+      "d16": {
+        "section": "Core message",
+        "text": "Core line: “Say it once. Precisely.”"
+      },
+      "d24": {
+        "section": "Naming",
+        "text": "The name is Blazonry: one capital letter, never BLAZONRY."
+      },
+      "d30": {
+        "section": "Type",
+        "text": "At most 66 characters per line."
+      }
     },
     "palette": {
       "title": "Palette",
@@ -122,5 +161,98 @@
     "start": "Start the interview",
     "stopped": "The interview stopped",
     "decisions": "Decisions"
+  },
+  "roles": {
+    "admin": "administrator",
+    "owner": "owner",
+    "collaborator": "collaborator"
+  },
+  "login": {
+    "title": "Sign in",
+    "text": "Use the passkey on this device. Blazonry has no passwords.",
+    "button": "Sign in with a passkey",
+    "failed": "Signing in did not work",
+    "noAdmin": "This installation has no administrator yet.",
+    "setupLink": "Set it up"
+  },
+  "setup": {
+    "title": "Set up this installation",
+    "text": "Create the one administrator account. The setup token is in the server log, or in BLAZONRY_SETUP_TOKEN.",
+    "name": "Your name",
+    "email": "Your email address",
+    "token": "Setup token",
+    "button": "Create the account with a passkey",
+    "failed": "Setting up did not work"
+  },
+  "invite": {
+    "title": "Accept your invitation",
+    "recoveryTitle": "Add a new passkey",
+    "recoveryText": "{name}, you lost your passkeys. Create a new one to get back in.",
+    "forProject": "You join the project {project}.",
+    "asRole": "Your role: {role}.",
+    "email": "Email address",
+    "name": "Your name",
+    "button": "Create the account with a passkey",
+    "recoveryButton": "Create the new passkey",
+    "invalid": "This link is not valid any more. Ask for a new one.",
+    "failed": "The invitation did not work"
+  },
+  "account": {
+    "title": "Your account",
+    "passkeys": "Passkeys",
+    "unnamed": "Passkey",
+    "remove": "Remove",
+    "label": "Name of the new passkey",
+    "add": "Add a passkey"
+  },
+  "admin": {
+    "title": "Administration",
+    "invite": "Invite an owner",
+    "email": "Email address",
+    "createLink": "Create a link",
+    "linkTitle": "Link for {email}",
+    "linkText": "Copy it now and send it yourself. It is shown once and works for seven days.",
+    "copy": "Copy",
+    "people": "People",
+    "disabled": "disabled",
+    "passkeys": "no passkeys | {n} passkey | {n} passkeys",
+    "keySet": "Model key set",
+    "keyNone": "No model key",
+    "keyLabel": "Model key for {name}",
+    "setKey": "Save the key",
+    "removeKey": "Remove the key",
+    "keyText": "A saved key is stored encrypted. It is never shown again and never sent to a browser.",
+    "recovery": "Recovery link",
+    "disable": "Disable",
+    "enable": "Enable",
+    "fallbackTitle": "Installation key",
+    "fallbackText": "When a user has no key of their own, the key of this installation can pay for the interview. Turn it off to require a key per user.",
+    "fallbackToggle": "Fall back to the installation key",
+    "invitations": "Invitations",
+    "inviteKind": "invitation",
+    "recoveryKind": "recovery",
+    "revoke": "Revoke"
+  },
+  "projects": {
+    "title": "Projects",
+    "empty": "You have no project yet.",
+    "emptyAdmin": "No owner has given you access to a project. You see a project only when its owner allows it.",
+    "mine": "yours",
+    "name": "Name of the project",
+    "create": "Create the project",
+    "back": "All projects",
+    "notFound": "This project does not exist, or you have no access to it.",
+    "owner": "Owner",
+    "readOnly": "You read this project with the owner's permission. You cannot change it.",
+    "members": "Collaborators",
+    "noMembers": "No collaborators yet.",
+    "removeMember": "Remove",
+    "invite": "Invite a collaborator",
+    "adminAccess": "Access for the administrator",
+    "grantText": "The administrator cannot open your project unless you allow it. The access is read only and you can withdraw it at any time.",
+    "grantOn": "The administrator can read this project.",
+    "grantOff": "The administrator cannot read this project.",
+    "grant": "Allow the administrator to read",
+    "revokeGrant": "Withdraw the access"
   }
 }
