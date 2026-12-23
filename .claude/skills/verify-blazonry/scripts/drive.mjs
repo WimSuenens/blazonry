@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Drives one journey of the feature map against a launched instance and writes the proof.
 //   node .claude/skills/verify-blazonry/scripts/drive.mjs <run-id> <journey>
-// Journeys: home, interview-accept, interview-edit, agent-stream. Exit 0 when every assertion held.
+// Journeys: home, marketing-locales, interview-accept, interview-edit, agent-stream. Exit 0 when every assertion held.
 import { chromium } from '@playwright/test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
@@ -47,18 +47,84 @@ async function inBrowser(ctx, body) {
   return responses
 }
 
+const locales = ['en', 'nl', 'fr']
+const messages = Object.fromEntries(locales.map(l => [l, JSON.parse(fs.readFileSync(path.join(root, 'i18n/locales', `${l}.json`), 'utf8'))]))
+const pathOf = l => (l === 'en' ? '/' : `/${l}`)
+const SOURCE = 'https://github.com/WimSuenens/blazonry'
+
 journeys.home = {
   feature: 'home',
   entry: 'browser: GET /',
   async run(ctx) {
     await inBrowser(ctx, async (page, snap) => {
       await page.goto(ctx.url + '/')
-      await page.getByRole('heading', { name: 'Blazonry' }).waitFor()
+      await page.getByRole('heading', { level: 1, name: 'Say it once. Precisely.' }).waitFor()
+      assert.equal(await page.locator('html').getAttribute('lang'), 'en')
+      await page.getByRole('banner').getByTestId('logo').waitFor()
+      assert.equal(await page.getByRole('contentinfo').getByRole('link', { name: 'Source code' }).getAttribute('href'), SOURCE)
       await snap('home')
-      await page.getByRole('link', { name: 'Interview spike' }).click()
+      await page.getByRole('banner').getByRole('link', { name: 'Try the interview' }).click()
       await page.getByRole('heading', { name: 'Interview spike' }).waitFor()
       assert.equal(new URL(page.url()).pathname, '/spike')
       await snap('spike-opened')
+    })
+  }
+}
+
+journeys['marketing-locales'] = {
+  feature: 'marketing',
+  entry: 'browser: /, /nl, /fr and the language links in the header',
+  async run(ctx) {
+    await inBrowser(ctx, async (page, snap) => {
+      const problems = []
+      page.on('console', (m) => {
+        if (m.type() === 'error') problems.push(`console: ${m.text()}`)
+      })
+      page.on('pageerror', e => problems.push(`page error: ${e.message}`))
+      const names = { en: 'English', nl: 'Nederlands', fr: 'Français' }
+
+      for (const locale of locales) {
+        const m = messages[locale]
+        await page.goto(ctx.url + pathOf(locale))
+        await page.getByRole('heading', { level: 1 }).waitFor()
+        assert.equal(await page.locator('html').getAttribute('lang'), locale)
+        // The page shows what the locale file says: the lead, the section titles, the file list.
+        const text = await page.locator('main').innerText()
+        for (const expected of [m.hero.lead, m.how.title, m.why.title, m.decisions.title, m.files.title, m.knowledge.title, m.open.title, ...m.files.items]) {
+          assert.ok(text.includes(expected), `${locale}: the page lacks "${expected}"`)
+        }
+        // The three photographed components are there, loaded, and described.
+        const imgs = page.locator('main img')
+        assert.equal(await imgs.count(), 3, `${locale}: expected 3 pictures`)
+        for (const alt of [m.why.caption, m.decisions.caption, m.files.caption]) {
+          const img = page.getByRole('img', { name: alt })
+          assert.ok(await img.evaluate(el => el.complete && el.naturalWidth > 0), `${locale}: picture "${alt}" did not load`)
+        }
+        const footer = page.getByRole('contentinfo')
+        assert.ok((await footer.innerText()).includes(m.footer.licence), `${locale}: the footer lacks the licence line`)
+        assert.equal(await footer.getByRole('link', { name: m.footer.source }).getAttribute('href'), SOURCE)
+        for (const [width, tag] of [[1280, 'desktop'], [390, 'mobile']]) {
+          await page.setViewportSize({ width, height: 800 })
+          const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+          assert.equal(overflow, 0, `${locale}: horizontal scroll of ${overflow}px at ${width}px`)
+          await snap(`${locale}-${tag}`)
+        }
+        await page.setViewportSize({ width: 1280, height: 800 })
+      }
+
+      // Switching language by the links in the header, as a visitor does.
+      await page.goto(ctx.url + '/')
+      await page.getByRole('link', { name: names.nl }).click()
+      await page.getByRole('heading', { name: messages.nl.how.title }).waitFor()
+      await page.waitForURL(url => url.pathname === '/nl')
+      await page.getByRole('link', { name: names.fr }).click()
+      await page.getByRole('heading', { name: messages.fr.how.title }).waitFor()
+      await page.waitForURL(url => url.pathname === '/fr')
+      await page.getByRole('link', { name: names.en }).click()
+      await page.getByRole('heading', { name: messages.en.how.title }).waitFor()
+      await page.waitForURL(url => url.pathname === '/')
+      await snap('switched-back')
+      assert.deepEqual(problems, [], `the browser reported: ${problems.join('; ')}`)
     })
   }
 }

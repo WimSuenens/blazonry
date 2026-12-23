@@ -1,0 +1,44 @@
+{
+  "en": {
+    "question-card": {
+      "width": 640,
+      "height": 484
+    },
+    "decision-list": {
+      "width": 640,
+      "height": 233
+    },
+    "palette-card": {
+      "width": 640,
+      "height": 454
+    }
+  },
+  "nl": {
+    "question-card": {
+      "width": 640,
+      "height": 484
+    },
+    "decision-list": {
+      "width": 640,
+      "height": 233
+    },
+    "palette-card": {
+      "width": 640,
+      "height": 454
+    }
+  },
+  "fr": {
+    "question-card": {
+      "width": 640,
+      "height": 505
+    },
+    "decision-list": {
+      "width": 640,
+      "height": 260
+    },
+    "palette-card": {
+      "width": 640,
+      "height": 454
+    }
+  }
+}

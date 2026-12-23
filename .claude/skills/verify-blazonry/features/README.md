@@ -27,6 +27,7 @@ This directory is the maintained source for verifying the user-facing behaviour 
 
 ## Features
 
-- [Home](./home.md) covers the landing page and its way into the interview spike.
+- [Home](./home.md) covers the way into the app from `/`: the identity, the source link and the button to the interview spike.
+- [Marketing page](./marketing.md) covers the page in English, Dutch and French: copy, pictures, language switch, layout and footer.
 - [Interview](./interview.md) covers the question card: accept the recommendation, edit the answer, and the draft decision that follows.
 - [Agent stream](./agent-stream.md) covers `POST /api/agent`: the AG-UI event stream, the tool-result round trip and the rejection of bad input.

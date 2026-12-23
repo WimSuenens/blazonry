@@ -1,0 +1,126 @@
+{
+  "meta": {
+    "title": "Blazonry: say it once. Precisely.",
+    "description": "Open-source merkbouw voor kleine bedrijven, op je eigen server. Een interview zet je merk om in genummerde beslissingen en daarna in de bestanden die je gebruikt."
+  },
+  "nav": {
+    "label": "Hoofdmenu",
+    "how": "Werkwijze",
+    "why": "Waarom we vragen",
+    "files": "Bestanden",
+    "open": "Open source",
+    "interview": "Probeer het interview",
+    "language": "Taal"
+  },
+  "hero": {
+    "kicker": "Open source · AGPL-3.0 · op je eigen server",
+    "title": "Say it once. Precisely.",
+    "lead": "Zeg het één keer, en precies. Blazonry begeleidt je van niets naar een goedgekeurd merk. Elke keuze wordt een genummerde beslissing. Daarna volgen de bestanden die je elke dag gebruikt.",
+    "interview": "Probeer het interview",
+    "source": "Lees de broncode",
+    "status": "Status: vroeg. Het interview is een voorproefje en de bestanden worden nog gebouwd."
+  },
+  "how": {
+    "title": "Van niets naar een goedgekeurd merk",
+    "intro": "Drie delen, in volgorde. Bij elke vraag hoort een aanbevolen antwoord en jij beslist.",
+    "strategy": { "title": "Strategie", "text": "Doel, doelgroep, positionering, persoonlijkheid, kernboodschap en regels." },
+    "identity": { "title": "Identiteit", "text": "Naam, logo, kleur, lettertype en beeld. Je kiest tussen concrete opties, geen stemmingswoorden." },
+    "expression": { "title": "Uitdrukking", "text": "Presentatie, stijlgids en sjablonen. Elk bestand noemt de merkversie waaruit het komt." }
+  },
+  "why": {
+    "title": "Elke vraag zegt waarom",
+    "text": "Bij elke vraag staat “Waarom vragen we dit?” met een benoemd principe en een bewijsgraad. Die graad is herhaaldelijk bevestigd, omstreden of volkswijsheid. We noemen nooit een statistiek.",
+    "caption": "Voorbeeld van een vraagkaart"
+  },
+  "decisions": {
+    "title": "Beslissingen die je kunt toetsen",
+    "text": "Een beslissing is een getal, een naam, een toegestane set of een regel met zijn uitzondering. Twee mensen kunnen er dezelfde pagina uit schrijven. Zonder jou wordt niets goedgekeurd.",
+    "caption": "Voorbeeldbeslissingen"
+  },
+  "files": {
+    "title": "De bestanden die volgen",
+    "text": "Zodra het merk is goedgekeurd, maakt Blazonry de bestanden voor je.",
+    "items": [
+      "Stijlgids, als HTML en PDF",
+      "Logo, als SVG en PNG",
+      "Designtokens, als JSON en CSS-variabelen",
+      "Het merk zelf, als brand.md en JSON",
+      "Sjablonen: slides, afbeeldingen voor sociale media en een one-pager",
+      "Controle van tekst en beeld tegen je merk"
+    ],
+    "caption": "Voorbeeldpalet, gemeten"
+  },
+  "knowledge": {
+    "title": "Gebouwd op merkkennis",
+    "intro": "Blazonry gebruikt benoemde principes en zegt hoe goed elk principe onderbouwd is.",
+    "grade": "Bewijsgraad",
+    "items": [
+      { "term": "Verwerkingsgemak", "grade": "replicated", "text": "Wat makkelijk te lezen is, wordt positiever beoordeeld. Daarom vragen we om simpele namen, simpele tekens en leesbaar lettertype." },
+      { "term": "Persoonlijkheidskenmerken van een merk", "grade": "contested", "text": "Een nuttige lijst om uit te kiezen, geen meting. Daarom zetten we de keuze om in een geteld besluit." },
+      { "term": "“Blauw wekt vertrouwen”", "grade": "folklore", "text": "Een tint heeft geen vaste betekenis. Daarom kiezen we kleur op contrast en onderscheidend vermogen, niet op vermeende betekenis." }
+    ]
+  },
+  "open": {
+    "title": "Open en op je eigen server",
+    "text": "Draai Blazonry op je eigen server. De broncode is openbaar onder AGPL-3.0, dus je kunt elke regel lezen.",
+    "source": "Lees de broncode"
+  },
+  "footer": {
+    "licence": "Blazonry is vrije software onder de GNU AGPL-3.0.",
+    "source": "Broncode"
+  },
+  "grades": {
+    "replicated": "herhaaldelijk bevestigd",
+    "contested": "omstreden",
+    "folklore": "volkswijsheid"
+  },
+  "status": {
+    "draft": "concept",
+    "approved": "goedgekeurd"
+  },
+  "card": {
+    "recommended": "Aanbevolen antwoord",
+    "accept": "Neem aanbeveling over",
+    "edit": "Pas aan",
+    "use": "Gebruik mijn antwoord",
+    "skip": "Sla over",
+    "yourAnswer": "Jouw antwoord",
+    "why": "Waarom vragen we dit?",
+    "principle": "Principe",
+    "grade": "Bewijsgraad"
+  },
+  "demo": {
+    "question": {
+      "title": "Hoe lang mag een tekstregel zijn?",
+      "body": "Lange regels vermoeien de lezer. Kies een maximum aantal tekens per regel.",
+      "recommendation": "Hooguit 66 tekens per regel.",
+      "principle": "Regellengte",
+      "grade": "contested",
+      "why": "Lezers komen met een reeks lengtes goed uit en voorkeuren verschillen. We behandelen het getal als hypothese en leggen het vast als geteld maximum."
+    },
+    "decisions": {
+      "d16": { "section": "Kernboodschap", "text": "Kernzin: “Say it once. Precisely.”" },
+      "d24": { "section": "Naam", "text": "De naam is Blazonry: één hoofdletter, nooit BLAZONRY." },
+      "d30": { "section": "Lettertype", "text": "Hooguit 66 tekens per regel." }
+    },
+    "palette": {
+      "title": "Palet",
+      "on": "{a} op {b}",
+      "ratio": "Contrastverhouding",
+      "roles": {
+        "background": "achtergrond",
+        "text": "tekst",
+        "primary": "primair",
+        "secondary": "secundair",
+        "highlight": "accent"
+      }
+    }
+  },
+  "spike": {
+    "title": "Interview spike",
+    "text": "One question card, answered by the owner, written down as a draft decision.",
+    "start": "Start the interview",
+    "stopped": "The interview stopped",
+    "decisions": "Decisions"
+  }
+}

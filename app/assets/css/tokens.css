@@ -1,0 +1,10 @@
+/* Generated from branding/tokens.json (Blazonry, version 1). Do not edit: run `pnpm tokens`. */
+:root {
+  --brand-background: #f5f2ea; /* Argent */
+  --brand-text: #1a1b22; /* Sable */
+  --brand-primary: #1e3a6d; /* Azure */
+  --brand-secondary: #c9a227; /* Or */
+  --brand-highlight: #9e2a2b; /* Gules */
+  --brand-font-heading: "Fraunces", Georgia, "Times New Roman", serif;
+  --brand-font-body: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}

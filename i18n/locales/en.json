@@ -1,0 +1,126 @@
+{
+  "meta": {
+    "title": "Blazonry: say it once. Precisely.",
+    "description": "Open-source, self-hosted brand building for small companies. An interview turns your brand into numbered decisions, then into the files you use."
+  },
+  "nav": {
+    "label": "Main",
+    "how": "How it works",
+    "why": "Why we ask",
+    "files": "Files",
+    "open": "Open source",
+    "interview": "Try the interview",
+    "language": "Language"
+  },
+  "hero": {
+    "kicker": "Open source · AGPL-3.0 · self-hosted",
+    "title": "Say it once. Precisely.",
+    "lead": "Blazonry guides you from nothing to an approved brand. Every choice becomes a numbered decision. Then come the files you use every day.",
+    "interview": "Try the interview",
+    "source": "Read the source",
+    "status": "Status: early. The interview is a preview, and the files are still being built."
+  },
+  "how": {
+    "title": "From nothing to an approved brand",
+    "intro": "Three parts, in order. Each question comes with a recommended answer, and you decide.",
+    "strategy": { "title": "Strategy", "text": "Purpose, audience, positioning, personality, core message and rules." },
+    "identity": { "title": "Identity", "text": "Name, logo, colour, type and imagery. You pick between concrete options, not mood words." },
+    "expression": { "title": "Expression", "text": "Presentation, style guide and templates. Each file names the brand version it comes from." }
+  },
+  "why": {
+    "title": "Every question says why",
+    "text": "Each question has a “Why do we ask this?” with a named principle and an evidence grade. The grade is replicated, contested or folklore. We never quote a statistic.",
+    "caption": "Example question card"
+  },
+  "decisions": {
+    "title": "Decisions you can check",
+    "text": "A decision is a number, a name, an allowed set, or a rule with its exception. Two people can write the same page from it. Nothing is approved without you.",
+    "caption": "Example decisions"
+  },
+  "files": {
+    "title": "The files that follow",
+    "text": "Once the brand is approved, Blazonry makes the files for you.",
+    "items": [
+      "Style guide, as HTML and PDF",
+      "Logo, as SVG and PNG",
+      "Design tokens, as JSON and CSS variables",
+      "The brand itself, as brand.md and JSON",
+      "Templates: slides, social images and a one-pager",
+      "Review of text and images against your brand"
+    ],
+    "caption": "Example palette, measured"
+  },
+  "knowledge": {
+    "title": "Built on brand knowledge",
+    "intro": "Blazonry uses named principles and says how well each one is supported.",
+    "grade": "Evidence grade",
+    "items": [
+      { "term": "Processing fluency", "grade": "replicated", "text": "What is easy to read is judged more positively. So we ask for simple names, simple marks and legible type." },
+      { "term": "Brand personality traits", "grade": "contested", "text": "A useful list to choose from, not a measurement. So we turn the choice into a counted decision." },
+      { "term": "“Blue builds trust”", "grade": "folklore", "text": "A hue has no fixed meaning. So we choose colour by contrast and distinctiveness, not by supposed meaning." }
+    ]
+  },
+  "open": {
+    "title": "Open and self-hosted",
+    "text": "Run Blazonry on your own server. The source is public under AGPL-3.0, so you can read every line.",
+    "source": "Read the source"
+  },
+  "footer": {
+    "licence": "Blazonry is free software under the GNU AGPL-3.0.",
+    "source": "Source code"
+  },
+  "grades": {
+    "replicated": "replicated",
+    "contested": "contested",
+    "folklore": "folklore"
+  },
+  "status": {
+    "draft": "draft",
+    "approved": "approved"
+  },
+  "card": {
+    "recommended": "Recommended answer",
+    "accept": "Accept recommendation",
+    "edit": "Edit",
+    "use": "Use my answer",
+    "skip": "Skip",
+    "yourAnswer": "Your answer",
+    "why": "Why do we ask this?",
+    "principle": "Principle",
+    "grade": "Evidence grade"
+  },
+  "demo": {
+    "question": {
+      "title": "How long may a line of text be?",
+      "body": "Long lines tire the reader. Choose a maximum number of characters per line.",
+      "recommendation": "At most 66 characters per line.",
+      "principle": "Line length",
+      "grade": "contested",
+      "why": "Readers cope with a range of lengths, and preferences vary. We treat the number as a hypothesis and write it down as a counted maximum."
+    },
+    "decisions": {
+      "d16": { "section": "Core message", "text": "Core line: “Say it once. Precisely.”" },
+      "d24": { "section": "Naming", "text": "The name is Blazonry: one capital letter, never BLAZONRY." },
+      "d30": { "section": "Type", "text": "At most 66 characters per line." }
+    },
+    "palette": {
+      "title": "Palette",
+      "on": "{a} on {b}",
+      "ratio": "Contrast ratio",
+      "roles": {
+        "background": "background",
+        "text": "text",
+        "primary": "primary",
+        "secondary": "secondary",
+        "highlight": "highlight"
+      }
+    }
+  },
+  "spike": {
+    "title": "Interview spike",
+    "text": "One question card, answered by the owner, written down as a draft decision.",
+    "start": "Start the interview",
+    "stopped": "The interview stopped",
+    "decisions": "Decisions"
+  }
+}

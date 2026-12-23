@@ -1,0 +1,42 @@
+import { expect, test } from '@playwright/test'
+import fs from 'node:fs'
+
+const LOCALES = { en: '/', nl: '/nl', fr: '/fr' } as const
+const messages = (locale: string) => JSON.parse(fs.readFileSync(`i18n/locales/${locale}.json`, 'utf8'))
+
+for (const [locale, path] of Object.entries(LOCALES)) {
+  test(`the marketing page in ${locale} shows its own words, its pictures and the source link`, async ({ page }) => {
+    const m = messages(locale)
+    await page.goto(path)
+    await expect(page.locator('html')).toHaveAttribute('lang', locale)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Say it once. Precisely.')
+    await expect(page.getByRole('heading', { name: m.how.title })).toBeVisible()
+    await expect(page.getByText(m.hero.lead)).toBeVisible()
+    for (const caption of [m.why.caption, m.decisions.caption, m.files.caption]) {
+      const picture = page.getByRole('img', { name: caption })
+      await picture.scrollIntoViewIfNeeded()
+      await expect.poll(() => picture.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(true)
+    }
+    await expect(page.getByRole('contentinfo').getByRole('link', { name: m.footer.source })).toHaveAttribute('href', 'https://github.com/WimSuenens/blazonry')
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0)
+  })
+}
+
+test('the visitor switches language with the links in the header', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('link', { name: 'Nederlands' }).click()
+  await expect(page).toHaveURL(/\/nl$/)
+  await expect(page.getByRole('heading', { name: messages('nl').how.title })).toBeVisible()
+  await page.getByRole('link', { name: 'Français' }).click()
+  await expect(page).toHaveURL(/\/fr$/)
+  await expect(page.getByRole('heading', { name: messages('fr').how.title })).toBeVisible()
+  await page.getByRole('link', { name: 'English' }).click()
+  await expect(page).toHaveURL(/\/$/)
+})
+
+test('the demo routes show a component with fixed data, and an unknown one is not found', async ({ page }) => {
+  await page.goto('/demo/question-card')
+  await expect(page.locator('[data-demo]').getByRole('heading', { name: 'How long may a line of text be?' })).toBeVisible()
+  const missing = await page.goto('/demo/nothing')
+  expect(missing?.status()).toBe(404)
+})

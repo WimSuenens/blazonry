@@ -3,7 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "nuxt build",
+    "build": "node scripts/tokens-to-css.mjs && nuxt build",
+    "tokens": "node scripts/tokens-to-css.mjs",
+    "screenshots": "node scripts/screenshots.mjs",
     "dev": "nuxt dev",
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare",
@@ -21,6 +23,7 @@
     "@iconify-json/simple-icons": "^1.2.107",
     "@mastra/core": "^1.91.0",
     "@nuxt/ui": "^4.13.3",
+    "@nuxtjs/i18n": "^10.8.0",
     "nuxt": "^4.7.1",
     "tailwindcss": "^4.3.5",
     "zod": "^4.6.7"

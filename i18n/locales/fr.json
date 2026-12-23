@@ -1,0 +1,126 @@
+{
+  "meta": {
+    "title": "Blazonry: say it once. Precisely.",
+    "description": "Construction de marque open source pour les petites entreprises, sur votre propre serveur. Un entretien transforme votre marque en décisions numérotées, puis en fichiers utilisables."
+  },
+  "nav": {
+    "label": "Menu principal",
+    "how": "Méthode",
+    "why": "Pourquoi nous demandons",
+    "files": "Fichiers",
+    "open": "Open source",
+    "interview": "Essayer l’entretien",
+    "language": "Langue"
+  },
+  "hero": {
+    "kicker": "Open source · AGPL-3.0 · sur votre propre serveur",
+    "title": "Say it once. Precisely.",
+    "lead": "Dites-le une fois, avec précision. Blazonry vous guide de rien à une marque approuvée. Chaque choix devient une décision numérotée. Viennent ensuite les fichiers que vous utilisez chaque jour.",
+    "interview": "Essayer l’entretien",
+    "source": "Lire le code source",
+    "status": "Statut : précoce. L’entretien est un aperçu et les fichiers sont encore en construction."
+  },
+  "how": {
+    "title": "De rien à une marque approuvée",
+    "intro": "Trois parties, dans l’ordre. Chaque question s’accompagne d’une réponse recommandée, et vous décidez.",
+    "strategy": { "title": "Stratégie", "text": "Raison d’être, public, positionnement, personnalité, message central et règles." },
+    "identity": { "title": "Identité", "text": "Nom, logo, couleur, typographie et images. Vous choisissez entre des options concrètes, pas des mots d’ambiance." },
+    "expression": { "title": "Expression", "text": "Présentation, guide de style et modèles. Chaque fichier indique la version de la marque dont il provient." }
+  },
+  "why": {
+    "title": "Chaque question dit pourquoi",
+    "text": "Chaque question porte un « Pourquoi posons-nous cette question ? » avec un principe nommé et un degré de preuve. Ce degré est confirmé, controversé ou croyance populaire. Nous ne citons jamais de statistique.",
+    "caption": "Exemple de carte de question"
+  },
+  "decisions": {
+    "title": "Des décisions vérifiables",
+    "text": "Une décision est un nombre, un nom, un ensemble autorisé ou une règle avec son exception. Deux personnes peuvent en écrire la même page. Rien n’est approuvé sans vous.",
+    "caption": "Exemples de décisions"
+  },
+  "files": {
+    "title": "Les fichiers qui suivent",
+    "text": "Dès que la marque est approuvée, Blazonry produit les fichiers pour vous.",
+    "items": [
+      "Guide de style, en HTML et PDF",
+      "Logo, en SVG et PNG",
+      "Jetons de design, en JSON et variables CSS",
+      "La marque elle-même, en brand.md et JSON",
+      "Modèles : diapositives, images pour les réseaux sociaux et une page de synthèse",
+      "Contrôle des textes et des images par rapport à votre marque"
+    ],
+    "caption": "Exemple de palette, mesurée"
+  },
+  "knowledge": {
+    "title": "Fondé sur la connaissance des marques",
+    "intro": "Blazonry s’appuie sur des principes nommés et dit dans quelle mesure chacun est étayé.",
+    "grade": "Degré de preuve",
+    "items": [
+      { "term": "Fluidité de traitement", "grade": "replicated", "text": "Ce qui se lit facilement est jugé plus favorablement. Nous demandons donc des noms simples, des signes simples et une typographie lisible." },
+      { "term": "Traits de personnalité d’une marque", "grade": "contested", "text": "Une liste utile pour choisir, pas une mesure. Nous transformons donc le choix en décision chiffrée." },
+      { "term": "« Le bleu inspire confiance »", "grade": "folklore", "text": "Une teinte n’a pas de sens fixe. Nous choisissons donc la couleur par le contraste et le caractère distinctif, pas par un sens supposé." }
+    ]
+  },
+  "open": {
+    "title": "Ouvert et auto-hébergé",
+    "text": "Faites tourner Blazonry sur votre propre serveur. Le code source est public sous AGPL-3.0 : vous pouvez lire chaque ligne.",
+    "source": "Lire le code source"
+  },
+  "footer": {
+    "licence": "Blazonry est un logiciel libre sous licence GNU AGPL-3.0.",
+    "source": "Code source"
+  },
+  "grades": {
+    "replicated": "confirmé",
+    "contested": "controversé",
+    "folklore": "croyance populaire"
+  },
+  "status": {
+    "draft": "brouillon",
+    "approved": "approuvé"
+  },
+  "card": {
+    "recommended": "Réponse recommandée",
+    "accept": "Accepter la recommandation",
+    "edit": "Modifier",
+    "use": "Utiliser ma réponse",
+    "skip": "Passer",
+    "yourAnswer": "Votre réponse",
+    "why": "Pourquoi posons-nous cette question ?",
+    "principle": "Principe",
+    "grade": "Degré de preuve"
+  },
+  "demo": {
+    "question": {
+      "title": "Quelle longueur de ligne de texte autoriser ?",
+      "body": "Les longues lignes fatiguent le lecteur. Choisissez un nombre maximal de caractères par ligne.",
+      "recommendation": "Au plus 66 caractères par ligne.",
+      "principle": "Longueur de ligne",
+      "grade": "contested",
+      "why": "Les lecteurs s’accommodent d’une plage de longueurs et les préférences varient. Nous traitons ce nombre comme une hypothèse et le consignons comme maximum chiffré."
+    },
+    "decisions": {
+      "d16": { "section": "Message central", "text": "Phrase centrale : « Say it once. Precisely. »" },
+      "d24": { "section": "Nom", "text": "Le nom est Blazonry : une seule majuscule, jamais BLAZONRY." },
+      "d30": { "section": "Typographie", "text": "Au plus 66 caractères par ligne." }
+    },
+    "palette": {
+      "title": "Palette",
+      "on": "{a} sur {b}",
+      "ratio": "Rapport de contraste",
+      "roles": {
+        "background": "fond",
+        "text": "texte",
+        "primary": "principale",
+        "secondary": "secondaire",
+        "highlight": "accent"
+      }
+    }
+  },
+  "spike": {
+    "title": "Interview spike",
+    "text": "One question card, answered by the owner, written down as a draft decision.",
+    "start": "Start the interview",
+    "stopped": "The interview stopped",
+    "decisions": "Decisions"
+  }
+}

@@ -2,7 +2,8 @@
 export default defineNuxtConfig({
   modules: [
     '@nuxt/eslint',
-    '@nuxt/ui'
+    '@nuxt/ui',
+    '@nuxtjs/i18n'
   ],
 
   devtools: {
@@ -12,6 +13,8 @@ export default defineNuxtConfig({
   css: ['~/assets/css/main.css'],
 
   ui: {
+    // Light only: Azure on Sable would be colour on colour (brand.md D28), so a dark theme needs its own decisions.
+    colorMode: false,
     eslint: {
       rules: {
         'no-unknown-classes': 'error',
@@ -22,7 +25,9 @@ export default defineNuxtConfig({
   },
 
   routeRules: {
-    '/': { prerender: true }
+    '/': { prerender: true },
+    '/nl': { prerender: true },
+    '/fr': { prerender: true }
   },
 
   compatibilityDate: '2026-06-30',
@@ -42,5 +47,16 @@ export default defineNuxtConfig({
         braceStyle: '1tbs'
       }
     }
+  },
+
+  i18n: {
+    defaultLocale: 'en',
+    strategy: 'prefix_except_default',
+    detectBrowserLanguage: false,
+    locales: [
+      { code: 'en', language: 'en', name: 'English', file: 'en.json' },
+      { code: 'nl', language: 'nl', name: 'Nederlands', file: 'nl.json' },
+      { code: 'fr', language: 'fr', name: 'Français', file: 'fr.json' }
+    ]
   }
 })
