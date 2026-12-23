@@ -4,6 +4,41 @@ status: draft
 version: 1
 language: en
 name: Blazonry
+colours:
+  - role: background
+    name: Argent
+    hex: "#F5F2EA"
+  - role: text
+    name: Sable
+    hex: "#1A1B22"
+  - role: primary
+    name: Azure
+    hex: "#1E3A6D"
+  - role: secondary
+    name: Or
+    hex: "#C9A227"
+  - role: highlight
+    name: Gules
+    hex: "#9E2A2B"
+fonts:
+  - role: heading
+    family: Fraunces
+    licence: open
+    file: assets/fonts/Fraunces-Variable.ttf
+  - role: body
+    family: Inter
+    licence: open
+    file: assets/fonts/Inter-Variable.ttf
+logo_status: concept
+logo:
+  - variant: primary
+    path: assets/logo.svg
+  - variant: mono
+    path: assets/logo-mono.svg
+  - variant: mono-argent
+    path: assets/logo-mono-argent.svg
+  - variant: icon
+    path: assets/logo-icon.svg
 ---
 
 # Blazonry
@@ -51,12 +86,32 @@ name: Blazonry
 
 ## Naming
 
+- D24 [draft] The name is Blazonry: one capital B, never BLAZONRY and never "Blazon" as a short form. Lowercase appears only where a system demands it: blazonry.dev, the npm package and the repository name. Never with a suffix or an article ("Blazonry AI", "Blazonry.io", "the Blazonry"). Exception: none.
+- D25 [draft] The name was tested aloud and in writing by the maintainer only, in English, Dutch and French; no unwanted meaning was found. No native-speaker test and no trademark or domain search beyond D23.
+
 ## Logo
+
+- D31 [draft] The logo is a symbol and the name side by side: a shield blazoned "Azure, a chevron reversed Or", then the name in the heading font at weight 600. Four variants: primary, mono (Sable), mono-argent (Argent) and icon (the shield alone).
+- D32 [draft] Clear space on all sides equals the vertical thickness of the chevron, one fifth of the symbol's height. Minimum width 96 px on screen and 30 mm in print.
+- D33 [draft] The logo sits on Argent or Sable only. On Argent it is the primary or the mono version; on Sable only the mono-argent version, because Azure on Sable is colour on colour (D28). Exception: none.
+- D34 [draft] Never stretched, recoloured outside the palette, given a shadow, gradient or outline, or placed on a photo without a solid Argent or Sable field. The chevron is never moved, tilted, flipped or removed. Exception: none.
 
 ## Colour
 
+- D26 [draft] The palette has five roles, named after heraldic tinctures: background (Argent), text (Sable), primary (Azure), secondary (Or) and highlight (Gules). Argent and Or are the metals, Sable, Azure and Gules the colours.
+- D27 [draft] Argent or Sable fills at least 60% of every surface. Azure appears only on links, the main button and the logo, at most 15% of a surface. Or appears only as a fill, border or ornament, at most 5%. Gules appears only on warnings, errors and destructive actions, at most 2%.
+- D28 [draft] Rule of tincture: a metal (Argent, Or) is placed on a colour (Sable, Azure, Gules) or a colour on a metal; never colour on colour, never metal on metal. Or is never text on Argent; on Azure or Sable it may be text; on Gules only for text of 24 px or larger (3.07:1). Body text is Sable on Argent or Argent on Sable. Exception: none.
+
 ## Type
 
+- D29 [draft] Two fonts only: a heading font and a body font, both under the SIL Open Font License 1.1 and embedded from the files in branding/assets/fonts.
+- D30 [draft] Headings use the heading font at weight 600; body text uses the body font at weight 400, 17 px, line height 1.6; at most 66 characters per line; three heading sizes above body text. Never all capitals, never letter-spacing on headings, never italic in headings. Exception: none.
+
 ## Imagery
+
+- D35 [draft] The main image type is flat graphic shapes in the five palette colours (shields, bands, grids, numbered cards). No photographs.
+- D36 [draft] Images never show stock photos, people at laptops, robots, glowing brains or sparkles. Exception: none.
+- D37 [draft] Image ratio 3:2, and 1:1 for social images. At most one image per section. Flat fills only, no gradients and no shadows.
+- D38 [draft] Icons are outline icons on a 24 px grid with a 1.5 px stroke, Sable on Argent or Argent on Sable; Azure only for the active state.
 
 ## Changes

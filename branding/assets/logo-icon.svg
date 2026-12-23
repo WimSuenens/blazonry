@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 104" role="img" aria-label="Blazonry">
+  <title>Blazonry</title>
+  <clipPath id="shield"><path d="M10 6 H90 V50 C90 76 70 90 50 98 C30 90 10 76 10 50 Z"/></clipPath>
+  <path d="M10 6 H90 V50 C90 76 70 90 50 98 C30 90 10 76 10 50 Z" fill="#1E3A6D"/>
+  <g clip-path="url(#shield)">
+    <path d="M0 8 L50 58 L100 8 V28 L50 78 L0 28 Z" fill="#C9A227"/>
+  </g>
+</svg>
