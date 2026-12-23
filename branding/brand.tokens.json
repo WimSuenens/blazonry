@@ -1,7 +1,7 @@
 {
   "$description": "Generated from branding/brand.md (Blazonry, version 1, approved). Do not edit: run the generator again.",
   "$extensions": {
-    "branding": {
+    "io.github.wimsuenens.branding": {
       "name": "Blazonry",
       "version": 1,
       "status": "approved",
@@ -83,12 +83,18 @@
   "font": {
     "heading": {
       "$type": "fontFamily",
-      "$value": "Fraunces",
+      "$value": [
+        "Fraunces",
+        "serif"
+      ],
       "$description": "licence: open"
     },
     "body": {
       "$type": "fontFamily",
-      "$value": "Inter",
+      "$value": [
+        "Inter",
+        "sans-serif"
+      ],
       "$description": "licence: open"
     }
   }

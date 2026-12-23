@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import tokens from '../../branding/tokens.json'
+import tokens from '../../branding/brand.tokens.json'
 
 const { t } = useI18n()
 
