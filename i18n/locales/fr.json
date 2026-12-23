@@ -393,7 +393,8 @@
       "tokensJson": "Couleurs et polices comme jetons de design, pour un build.",
       "tokensCss": "Les mêmes valeurs en propriétés CSS personnalisées."
     },
-    "logoLink": "Ajouter le logo"
+    "logoLink": "Ajouter le logo",
+    "iconsLink": "Choisir le jeu d’icônes"
   },
   "fonts": {
     "back": "Retour à l’export",
@@ -462,5 +463,38 @@
     "fontNote": "Un logotype n’affiche la police des titres que là où cette police est installée. La présentation et le guide utilisent la police intégrée.",
     "saved": "Enregistré.",
     "conceptAlt": "Concept : {direction}"
+  },
+  "icons": {
+    "back": "Retour à l’export",
+    "title": "Icônes",
+    "intro": "Choisissez le jeu de bibliothèque que la marque utilise pour les icônes courantes. Chacun est d’abord mesuré : son trait et sa licence doivent convenir au livre de marque.",
+    "decided": "Les décisions Imagery indiquent un trait de {stroke} px.",
+    "noDecided": "Les décisions Imagery n’indiquent aucun trait, c’est donc le jeu qui le fixe.",
+    "network": "Heroicons est installé ici. Lucide et Tabler sont lus sur jsDelivr quand vous les mesurez : seul le nom du jeu quitte cette machine. Choisir un jeu copie aussi son texte de licence depuis jsDelivr.",
+    "measure": "Mesurer {set}",
+    "measuring": "Mesure en cours.",
+    "use": "Utiliser {set}",
+    "remove": "Retirer le jeu",
+    "source": "Source",
+    "saved": "Enregistré.",
+    "measured": "Mesuré : {stroke} px sur une grille de {grid} px pour {icons} icônes sur {total}. Licence {licence}. Depuis {from}.",
+    "from": {
+      "local package": "le paquet installé",
+      "jsDelivr": "jsDelivr"
+    },
+    "notMeasured": "Non mesuré : {why}.",
+    "verdict": {
+      "ok": "Ce jeu convient au livre de marque.",
+      "mismatch": "Ce jeu dessine avec {stroke} px et les décisions disent {decided} px. Choisissez un autre jeu, ou modifiez la décision.",
+      "filled": "Ce jeu est dessiné avec des formes pleines. Un trait ne peut pas être mesuré.",
+      "not-open": "La licence de ce jeu n’est pas ouverte. Il n’est jamais copié dans un fichier."
+    },
+    "changeDecision": "Modifier la décision",
+    "current": "Jeu actuel",
+    "currentLine": "{set}, grille de {size} px, trait de {stroke} px.",
+    "specimens": "{count} icônes figurent dans la présentation et le guide, avec le texte de licence.",
+    "noSpecimens": "Le texte de licence n’a pas pu être copié, donc aucune icône n’est copiée dans les fichiers. Les pages nomment seulement le jeu. Choisissez-le à nouveau une fois en ligne.",
+    "none": "Aucun jeu n’est encore choisi.",
+    "own": "Les icônes propres à cette marque sont dessinées à une étape ultérieure."
   }
 }

@@ -128,7 +128,7 @@ describe('the logo in the files Blazonry makes', () => {
     const doc = fullBook('en', true)
     put('primary', 'drawn')
     syncLogo(doc, logoFiles(store, projectId))
-    for (const html of [renderPresentation(doc, undefined, logoFiles(store, projectId)[0]!.svg), renderGuide(doc, undefined, logoFiles(store, projectId)[0]!.svg)]) {
+    for (const html of [renderPresentation(doc, undefined, { logo: logoFiles(store, projectId)[0]!.svg }), renderGuide(doc, undefined, { logo: logoFiles(store, projectId)[0]!.svg })]) {
       expect(html).toContain('<svg class="logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 60"')
       expect(html).toContain('data-logo-status="concept"')
       expect(html).not.toContain('<use href="#logo"')
@@ -152,7 +152,7 @@ describe('the logo in the files Blazonry makes', () => {
     fs.writeFileSync(path.join(dir, 'brand.md'), brand)
     fs.writeFileSync(path.join(dir, 'logo.svg'), cleanLogo(good))
     expect(checkLogo(cleanLogo(good), brand)).toEqual([])
-    expect(checkShowcase(renderPresentation(doc, undefined, logoFiles(store, projectId)[0]!.svg), brand, { dir })).toEqual([])
-    expect(checkShowcase(renderGuide(doc, undefined, logoFiles(store, projectId)[0]!.svg), brand, { guide: true, dir })).toEqual([])
+    expect(checkShowcase(renderPresentation(doc, undefined, { logo: logoFiles(store, projectId)[0]!.svg }), brand, { dir })).toEqual([])
+    expect(checkShowcase(renderGuide(doc, undefined, { logo: logoFiles(store, projectId)[0]!.svg }), brand, { guide: true, dir })).toEqual([])
   })
 })

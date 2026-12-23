@@ -2,6 +2,8 @@ import { contrastRatio, shownRatio } from '../../app/utils/contrast'
 import { decisionsOf, facts } from '../interview/brand'
 import type { Doc } from '../interview/brand'
 import { inlineLogo } from '../drawing/logo'
+import { specimenRow } from './project-icons'
+import type { Assets } from './project-icons'
 import en from '../../i18n/locales/en.json'
 import nl from '../../i18n/locales/nl.json'
 import fr from '../../i18n/locales/fr.json'
@@ -111,6 +113,7 @@ a{color:var(--accent)}
 .ask b{font-family:var(--head);font-size:1.05rem}
 .chips{display:flex;gap:.6rem;flex-wrap:wrap;margin-top:.4rem}
 .chip{border:1.5px solid var(--ink);border-radius:999px;padding:.15rem .85rem;font-size:.85rem}
+.icons{display:flex;flex-wrap:wrap;gap:.9rem;margin:.8rem 0}.icon{width:24px;height:24px;color:var(--ink,currentColor)}
 .logo{display:block;max-width:min(560px,82vw);max-height:7rem;height:auto;margin:2rem 0 .6rem;width:100%}
 .cols{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(1.2rem,3vw,3rem);margin-top:2rem}
 .col h3{border-bottom:2px solid var(--ink);padding-bottom:.5rem;margin-bottom:1rem}
@@ -158,7 +161,7 @@ else if(k==="ArrowLeft"||k==="ArrowUp"||k==="PageUp"||(k===" "&&e.shiftKey)){e.p
 else if(k==="Home"){e.preventDefault();show(0)}else if(k==="End"){e.preventDefault();show(slides.length-1)}
 });})();`
 
-export function renderPresentation(doc: Doc, fonts: EmbeddedFonts = { css: '', notes: [] }, logo?: string): string {
+export function renderPresentation(doc: Doc, fonts: EmbeddedFonts = { css: '', notes: [] }, assets: Assets = {}): string {
   const f = facts(doc)
   const lang = langOf(f.language)
   const w = WORDS[lang]
@@ -202,10 +205,10 @@ export function renderPresentation(doc: Doc, fonts: EmbeddedFonts = { css: '', n
   const fontsFacts = f.fonts.length
     ? `<div class="panel spec" aria-label="${esc(w.type)}">${f.fonts.map(x => `<p style="margin:0 0 1rem"><span class="small">${esc(x.role)} · ${esc(x.family)} · ${esc(w.licence)}: ${esc(x.licence)}</span><br><span class="a" style="font-family:${esc(fontStack([x], /./, 'system-ui, sans-serif'))}">${esc(w.specimen)}</span></p>`).join('')}${fontLines(f.fonts.map(x => x.family), fonts, lang)}</div>`
     : ''
-  const iconLine = f.icons[0] ? `<p class="small">${esc(fill(w.icons, { set: f.icons[0].set, licence: f.icons[0].licence, source: f.icons[0].source }))}</p>` : ''
+  const iconLine = f.icons[0] ? `${assets.icons ? specimenRow(assets.icons, f.icons[0].set) : ''}<p class="small">${esc(fill(w.icons, { set: f.icons[0].set, licence: assets.icons?.spdx ?? f.icons[0].licence, source: f.icons[0].source }))}</p>` : ''
 
   const hasLogo = f.logo.length > 0
-  const wordmark = hasLogo ? wordmarkOf(f, lang, logo) : ''
+  const wordmark = hasLogo ? wordmarkOf(f, lang, assets.logo) : ''
 
   const slides = [
     `<section class="slide" id="s1" aria-labelledby="t1"><div class="num">${esc(fill(w.eyebrow, { version: f.version }))}</div><h1 id="t1">${esc(f.name)}</h1>${wordmark}<div class="chips"><span class="chip">${esc(status)}</span><span class="chip">${esc(fill(w.count, { count: decisions.length }))}</span>${hasLogo && f.logoStatus === 'concept' ? `<span class="chip">${esc(w.logoConcept)}</span>` : ''}</div><p class="lead">${esc(w.lead)}</p></section>`,

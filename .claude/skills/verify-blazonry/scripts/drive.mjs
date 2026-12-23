@@ -2,7 +2,7 @@
 // Drives one journey of the feature map against a launched instance and writes the proof.
 //   node .claude/skills/verify-blazonry/scripts/drive.mjs <run-id> <journey>
 // Journeys: home, marketing-locales, onboarding, projects, key-slots, account, interview-accept, interview-edit,
-// interview-skip-why, context, delegation, brand-book, presentation, export, logo, agent-stream. `real-model` and `interview-failures` need an instance launched with VERIFY_MODEL (see their comments). `onboarding` runs first on a fresh instance: it makes the people the other journeys sign in as.
+// interview-skip-why, context, delegation, brand-book, presentation, export, logo, icons, agent-stream. `real-model` and `interview-failures` need an instance launched with VERIFY_MODEL (see their comments). `onboarding` runs first on a fresh instance: it makes the people the other journeys sign in as.
 // Exit 0 when every assertion held.
 import { chromium } from '@playwright/test'
 import assert from 'node:assert/strict'
@@ -527,6 +527,22 @@ journeys.presentation = {
 }
 
 // The names in a zip, from its central directory.
+// The content of one stored file of our zip (it stores, it does not compress).
+function zipEntry(file, name) {
+  const end = file.lastIndexOf(Buffer.from([0x50, 0x4B, 0x05, 0x06]))
+  let at = file.readUInt32LE(end + 16)
+  for (let i = 0; i < file.readUInt16LE(end + 10); i++) {
+    const length = file.readUInt16LE(at + 28)
+    if (file.toString('utf8', at + 46, at + 46 + length) === name) {
+      const local = file.readUInt32LE(at + 42)
+      const start = local + 30 + file.readUInt16LE(local + 26) + file.readUInt16LE(local + 28)
+      return file.subarray(start, start + file.readUInt32LE(at + 24))
+    }
+    at += 46 + length + file.readUInt16LE(at + 30) + file.readUInt16LE(at + 32)
+  }
+  return null
+}
+
 function zipNames(file) {
   const end = file.lastIndexOf(Buffer.from([0x50, 0x4B, 0x05, 0x06]))
   let at = file.readUInt32LE(end + 16)
@@ -695,6 +711,89 @@ journeys.logo = {
       await page.locator('[data-testid=logo-variant][data-variant=primary]').getByRole('button', { name: 'Remove' }).click()
       await page.getByTestId('logo-none').waitFor()
       assert.doesNotMatch(await (await page.request.get(`${ctx.url}/api/projects/${projectId}/brand.md`)).text(), /\nlogo:\n/)
+    }, { as: 'owner' })
+  }
+}
+
+journeys.icons = {
+  feature: 'icons',
+  entry: 'browser: a project\'s /icons (measure a set, use it), then the presentation, the guide and the zip',
+  async run(ctx) {
+    needPerson('owner')
+    await inBrowser(ctx, async (page, snap, tools) => {
+      const projectId = await newProject(page, ctx, `Icons ${stamp}`)
+      await page.goto(`${ctx.url}/projects/${projectId}/brand`)
+      const exported = await (await page.request.get(`${ctx.url}/api/projects/${projectId}/brand.md`)).text()
+      const book = fullBook(exported).replace('Decision 11 of Imagery.', 'Outline icons on a 24 px grid with a 2 px stroke.')
+      await page.getByLabel('Choose a brand.md file').setInputFiles({ name: 'brand.md', mimeType: 'text/markdown', buffer: Buffer.from(book) })
+      await page.getByRole('button', { name: 'Import the file' }).click()
+      await page.getByTestId('imported').waitFor()
+      await page.getByRole('button', { name: 'Approve all 11 drafts' }).click()
+      await page.getByText('Status approved, version 1, language en.').waitFor()
+
+      await page.goto(`${ctx.url}/projects/${projectId}/export`)
+      await page.getByTestId('icons-link').click()
+      await page.getByTestId('icons-none').waitFor()
+      assert.match(await page.getByTestId('icons-decided').innerText(), /stroke of 2 px/)
+
+      // The installed set draws 1.5 px, the decision says 2: measured, refused, with both numbers and a way out.
+      const heroicons = page.locator('[data-testid=icon-set][data-prefix=heroicons]')
+      await heroicons.getByRole('button', { name: 'Measure Heroicons' }).click()
+      await heroicons.getByTestId('icon-verdict').waitFor()
+      assert.match(await heroicons.getByTestId('icon-measured').innerText(), /1\.5 px on a 24 px grid/)
+      assert.match(await heroicons.getByTestId('icon-verdict').innerText(), /draws with 1\.5 px and the decisions say 2 px/)
+      assert.equal(await heroicons.getByTestId('icon-use').count(), 0)
+      await heroicons.getByRole('link', { name: 'Change the decision' }).waitFor()
+      await snap('1-mismatch')
+
+      // Lucide is read from jsDelivr (only its name leaves the machine). Offline, it is "not measured" and nothing else happens.
+      const lucide = page.locator('[data-testid=icon-set][data-prefix=lucide]')
+      await lucide.getByRole('button', { name: 'Measure Lucide' }).click()
+      await lucide.getByTestId('icon-result').waitFor({ timeout: 90000 })
+      if (/Not measured/.test(await lucide.getByTestId('icon-result').innerText())) {
+        ctx.notes.push(`NOT RUN: Lucide could not be measured here (${(await lucide.getByTestId('icon-result').innerText()).trim()}), so the library-set path to the pages and the zip was not driven`)
+        await snap('2-not-measured')
+        return
+      }
+      assert.match(await lucide.getByTestId('icon-measured').innerText(), /2 px on a 24 px grid/)
+      assert.match(await lucide.getByTestId('icon-verdict').innerText(), /fits the brand book/)
+      await snap('2-lucide-measured')
+      await lucide.getByTestId('icon-use').click()
+      await page.getByTestId('icons-current').waitFor()
+      assert.match(await page.getByTestId('icons-current').innerText(), /Lucide, 24 px grid, 2 px stroke/)
+      await snap('3-chosen')
+
+      const brand = await (await page.request.get(`${ctx.url}/api/projects/${projectId}/brand.md`)).text()
+      assert.match(brand, /icons:\n {2}- set: Lucide\n {4}source: https:\/\/github.com\/lucide-icons\/lucide\n {4}licence: open\n {4}size: 24\n {4}stroke: 2/)
+      const presentation = await (await page.request.get(`${ctx.url}/api/projects/${projectId}/presentation.html`)).text()
+      const guide = await (await page.request.get(`${ctx.url}/api/projects/${projectId}/guide.html`)).text()
+      assert.ok((guide.match(/data-icon-set="Lucide"/g) ?? []).length >= 4, 'the guide shows no Lucide specimens')
+      assert.match(guide, /Icons: Lucide, ISC, https:\/\/github.com\/lucide-icons\/lucide/)
+      const zipFile = Buffer.from(await (await page.request.get(`${ctx.url}/api/projects/${projectId}/bundle.zip`)).body())
+      const licence = zipEntry(zipFile, 'branding/assets/icons/LICENSE-lucide.txt')
+      assert.ok(licence && /ISC License/i.test(licence.toString()), 'the licence text of the set is not in the zip')
+      const dir = fs.mkdtempSync(path.join(ctx.out, 'folder-'))
+      fs.mkdirSync(path.join(dir, 'assets', 'icons'), { recursive: true })
+      fs.writeFileSync(path.join(dir, 'assets', 'icons', 'LICENSE-lucide.txt'), licence)
+      const check = await pluginChecker()
+      if (check) {
+        assert.deepEqual(check(presentation, brand, { dir }), [], 'the plugin\'s checker refused the presentation with icons')
+        assert.deepEqual(check(guide, brand, { guide: true, dir }), [], 'the plugin\'s checker refused the guide with icons')
+        ctx.notes.push('the branding plugin\'s check-showcase.mjs accepted the presentation and the guide with Lucide icons and the licence file')
+      } else ctx.notes.push('NOT RUN: the branding plugin is not installed, so its checker did not judge the pages with icons')
+      fs.writeFileSync(path.join(ctx.out, 'style-guide.html'), guide)
+      ctx.artifacts.push('style-guide.html')
+      const reader = await tools.main.context.newPage()
+      await reader.goto(`file://${path.join(ctx.out, 'style-guide.html')}`)
+      await reader.locator('#imagery svg.icon').first().scrollIntoViewIfNeeded()
+      await snap('4-guide-icons', reader)
+      await reader.close()
+
+      // Removing the set takes it out of the book and the files.
+      await page.goto(`${ctx.url}/projects/${projectId}/icons`)
+      await page.getByRole('button', { name: 'Remove the set' }).click()
+      await page.getByTestId('icons-none').waitFor()
+      assert.doesNotMatch(await (await page.request.get(`${ctx.url}/api/projects/${projectId}/brand.md`)).text(), /\nicons:\n/)
     }, { as: 'owner' })
   }
 }

@@ -393,7 +393,8 @@
       "tokensJson": "Colours and fonts as design tokens, for a build.",
       "tokensCss": "The same values as CSS custom properties."
     },
-    "logoLink": "Add the logo"
+    "logoLink": "Add the logo",
+    "iconsLink": "Choose the icon set"
   },
   "fonts": {
     "back": "Back to the export",
@@ -462,5 +463,38 @@
     "fontNote": "A wordmark shows the heading font only where that font is installed. The presentation and the guide use the embedded font.",
     "saved": "Saved.",
     "conceptAlt": "Concept: {direction}"
+  },
+  "icons": {
+    "back": "Back to the export",
+    "title": "Icons",
+    "intro": "Choose the library set the brand uses for everyday icons. Each is measured first: its stroke and licence must fit the brand book.",
+    "decided": "The Imagery decisions name a stroke of {stroke} px.",
+    "noDecided": "The Imagery decisions name no stroke, so the set decides it.",
+    "network": "Heroicons is installed here. Lucide and Tabler are read from jsDelivr when you measure them: only the name of the set leaves this machine. Choosing a set also copies its licence text from jsDelivr.",
+    "measure": "Measure {set}",
+    "measuring": "Measuring.",
+    "use": "Use {set}",
+    "remove": "Remove the set",
+    "source": "Source",
+    "saved": "Saved.",
+    "measured": "Measured: {stroke} px on a {grid} px grid for {icons} of {total} icons. Licence {licence}. From {from}.",
+    "from": {
+      "local package": "the installed package",
+      "jsDelivr": "jsDelivr"
+    },
+    "notMeasured": "Not measured: {why}.",
+    "verdict": {
+      "ok": "This set fits the brand book.",
+      "mismatch": "This set draws with {stroke} px and the decisions say {decided} px. Choose another set, or change the decision.",
+      "filled": "This set is drawn with filled shapes. A stroke width cannot be measured.",
+      "not-open": "The licence of this set is not an open one. It is never copied into a file."
+    },
+    "changeDecision": "Change the decision",
+    "current": "Current set",
+    "currentLine": "{set}, {size} px grid, {stroke} px stroke.",
+    "specimens": "{count} icons are shown in the presentation and the guide, with the licence text.",
+    "noSpecimens": "The licence text could not be copied, so no icon is copied into the files. The pages name the set only. Choose it again when you are online.",
+    "none": "No set is chosen yet.",
+    "own": "Icons only this brand has are drawn in a later step."
   }
 }
