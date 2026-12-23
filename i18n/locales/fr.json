@@ -394,7 +394,8 @@
       "tokensCss": "Les mêmes valeurs en propriétés CSS personnalisées."
     },
     "logoLink": "Ajouter le logo",
-    "iconsLink": "Choisir le jeu d’icônes"
+    "iconsLink": "Choisir le jeu d’icônes",
+    "templatesLink": "Choisir les modèles"
   },
   "fonts": {
     "back": "Retour à l’export",
@@ -529,5 +530,39 @@
     "status": "Un concept. Un designer doit terminer le jeu, et aucune forme n’a été comparée à des marques connues.",
     "alt": "{name}, direction {direction}",
     "link": "Dessiner des icônes que seule cette marque a"
+  },
+  "templates": {
+    "back": "Retour à l’export",
+    "title": "Modèles",
+    "intro": "Choisissez une mise en page pour chaque modèle et ajoutez un commentaire. Chacun est construit à partir de votre charte : couleurs, polices et logo.",
+    "draft": "La charte est encore un brouillon : les fichiers portent donc « -draft » dans leur nom.",
+    "notReady": "Ajoutez d’abord au moins deux couleurs et une police à la charte. D’ici là, les modèles utilisent des couleurs neutres.",
+    "saved": "Enregistré.",
+    "size": "Format : {size}",
+    "layout": "Mise en page",
+    "note": "Commentaire pour qui le termine",
+    "noteHelp": "Le commentaire va dans templates.md. La mise en page ne change pas d’elle-même.",
+    "choose": "Utiliser cette mise en page",
+    "remove": "Supprimer",
+    "chosen": "Construit à partir de la charte actuelle :",
+    "mockupAlt": "Maquette de la mise en page {layout}, {section}",
+    "rules": "Le texte d’un modèle est marqué exemple. Seules les couleurs et polices de la charte sont utilisées. La signature d’e-mail n’a pas d’image de logo : ajoutez-la dans votre messagerie.",
+    "type": {
+      "social-square": "Publication sociale, carrée",
+      "onepager": "Page unique",
+      "email-signature": "Signature d’e-mail",
+      "slide": "Diapositives"
+    },
+    "layoutName": {
+      "social-square-A": "Ligne clé",
+      "social-square-B": "Annonce",
+      "social-square-C": "Citation",
+      "onepager-A": "Offre",
+      "onepager-B": "Histoire",
+      "email-signature-A": "Empilée",
+      "email-signature-B": "Côte à côte",
+      "slide-A": "Barre sur le côté",
+      "slide-B": "Centrée"
+    }
   }
 }
