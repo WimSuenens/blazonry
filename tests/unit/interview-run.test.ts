@@ -5,7 +5,7 @@ import { QUESTIONS } from '../../server/interview/bank'
 import { checkText, decisionsOf, facts, serializeDoc } from '../../server/interview/brand'
 import { applySkip } from '../../server/interview/skip'
 import type { Message } from '../../server/interview/skip'
-import { brandOf, interviewState } from '../../server/interview/session'
+import { brandOf, interviewState, writeDecision } from '../../server/interview/session'
 import type { Ctx } from '../../server/interview/session'
 import { createInterviewer } from '../../server/utils/interviewer'
 import { createStore, migrate } from '../../server/utils/store'
@@ -16,7 +16,7 @@ import type { AgUiEvent } from './collect'
 const askQuestion = {
   name: 'ask_question',
   description: 'Show the owner a question card.',
-  parameters: { type: 'object', properties: { id: { type: 'string' }, section: { type: 'string' }, title: { type: 'string' }, body: { type: 'string' }, recommendation: { type: 'string' }, why: { type: 'string' } }, required: ['id', 'title', 'body', 'recommendation', 'why'] }
+  parameters: { type: 'object', properties: { id: { type: 'string' }, section: { type: 'string' }, title: { type: 'string' }, body: { type: 'string' }, recommendation: { type: 'string' }, why: { type: 'string' } }, required: ['id', 'title', 'body', 'why'] }
 }
 
 let ctx: Ctx
@@ -30,6 +30,7 @@ beforeEach(() => {
   const c = store.createUser({ email: 'c@example.org', name: 'Cas', role: 'collaborator' })
   const project = store.createProject(o.id, 'Bike shop')
   store.addMember(project.id, c.id)
+  store.addContext(project.id, { kind: 'text', title: 'Description', extract: 'We repair bicycles that can still be saved, in Ghent.' })
   ctx = { store, projectId: project.id, projectName: 'Bike shop', user: o, kind: 'owner' }
   cas = { ...ctx, user: c, kind: 'member' }
 })
@@ -60,6 +61,45 @@ const answerTo = (asked: NonNullable<ReturnType<typeof card>>, value: object): M
   { id: 'look-up-result', role: 'tool', toolCallId: 'look-up', content: '{"phase":"ask"}' },
   { id: `t-${asked.toolCallId}`, role: 'tool', toolCallId: asked.toolCallId, content: JSON.stringify(value) }
 ]
+
+describe('what a recommendation rests on', () => {
+  const bare = () => {
+    const store = ctx.store
+    const project = store.createProject(ctx.user.id, 'Nameless')
+    return { ...ctx, projectId: project.id, projectName: 'Nameless' } satisfies Ctx
+  }
+
+  it('without context or decisions the card has no recommendation and the state holds no example', async () => {
+    const who = bare()
+    const state = interviewState(who)
+    expect(state.next).toMatchObject({ basis: 'none', example: undefined })
+    expect(state.context).toEqual({ sources: 0, text: '' })
+    const first = card(await run(who, [user]))!
+    expect(first.args).toMatchObject({ id: 'purpose.problem', recommendation: '' })
+  })
+
+  it('the owner\'s context is what the interviewer reads, and the recommendation returns', async () => {
+    const who = bare()
+    who.store.addContext(who.projectId, { kind: 'url', title: 'Shop', url: 'https://shop.example/', extract: 'We fix bikes.' })
+    const state = interviewState(who)
+    expect(state.next?.basis).toBe('context')
+    expect(state.context.text).toContain('From the website https://shop.example/')
+    expect(state.context.text).toContain('We fix bikes.')
+    expect(card(await run(who, [user]))!.args.recommendation).not.toBe('')
+  })
+
+  it('after a first decision the next question rests on the decisions', async () => {
+    const who = bare()
+    const first = card(await run(who, [user]))!
+    await run(who, answerTo(first, { answer: 'We repair bicycles that can still be saved.' }))
+    expect(interviewState(who).next?.basis).toBe('decisions')
+  })
+
+  it('a decision with a placeholder in brackets is refused', async () => {
+    const who = bare()
+    expect(() => writeDecision(who, { question: 'purpose.problem', text: 'It helps [customer group] solve [problem].' })).toThrow(/placeholder/)
+  })
+})
 
 describe('the interview over AG-UI, with the scripted model', () => {
   it('first run: asks the first question of the bank, with its reason, and stops for the answer', async () => {

@@ -2,7 +2,7 @@
 // Drives one journey of the feature map against a launched instance and writes the proof.
 //   node .claude/skills/verify-blazonry/scripts/drive.mjs <run-id> <journey>
 // Journeys: home, marketing-locales, onboarding, projects, key-slots, account, interview-accept, interview-edit,
-// interview-skip-why, delegation, brand-book, agent-stream. `real-model` and `interview-failures` need an instance launched with VERIFY_MODEL (see their comments). `onboarding` runs first on a fresh instance: it makes the people the other journeys sign in as.
+// interview-skip-why, context, delegation, brand-book, agent-stream. `real-model` and `interview-failures` need an instance launched with VERIFY_MODEL (see their comments). `onboarding` runs first on a fresh instance: it makes the people the other journeys sign in as.
 // Exit 0 when every assertion held.
 import { chromium } from '@playwright/test'
 import assert from 'node:assert/strict'
@@ -195,12 +195,22 @@ journeys['marketing-locales'] = {
 }
 
 // A project of the owner's own, so a journey never depends on what another one answered.
-async function newProject(page, ctx, name) {
+const BIKE_CONTEXT = 'We repair bicycles that can still be saved, in Ghent, for people who ride daily.'
+
+// What the owner tells Blazonry about the company, through the same route the context page uses.
+async function addContext(page, ctx, projectId, text = BIKE_CONTEXT) {
+  const added = await page.request.post(`${ctx.url}/api/projects/${projectId}/context`, { data: { kind: 'text', text } })
+  assert.equal(added.status(), 200, `adding context failed: ${await added.text()}`)
+}
+
+async function newProject(page, ctx, name, context = null) {
   await page.goto(ctx.url + '/projects')
   await page.getByLabel('Name of the project').fill(name)
   await page.getByRole('button', { name: 'Create the project' }).click()
   await page.getByRole('heading', { name, level: 1 }).waitFor()
-  return new URL(page.url()).pathname.split('/').pop()
+  const projectId = new URL(page.url()).pathname.split('/').pop()
+  if (context) await addContext(page, ctx, projectId, context)
+  return projectId
 }
 
 const card = page => page.getByTestId('question-card')
@@ -213,7 +223,7 @@ async function startInterview(page, ctx, projectId) {
 async function interview(ctx, label, answerStep, expectedText) {
   needPerson('owner')
   const responses = await inBrowser(ctx, async (page, snap) => {
-    const projectId = await newProject(page, ctx, `${label} ${stamp}`)
+    const projectId = await newProject(page, ctx, `${label} ${stamp}`, BIKE_CONTEXT)
     await startInterview(page, ctx, projectId)
     await card(page).getByRole('heading', { name: 'Why does the company exist?' }).waitFor()
     assert.match(await card(page).innerText(), new RegExp(RECOMMENDATION.slice(0, 20)))
@@ -264,6 +274,9 @@ journeys['interview-skip-why'] = {
       const projectId = await newProject(page, ctx, `Skip ${stamp}`)
       await startInterview(page, ctx, projectId)
       await card(page).getByRole('heading', { name: 'Why does the company exist?' }).waitFor()
+      // No context yet: the question is open, with no recommendation to accept.
+      assert.equal(await card(page).getByText('Recommended answer').count(), 0, 'a recommendation without a basis')
+      assert.equal(await card(page).getByRole('button', { name: 'Accept recommendation' }).count(), 0)
       // The reason for asking is on the card, closed until asked for.
       assert.equal(await card(page).getByTestId('why').isVisible(), false, 'the reason is open before it was asked for')
       await card(page).getByText('Why do we ask this?').click()
@@ -293,6 +306,8 @@ journeys.delegation = {
     await inBrowser(ctx, async (page, snap, t) => {
       await page.goto(ctx.url + '/projects')
       await page.getByRole('link', { name: 'Bike shop' }).click()
+      await page.waitForURL(u => /^\/projects\/[\w-]+$/.test(u.pathname))
+      await addContext(page, ctx, new URL(page.url()).pathname.split('/').pop())
       await page.getByRole('link', { name: 'Open the brand book' }).click()
       await page.getByLabel('Hand Audience to').selectOption({ label: 'Cas Collaborator' })
       await page.getByTestId('section-audience').getByRole('button', { name: 'Hand over' }).click()
@@ -335,7 +350,7 @@ journeys['brand-book'] = {
   async run(ctx) {
     needPerson('owner')
     await inBrowser(ctx, async (page, snap) => {
-      const projectId = await newProject(page, ctx, `Book ${stamp}`)
+      const projectId = await newProject(page, ctx, `Book ${stamp}`, BIKE_CONTEXT)
       await startInterview(page, ctx, projectId)
       for (const title of ['Why does the company exist?', 'What will the company refuse?']) {
         await card(page).getByRole('heading', { name: title }).waitFor()
@@ -408,6 +423,8 @@ journeys['agent-stream'] = {
     assert.equal(made.status, 200)
     const { id: projectId } = await made.json()
     const route = `${ctx.url}/api/projects/${projectId}/interview`
+    const supplied = await fetch(`${ctx.url}/api/projects/${projectId}/context`, { method: 'POST', headers, body: JSON.stringify({ kind: 'text', text: BIKE_CONTEXT }) })
+    assert.equal(supplied.status, 200, 'the owner could not add context')
 
     const refused = await fetch(route, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })
     fs.writeFileSync(path.join(ctx.out, 'run-0-not-signed-in.txt'), `HTTP ${refused.status}\n\n${await refused.text()}`)
@@ -458,6 +475,20 @@ journeys['agent-stream'] = {
     const state = await fetch(route, { headers: { cookie } })
     assert.equal(state.status, 200)
     assert.equal((await state.json()).mine.answered, 1)
+
+    // A project the owner told nothing about: the card carries no recommendation.
+    const bareMade = await fetch(ctx.url + '/api/projects', { method: 'POST', headers, body: JSON.stringify({ name: `Bare ${stamp}`, language: 'en' }) })
+    const bareRoute = `${ctx.url}/api/projects/${(await bareMade.json()).id}/interview`
+    const bare = await fetch(bareRoute, { method: 'POST', headers, body: JSON.stringify({ ...base, runId: 'run-bare', messages: [user] }) })
+    const bareText = await bare.text()
+    fs.writeFileSync(path.join(ctx.out, 'run-bare-no-context.txt'), `HTTP ${bare.status}\n\n${bareText}`)
+    ctx.artifacts.push('run-bare-no-context.txt')
+    const eb = frames(bareText)
+    const bareCall = eb.findLast(e => e.type === 'TOOL_CALL_START')
+    const bareArgs = JSON.parse(eb.filter(e => e.type === 'TOOL_CALL_ARGS' && e.toolCallId === bareCall.toolCallId).map(e => e.delta).join(''))
+    assert.equal(bareArgs.id, 'purpose.problem')
+    assert.equal(bareArgs.recommendation, '', 'a recommendation without a basis')
+    assert.ok(JSON.parse(eb.find(e => e.type === 'TOOL_CALL_RESULT').content).next.basis === 'none')
 
     const bad = await post('run-3-invalid', { runId: 'run-3', messages: [] })
     assert.equal(bad.res.status, 400)
@@ -745,13 +776,14 @@ journeys['real-model'] = {
       const page = owner.page
 
       // One question card per step. `plan` says what to do with each: accept or skip.
-      const run = async (label, language, plan, projectName) => {
+      const run = async (label, language, plan, projectName, context = null) => {
         await page.goto(ctx.url + '/projects')
         await page.getByLabel('Name of the project').fill(projectName)
         await page.getByLabel('Language of the brand book').selectOption({ label: { en: 'English', nl: 'Nederlands', fr: 'Français' }[language] })
         await page.getByRole('button', { name: 'Create the project' }).click()
         await page.getByRole('heading', { name: projectName, level: 1 }).waitFor()
         const projectId = new URL(page.url()).pathname.split('/').pop()
+        if (context) await addContext(page, ctx, projectId, context)
         await page.goto(`${ctx.url}/projects/${projectId}/interview`)
         await page.getByRole('button', { name: 'Start the interview' }).click()
         let previous = ''
@@ -765,8 +797,19 @@ journeys['real-model'] = {
           const text = await card(page).innerText()
           const why = await card(page).getByTestId('why').innerText().catch(() => '')
           const entry = { run: label, language, step, title, card: text, why }
-          if (step === 'accept') await card(page).getByRole('button', { name: 'Accept recommendation' }).click()
-          else await card(page).getByRole('button', { name: 'Skip' }).click()
+          if (step === 'accept') {
+            // A card without a recommendation is open: the owner types the answer.
+            const accept = card(page).getByRole('button', { name: 'Accept recommendation' })
+            if (await accept.count()) {
+              await accept.click()
+            } else {
+              entry.typed = true
+              await card(page).getByRole('textbox', { name: 'Your answer' }).fill({ en: 'It repairs city bikes so people keep riding them.', nl: 'Het herstelt stadsfietsen zodat mensen blijven fietsen.', fr: 'Il répare les vélos de ville pour que les gens continuent à rouler.' }[language])
+              await card(page).getByRole('button', { name: 'Use my answer' }).click()
+            }
+          } else {
+            await card(page).getByRole('button', { name: 'Skip' }).click()
+          }
           await snap(`${label}-${log.cards.filter(c => c.run === label).length + 1}-${step}`)
           log.cards.push(entry)
           save()
@@ -781,12 +824,20 @@ journeys['real-model'] = {
         return projectId
       }
       // Language-dependent button names: the interview page speaks the language of the interface, which is English here.
-      await run('en', 'en', ['accept', 'accept', 'skip', 'accept', 'accept'], `Smoke en ${stamp}`)
-      await run('nl', 'nl', ['accept', 'accept'], `Smoke nl ${stamp}`)
-      await run('fr', 'fr', ['accept', 'accept'], `Smoke fr ${stamp}`)
+      const CONTEXT = {
+        en: 'Wheel and Spoke repairs bicycles in Ghent. Two workshops, open since 1998. Customers are city cyclists aged 25 to 55 who ride daily. We do not sell new bikes under 300 euro.',
+        nl: 'Wiel en Spaak herstelt fietsen in Gent. Twee werkplaatsen, open sinds 1998. Klanten zijn stadsfietsers van 25 tot 55 jaar die dagelijks rijden. Wij verkopen geen nieuwe fietsen onder 300 euro.',
+        fr: 'Roue et Rayon répare des vélos à Gand. Deux ateliers, ouverts depuis 1998. Les clients sont des cyclistes urbains de 25 à 55 ans qui roulent chaque jour. Nous ne vendons pas de vélo neuf à moins de 300 euros.'
+      }
+      // No context: the first card must be open. Recorded, then skipped.
+      await run('none', 'en', ['skip'], `Smoke none ${stamp}`)
+      assert.equal(log.cards.find(c => c.run === 'none').card.includes('Recommended answer'), false, 'a recommendation without any context')
+      await run('en', 'en', ['accept', 'accept', 'skip', 'accept', 'accept'], `Smoke en ${stamp}`, CONTEXT.en)
+      await run('nl', 'nl', ['accept', 'accept'], `Smoke nl ${stamp}`, CONTEXT.nl)
+      await run('fr', 'fr', ['accept', 'accept'], `Smoke fr ${stamp}`, CONTEXT.fr)
       // The same, on the key in the owner's own slot.
       await setKey(key)
-      await run('slot', 'en', ['accept'], `Smoke slot ${stamp}`)
+      await run('slot', 'en', ['accept'], `Smoke slot ${stamp}`, CONTEXT.en)
     }, { as: 'admin' })
     // The key must be nowhere in the evidence.
     const leaked = []
@@ -799,6 +850,61 @@ journeys['real-model'] = {
     }
     scan(ctx.out)
     assert.deepEqual(leaked, [], `the key appears in: ${leaked.join(', ')}`)
+  }
+}
+
+journeys.context = {
+  feature: 'context',
+  entry: 'browser: a project\'s /context page, then its /interview',
+  async run(ctx) {
+    needPerson('owner')
+    await inBrowser(ctx, async (page, snap) => {
+      const projectId = await newProject(page, ctx, `Context ${stamp}`)
+      await page.goto(`${ctx.url}/projects/${projectId}/interview`)
+      await page.getByTestId('no-context').waitFor()
+      await snap('1-no-context')
+      await page.getByRole('link', { name: 'Add context' }).click()
+      await page.getByTestId('context-empty').waitFor()
+
+      // The owner's own words.
+      await page.getByLabel('Your description').fill(BIKE_CONTEXT)
+      await page.getByRole('button', { name: 'Add the description' }).click()
+      await page.getByTestId('context-source').waitFor()
+      const extract = page.getByTestId('context-extract')
+      assert.equal(await extract.inputValue(), BIKE_CONTEXT)
+      await extract.fill('We repair bicycles in Ghent. Two workshops.')
+      await page.getByRole('button', { name: 'Save' }).click()
+      await page.getByTestId('context-saved').waitFor()
+      await snap('2-description-saved')
+
+      // A website: addresses inside the network are not read, and nothing is added.
+      for (const address of [ctx.url + '/', 'http://127.0.0.1/', 'http://169.254.169.254/latest/meta-data/', 'ftp://example.org/']) {
+        await page.getByLabel('Web address').fill(address)
+        await page.getByRole('button', { name: 'Read the website' }).click()
+        await page.getByRole('alert').waitFor()
+        const said = await page.getByRole('alert').innerText()
+        assert.match(said, /private network|web address|usual web ports/, `unexpected message for ${address}: ${said}`)
+        assert.equal(await page.getByTestId('context-source').count(), 1, `${address} added a source`)
+      }
+      await snap('3-private-address-refused')
+
+      // What the interviewer is given is that text and nothing else, and the card recommends again.
+      const state = await (await page.request.get(`${ctx.url}/api/projects/${projectId}/interview`)).json()
+      assert.equal(state.hasContext, true)
+      await page.goto(`${ctx.url}/projects/${projectId}/interview`)
+      assert.equal(await page.getByTestId('no-context').count(), 0)
+      await page.getByRole('button', { name: 'Start the interview' }).click()
+      await card(page).getByRole('heading', { name: 'Why does the company exist?' }).waitFor()
+      await card(page).getByText('Recommended answer').waitFor()
+      await snap('4-recommendation-back')
+
+      // Remove it: the interview is open again.
+      await page.goto(`${ctx.url}/projects/${projectId}/context`)
+      await page.getByRole('button', { name: 'Remove' }).click()
+      await page.getByTestId('context-empty').waitFor()
+      assert.equal((await (await page.request.get(`${ctx.url}/api/projects/${projectId}/interview`)).json()).hasContext, false)
+      await snap('5-removed')
+    }, { as: 'owner' })
   }
 }
 

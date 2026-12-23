@@ -7,11 +7,12 @@ const emit = defineEmits<{ answer: [payload: { answer: string } | { skipped: tru
 
 const { t } = useI18n()
 const edited = ref(props.recommendation)
-const editing = ref(false)
+// Without a recommendation there is nothing to accept: the owner writes the answer.
+const editing = ref(!props.recommendation)
 
 watch(() => props.recommendation, (value) => {
   edited.value = value
-  editing.value = false
+  editing.value = !value
 })
 </script>
 
@@ -29,12 +30,14 @@ watch(() => props.recommendation, (value) => {
       </h2>
     </template>
     <p>{{ body }}</p>
-    <p class="mt-4 text-sm text-muted">
-      {{ t('card.recommended') }}
-    </p>
-    <p class="font-medium">
-      {{ recommendation }}
-    </p>
+    <template v-if="recommendation">
+      <p class="mt-4 text-sm text-muted">
+        {{ t('card.recommended') }}
+      </p>
+      <p class="font-medium">
+        {{ recommendation }}
+      </p>
+    </template>
     <UFormField
       v-if="editing"
       :label="t('card.yourAnswer')"
@@ -73,7 +76,7 @@ watch(() => props.recommendation, (value) => {
     <template #footer>
       <div class="flex flex-wrap gap-2">
         <UButton
-          v-if="!editing"
+          v-if="!editing && recommendation"
           :loading="busy"
           @click="emit('answer', { answer: recommendation })"
         >

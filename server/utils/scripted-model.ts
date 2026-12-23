@@ -90,7 +90,7 @@ const PALETTE = [
 const FONTS = [{ role: 'heading', family: 'Fraunces', licence: 'open', fallback: 'serif' }, { role: 'body', family: 'Inter', licence: 'open', fallback: 'sans-serif' }]
 
 function ask(next: Json): Part[] {
-  return toolCall(`call-ask-${String(next.id)}-${next.revisit ? 'again' : 'first'}`, 'ask_question', { id: next.id, section: next.section, title: next.title, body: next.ask, recommendation: next.example, why: next.why })
+  return toolCall(`call-ask-${String(next.id)}-${next.revisit ? 'again' : 'first'}`, 'ask_question', { id: next.id, section: next.section, title: next.title, body: next.ask, recommendation: next.basis === 'none' ? '' : next.example, why: next.why })
 }
 
 const ending: Record<string, string> = {

@@ -129,5 +129,24 @@ export const migrations: Migration[] = [
         PRIMARY KEY (project_id, section)
       );
     `
+  },
+  {
+    id: 3,
+    name: 'context sources of a project',
+    sql: `
+      -- What the owner tells Blazonry before the interview: their own text, or what was read from a website.
+      -- extract is what the interviewer sees; the owner can edit it.
+      CREATE TABLE context_sources (
+        id TEXT PRIMARY KEY,
+        project_id TEXT NOT NULL REFERENCES projects (id) ON DELETE CASCADE,
+        kind TEXT NOT NULL CHECK (kind IN ('text', 'url')),
+        title TEXT NOT NULL,
+        url TEXT,
+        extract TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+      CREATE INDEX context_sources_project ON context_sources (project_id, created_at);
+    `
   }
 ]

@@ -9,6 +9,7 @@ import type { Doc } from '../interview/brand'
 export interface User { id: string, email: string, name: string, role: Role, createdAt: string, disabledAt: string | null }
 export interface Credential { id: string, userId: string, publicKey: Uint8Array, counter: number, transports: string[] | null, label: string | null, createdAt: string }
 export interface Invitation { id: string, kind: 'invite' | 'recovery', email: string, role: 'owner' | 'collaborator' | null, userId: string | null, projectId: string | null, invitedBy: string, createdAt: string, expiresAt: string, acceptedAt: string | null, revokedAt: string | null }
+export interface ContextSource { id: string, projectId: string, kind: 'text' | 'url', title: string, url: string | null, extract: string, createdAt: string, updatedAt: string }
 export interface Project { id: string, name: string, ownerId: string, createdAt: string }
 
 export const SESSION_DAYS = 14
@@ -23,6 +24,8 @@ const toUser = (r: Row): User => ({ id: r.id as string, email: r.email as string
 const toCredential = (r: Row): Credential => ({ id: r.id as string, userId: r.user_id as string, publicKey: new Uint8Array(r.public_key as Uint8Array), counter: r.counter as number, transports: r.transports ? JSON.parse(r.transports as string) : null, label: (r.label as string | null) ?? null, createdAt: r.created_at as string })
 const toInvitation = (r: Row): Invitation => ({ id: r.id as string, kind: r.kind as Invitation['kind'], email: r.email as string, role: (r.role as Invitation['role']) ?? null, userId: (r.user_id as string | null) ?? null, projectId: (r.project_id as string | null) ?? null, invitedBy: r.invited_by as string, createdAt: r.created_at as string, expiresAt: r.expires_at as string, acceptedAt: (r.accepted_at as string | null) ?? null, revokedAt: (r.revoked_at as string | null) ?? null })
 const toProject = (r: Row): Project => ({ id: r.id as string, name: r.name as string, ownerId: r.owner_id as string, createdAt: r.created_at as string })
+
+const toContext = (r: Row): ContextSource => ({ id: r.id as string, projectId: r.project_id as string, kind: r.kind as ContextSource['kind'], title: r.title as string, url: (r.url as string | null) ?? null, extract: r.extract as string, createdAt: r.created_at as string, updatedAt: r.updated_at as string })
 
 export class Conflict extends Error {}
 
@@ -194,6 +197,20 @@ export function createStore(db: DatabaseSync, now: () => Date = () => new Date()
     listAssignments: (projectId: string) => q('SELECT * FROM section_assignments WHERE project_id = ?', projectId).map(r => ({ section: r.section as string, userId: r.user_id as string })),
     assignSection: (projectId: string, section: string, userId: string) => run('INSERT INTO section_assignments (project_id, section, user_id, assigned_at) VALUES (?, ?, ?, ?) ON CONFLICT (project_id, section) DO UPDATE SET user_id = excluded.user_id, assigned_at = excluded.assigned_at', projectId, section, userId, stamp()),
     unassignSection: (projectId: string, section: string) => run('DELETE FROM section_assignments WHERE project_id = ? AND section = ?', projectId, section),
+
+    // context sources: what the owner supplied before the interview
+    listContext: (projectId: string) => q('SELECT * FROM context_sources WHERE project_id = ? ORDER BY created_at, id', projectId).map(toContext),
+    getContext: (projectId: string, id: string) => {
+      const r = one('SELECT * FROM context_sources WHERE project_id = ? AND id = ?', projectId, id)
+      return r ? toContext(r) : undefined
+    },
+    addContext: (projectId: string, input: { kind: ContextSource['kind'], title: string, url?: string | null, extract: string }) => {
+      const id = randomUUID()
+      run('INSERT INTO context_sources (id, project_id, kind, title, url, extract, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', id, projectId, input.kind, input.title, input.url ?? null, input.extract, stamp(), stamp())
+      return id
+    },
+    updateContext: (projectId: string, id: string, extract: string) => run('UPDATE context_sources SET extract = ?, updated_at = ? WHERE project_id = ? AND id = ?', extract, stamp(), projectId, id),
+    deleteContext: (projectId: string, id: string) => run('DELETE FROM context_sources WHERE project_id = ? AND id = ?', projectId, id),
 
     // settings
     getSetting: (key: string) => (one('SELECT value FROM settings WHERE key = ?', key)?.value as string | undefined),

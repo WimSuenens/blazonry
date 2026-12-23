@@ -11,6 +11,7 @@ The owner of a project answers 36 questions of strategy and identity, one card a
 - `interview-skip` skips the card: nothing is written, the question counts as skipped and comes back only when nothing else is open.
 - `interview-progress` shows `<n> of 36 questions answered, <m> skipped.` and the decisions written so far.
 - `interview-stopped` says in plain words why a run stopped (a refused key, no key and the fallback off) and offers `Try again`; no card is left on screen.
+- `interview-open` a card without a recommendation is shown when the project has neither context nor decisions: no `Recommended answer`, a textbox `Your answer`, `Use my answer` and `Skip`. See [context](./context.md).
 - `interview-order` follows the order of the branding plugin; Naming, Colour and Type wait for Audience, Personality and tone and Core message, Imagery waits for Colour.
 
 ## How to get to it (user POV)
@@ -22,7 +23,7 @@ The owner of a project answers 36 questions of strategy and identity, one card a
 Preconditions:
 
 - A launched instance; `doctor.sh` passes.
-- The owner exists with a passkey: `onboarding` ran on this instance. Each journey makes a project of its own, so the first card is always `Why does the company exist?`.
+- The owner exists with a passkey: `onboarding` ran on this instance. Each journey makes a project of its own, so the first card is always `Why does the company exist?`. Journeys that accept a recommendation add context to their project first: without it the card is open.
 
 - **Accept.** `node .claude/skills/verify-blazonry/scripts/drive.mjs "$RUN_ID" interview-accept`. After `Accept recommendation` the status line reads `Written down as a draft decision.`, one `decision` shows the recommended text and `draft`, the progress reads `1 of 36 questions answered, 0 skipped.` and the next card is `What will the company refuse?`.
 - **Edit.** `... "$RUN_ID" interview-edit`. After `Edit`, a textbox named `Your answer` appears; after `Use my answer` the decision shows `We fix bikes within two working days.`

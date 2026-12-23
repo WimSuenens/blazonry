@@ -101,6 +101,13 @@ const copy = (text: string) => navigator.clipboard?.writeText(text)
           <UButton
             color="neutral"
             variant="outline"
+            :to="localePath(`/projects/${id}/context`)"
+          >
+            {{ t('projects.contextLink') }}
+          </UButton>
+          <UButton
+            color="neutral"
+            variant="outline"
             :to="localePath(`/projects/${id}/brand`)"
           >
             {{ t('projects.bookLink') }}

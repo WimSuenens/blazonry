@@ -39,6 +39,7 @@ Data lives in `BLAZONRY_DATA_DIR` (`blazonry.db`, `secret.key`). Back up the who
 
 Each project has a brand book. The owner answers 36 questions of strategy and identity, one card at a time, in the order of the [branding plugin](https://github.com/WimSuenens/agent-plugins): Purpose, Audience, Positioning, Personality and tone, Core message, Rules, Naming, Colour, Type and Imagery. Every card has a recommended answer and a note, "Why do we ask this?". An answer becomes a numbered draft decision; a skipped question writes nothing and comes back last. The Logo comes later.
 
+- Before the interview the owner adds **context**: a description in their own words and websites that Blazonry reads. The interview recommends answers only from that and from earlier decisions. With neither, a question is open. Addresses inside a private network are not read (`BLAZONRY_CONTEXT_ALLOW_PRIVATE=true` lifts that). What you add goes to the model provider.
 - The book is `brand.md` in format 1 of the plugin: export it from the brand page, or import one. An import is checked like the plugin checks it and refused with its line numbers when it is not valid. Export, import and export again gives the same file.
 - The owner can hand a section to a collaborator. That person interviews only that section; the owner interviews the rest.
 - Approving decisions is not built yet. Every decision stays a draft.

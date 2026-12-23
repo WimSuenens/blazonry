@@ -250,7 +250,8 @@
     "language": "Language of the brand book",
     "brand": "Brand book",
     "bookLink": "Open the brand book",
-    "interview": "Interview"
+    "interview": "Interview",
+    "contextLink": "Add context"
   },
   "sections": {
     "purpose": "Purpose",
@@ -280,7 +281,9 @@
     "progress": "{answered} of {total} questions answered, {skipped} skipped.",
     "waiting": "What is left rests on sections that someone else is answering: {sections}. Come back when they are done.",
     "done": "Every question is answered. The decisions stay drafts until the owners approve them.",
-    "nothing": "No section is handed to you. Ask the owner."
+    "nothing": "No section is handed to you. Ask the owner.",
+    "noContext": "You have not told us about the company yet. The first questions are open.",
+    "addContext": "Add context"
   },
   "book": {
     "title": "Brand book of {name}",
@@ -309,5 +312,29 @@
     "imported": "The brand book is replaced.",
     "importFailed": "The file was not imported.",
     "line": "Line {line}"
+  },
+  "context": {
+    "title": "Context",
+    "back": "Back to the project",
+    "intro": "Tell Blazonry what you already know about the company. The interview recommends answers from this and from your earlier decisions, and from nothing else.",
+    "privacy": "What you add here goes to the model provider that runs the interview.",
+    "notDecision": "Nothing here becomes a decision until you accept an answer.",
+    "empty": "Nothing yet. Without context the first questions are open.",
+    "textTitle": "Describe the company",
+    "textLabel": "Your description",
+    "titleLabel": "Title (optional)",
+    "addText": "Add the description",
+    "urlTitle": "Add a website",
+    "urlLabel": "Web address",
+    "addUrl": "Read the website",
+    "reading": "Reading the website.",
+    "extract": "What the interview reads",
+    "ownWords": "Your own words",
+    "fromUrl": "Read from {url}",
+    "save": "Save",
+    "saved": "Saved.",
+    "remove": "Remove",
+    "readOnly": "Only the owner changes the context.",
+    "full": "A project holds at most 12 sources."
   }
 }
