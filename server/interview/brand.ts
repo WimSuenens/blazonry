@@ -125,7 +125,8 @@ export function facts(doc: Doc) {
     logoStatus: f.scalars.logo_status,
     colours: items<Colour>('colours'),
     fonts: items<Font>('fonts'),
-    logo: items<{ variant: string, path: string }>('logo')
+    logo: items<{ variant: string, path: string }>('logo'),
+    icons: items<{ set: string, source: string, licence: string, size?: string, stroke?: string }>('icons')
   }
 }
 
@@ -315,15 +316,56 @@ function find(doc: Doc, n: number) {
   throw new Error(`D${n} does not exist.`)
 }
 
-export function editDecision(doc: Doc, n: number, text: string) {
-  const { line } = find(doc, n)
-  if (line.s === 'approved') throw new Error(`D${n} is approved. An approved decision changes through a new version.`)
-  line.t = cleanText(text)
+const oneLine = (text: string) => text.replace(/\s+/g, ' ').trim()
+const today = () => new Date().toISOString().slice(0, 10)
+
+// An approved decision changes through a new version (format: "Version and change"): it goes back to draft, and when
+// the whole file was approved, `version` rises and a line under Changes says what and why. A file that is still a
+// draft keeps its version: nothing was released yet.
+function reopen(doc: Doc, n: number, what: 'changed' | 'removed', why: string | undefined) {
+  const reason = oneLine(why ?? '')
+  if (!reason) throw new Error(`D${n} is approved. Say why it ${what === 'changed' ? 'changes' : 'goes'}: that line goes under Changes.`)
+  if (reason.length > 300) throw new Error('The reason is at most 300 characters.')
+  if (facts(doc).status !== 'approved') return
+  const version = Number(facts(doc).version) + 1
+  setScalar(doc, 'version', String(version))
+  const changes = doc.sections.find(s => s.heading === 'Changes')!
+  let at = changes.lines.length
+  while (at > 0 && 'x' in changes.lines[at - 1]! && (changes.lines[at - 1] as { x: string }).x === '') at--
+  changes.lines.splice(at, 0, { x: `- v${version} (${today()}): D${n} ${what}: ${reason}` })
 }
 
-export function removeDecision(doc: Doc, n: number) {
+export function editDecision(doc: Doc, n: number, text: string, why?: string) {
+  const { line } = find(doc, n)
+  const clean = cleanText(text)
+  if (line.s === 'approved') {
+    reopen(doc, n, 'changed', why)
+    line.s = 'draft'
+  }
+  line.t = clean
+  syncStatus(doc)
+}
+
+export function removeDecision(doc: Doc, n: number, why?: string) {
   const { section, index, line } = find(doc, n)
-  if (line.s === 'approved') throw new Error(`D${n} is approved. An approved decision changes through a new version.`)
+  if (line.s === 'approved') reopen(doc, n, 'removed', why)
   section.lines.splice(index, 1)
   syncStatus(doc)
+}
+
+// Approval is the owner's word, one decision at a time or every draft at once. The front matter follows.
+export function approveDecisions(doc: Doc, numbers: number[] | 'all'): number[] {
+  const done: number[] = []
+  for (const section of doc.sections) {
+    if (section.heading === 'Changes') continue
+    for (const line of section.lines) {
+      if ('d' in line && line.s === 'draft' && (numbers === 'all' || numbers.includes(line.d))) {
+        line.s = 'approved'
+        done.push(line.d)
+      }
+    }
+  }
+  if (numbers !== 'all') for (const n of numbers) find(doc, n)
+  syncStatus(doc)
+  return done
 }

@@ -12,7 +12,7 @@ This directory is the maintained source for verifying the user-facing behaviour 
 ## Driving conventions
 
 - Start every journey from a launched instance; each journey opens its own browser.
-- Prefer ARIA roles and accessible names. The only test ids are `question-card`, `why`, `no-context`, `context-source`, `context-extract`, `context-saved`, `context-empty`, `agent-said`, `decision`, `progress`, `phase`, `book-facts`, `section-<key>`, `assignee`, `imported`, `import-issues`, `invitation-link`, `person`, `project`, `grant-state` and `read-only`.
+- Prefer ARIA roles and accessible names. The only test ids are `question-card`, `why`, `no-context`, `context-source`, `context-extract`, `context-saved`, `context-empty`, `agent-said`, `decision`, `progress`, `phase`, `book-facts`, `section-<key>`, `section-done`, `approve-all`, `download-presentation`, `presentation-frame`, `presentation-facts`, `feedback`, `feedback-added`, `feedback-decision`, `assignee`, `imported`, `import-issues`, `invitation-link`, `person`, `project`, `grant-state` and `read-only`.
 - Treat button names as literal: `Start the interview`, `Continue the interview`, `Accept recommendation`, `Edit`, `Use my answer`, `Skip`, `Hand over`, `Export brand.md`, `Import the file`.
 - Read the page through `ariaSnapshot()`, never through CSS or DOM position.
 - Run `cleanup.sh` at the end, also after a failure. It keeps the proof artifacts.
@@ -35,5 +35,6 @@ This directory is the maintained source for verifying the user-facing behaviour 
 - [Interview](./interview.md) covers the 36 questions of strategy and identity: the card, accept, edit, skip, the reason for asking and the draft decisions.
 - [Brand book](./brand-book.md) covers the book of a project and its exchange as `brand.md`: export, import, and the refusal of an invalid file with its lines.
 - [Context](./context.md) covers what the owner tells Blazonry before the interview (own words, websites) and the rule that a recommendation rests only on that and on earlier decisions.
+- [Approval, presentation and feedback](./presentation.md) covers approving decisions, the rule for changing an approved one, the presentation file, and what readers send back.
 - [Delegation](./delegation.md) covers handing a section to a collaborator, who answers only that section.
 - [Agent stream](./agent-stream.md) covers `POST /api/projects/<id>/interview`: the AG-UI event stream, the tool-result round trip and the rejection of bad input.

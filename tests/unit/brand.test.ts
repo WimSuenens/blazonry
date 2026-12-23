@@ -1,6 +1,6 @@
 import fs from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { addDecision, checkText, decisionsOf, editDecision, facts, highestNumber, parseDoc, removeDecision, serializeDoc, setList, setScalar, skeleton, syncStatus } from '../../server/interview/brand'
+import { addDecision, approveDecisions, checkText, decisionsOf, editDecision, facts, highestNumber, parseDoc, removeDecision, serializeDoc, setList, setScalar, skeleton, syncStatus } from '../../server/interview/brand'
 
 // This repository's own brand book is a real, approved example of the format.
 const own = fs.readFileSync('branding/brand.md', 'utf8')
@@ -82,7 +82,7 @@ describe('changing a book', () => {
     expect(checkText(serializeDoc(doc)).issues).toEqual([])
   })
 
-  it('edits and removes drafts, and refuses to touch an approved decision', () => {
+  it('edits and removes drafts, and asks why before it touches an approved decision', () => {
     const doc = skeleton('Bike shop', 'en')
     addDecision(doc, 'Purpose', 'First.', 1)
     editDecision(doc, 1, 'Second.')
@@ -90,8 +90,8 @@ describe('changing a book', () => {
     removeDecision(doc, 1)
     expect(decisionsOf(doc)).toEqual([])
     const approved = parseDoc(own).doc
-    expect(() => editDecision(approved, 1, 'x')).toThrow(/approved/)
-    expect(() => removeDecision(approved, 1)).toThrow(/approved/)
+    expect(() => editDecision(approved, 1, 'x')).toThrow(/Say why/)
+    expect(() => removeDecision(approved, 1)).toThrow(/Say why/)
     expect(() => editDecision(doc, 99, 'x')).toThrow(/does not exist/)
   })
 
@@ -111,5 +111,64 @@ describe('changing a book', () => {
     expect(facts(doc).status).toBe('draft')
     syncStatus(doc)
     expect(checkText(serializeDoc(doc)).issues.map(i => i.message)).toEqual([])
+  })
+})
+
+describe('approval', () => {
+  const full = () => {
+    const doc = skeleton('Bike shop', 'en')
+    let n = 0
+    for (const section of ['Purpose', 'Audience', 'Positioning', 'Personality and tone', 'Core message', 'Rules', 'Naming', 'Logo', 'Colour', 'Type', 'Imagery']) addDecision(doc, section, `Decision for ${section}.`, ++n)
+    return doc
+  }
+
+  it('approves some decisions or all of them, and the front matter follows', () => {
+    const doc = full()
+    expect(approveDecisions(doc, [1, 2])).toEqual([1, 2])
+    expect(decisionsOf(doc).filter(d => d.status === 'approved').map(d => d.n)).toEqual([1, 2])
+    expect(facts(doc).status).toBe('draft')
+    approveDecisions(doc, 'all')
+    expect(facts(doc)).toMatchObject({ status: 'approved', version: 1 })
+    expect(checkText(serializeDoc(doc)).issues).toEqual([])
+  })
+
+  it('refuses a decision that does not exist', () => {
+    expect(() => approveDecisions(full(), [99])).toThrow(/does not exist/)
+  })
+
+  it('changing an approved decision of an approved book raises the version and says why under Changes', () => {
+    const doc = full()
+    approveDecisions(doc, 'all')
+    editDecision(doc, 3, 'Positioning is now this.', 'The market changed.')
+    expect(facts(doc)).toMatchObject({ status: 'draft', version: 2 })
+    expect(decisionsOf(doc).find(d => d.n === 3)).toMatchObject({ status: 'draft', text: 'Positioning is now this.' })
+    expect(serializeDoc(doc)).toMatch(/- v2 \(\d{4}-\d{2}-\d{2}\): D3 changed: The market changed\./)
+    expect(checkText(serializeDoc(doc)).issues).toEqual([])
+    // A second change before the next approval is the same version.
+    editDecision(doc, 4, 'Tone is now this.', 'Same review.')
+    expect(facts(doc).version).toBe(2)
+    approveDecisions(doc, 'all')
+    expect(facts(doc)).toMatchObject({ status: 'approved', version: 2 })
+    expect(checkText(serializeDoc(doc)).issues).toEqual([])
+  })
+
+  it('removing an approved decision follows the same rule', () => {
+    const doc = full()
+    addDecision(doc, 'Purpose', 'A second purpose line.', 20)
+    approveDecisions(doc, 'all')
+    removeDecision(doc, 20, 'It said the same twice.')
+    // Nothing is left in draft, so the format's status rule keeps the book approved, at the new version.
+    expect(facts(doc)).toMatchObject({ status: 'approved', version: 2 })
+    expect(serializeDoc(doc)).toContain('D20 removed: It said the same twice.')
+    expect(checkText(serializeDoc(doc)).issues).toEqual([])
+  })
+
+  it('an approved decision of a book that is still a draft goes back to draft without a new version', () => {
+    const doc = full()
+    approveDecisions(doc, [1])
+    editDecision(doc, 1, 'Reworded.', 'Clearer.')
+    expect(facts(doc).version).toBe(1)
+    expect(decisionsOf(doc)[0]!.status).toBe('draft')
+    expect(serializeDoc(doc)).not.toContain('v2')
   })
 })

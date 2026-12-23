@@ -24,6 +24,7 @@ const missing = ref(false)
 const error = ref('')
 const editing = ref<number | null>(null)
 const draft = ref('')
+const why = ref('')
 const delegate = reactive<Record<string, string>>({})
 const file = ref('')
 const replace = ref(false)
@@ -54,15 +55,35 @@ const sectionName = (heading: string) => t(`sections.${sectionKey(heading)}`)
 const progressOf = (heading: string) => book.value?.progress.find(p => p.section === heading)
 const hasDecisions = computed(() => book.value?.sections.some(s => s.decisions.length) ?? false)
 
+const removing = ref<number | null>(null)
 const edit = (decision: Decision) => {
+  removing.value = null
   editing.value = decision.n
   draft.value = decision.text
+  why.value = ''
 }
-const save = (n: number) => act(async () => {
-  await api(`/api/projects/${id}/decisions/${n}`, { method: 'PUT', body: { text: draft.value } })
+const save = (decision: Decision) => act(async () => {
+  await api(`/api/projects/${id}/decisions/${decision.n}`, { method: 'PUT', body: { text: draft.value, why: decision.status === 'approved' ? why.value : undefined } })
   editing.value = null
 })
-const remove = (n: number) => act(() => api(`/api/projects/${id}/decisions/${n}`, { method: 'DELETE' }))
+// A draft goes at once. An approved decision asks why first: the reason goes under Changes in the file.
+const ask = (decision: Decision) => {
+  if (decision.status === 'draft') return act(() => api(`/api/projects/${id}/decisions/${decision.n}`, { method: 'DELETE', body: {} }))
+  editing.value = null
+  removing.value = decision.n
+  why.value = ''
+}
+const confirmRemove = (n: number) => act(async () => {
+  await api(`/api/projects/${id}/decisions/${n}`, { method: 'DELETE', body: { why: why.value } })
+  removing.value = null
+})
+const approve = (decisions: number[] | 'all') => act(() => api(`/api/projects/${id}/approve`, { method: 'POST', body: { decisions } }))
+const drafts = computed(() => book.value?.sections.flatMap(s => s.decisions.filter(d => d.status === 'draft')) ?? [])
+const statusIcon = (status: string) => status === 'approved' ? 'i-heroicons-check-circle' : 'i-heroicons-pencil-square'
+const done = (heading: string) => {
+  const p = progressOf(heading)
+  return !!p && p.total > 0 && p.answered === p.total
+}
 const hand = (heading: string) => act(() => api(`/api/projects/${id}/sections/${encodeURIComponent(heading)}`, { method: 'PUT', body: { userId: delegate[heading] } }))
 const takeBack = (heading: string) => act(() => api(`/api/projects/${id}/sections/${encodeURIComponent(heading)}`, { method: 'DELETE' }))
 
@@ -119,6 +140,7 @@ async function importFile() {
           :href="`/api/projects/${id}/brand.md`"
           download="brand.md"
           external
+          icon="i-heroicons-arrow-down-tray"
         >
           {{ t('book.export') }}
         </UButton>
@@ -129,6 +151,21 @@ async function importFile() {
           :to="localePath(`/projects/${id}/interview`)"
         >
           {{ t('projects.interview') }}
+        </UButton>
+        <UButton
+          color="neutral"
+          variant="outline"
+          :to="localePath(`/projects/${id}/presentation`)"
+        >
+          {{ t('projects.presentation') }}
+        </UButton>
+        <UButton
+          v-if="isOwner && drafts.length"
+          icon="i-heroicons-check-circle"
+          data-testid="approve-all"
+          @click="approve('all')"
+        >
+          {{ t('book.approveAll', { count: drafts.length }, drafts.length) }}
         </UButton>
       </div>
       <p class="mt-2 max-w-[66ch] text-sm text-muted">
@@ -182,8 +219,14 @@ async function importFile() {
         </h2>
         <p
           v-if="progressOf(section.heading)?.total"
-          class="text-sm text-muted"
+          class="flex items-center gap-1 text-sm text-muted"
         >
+          <UIcon
+            v-if="done(section.heading)"
+            name="i-heroicons-check"
+            class="size-4"
+            data-testid="section-done"
+          />
           {{ t('book.sectionProgress', { answered: progressOf(section.heading)!.answered, total: progressOf(section.heading)!.total, skipped: progressOf(section.heading)!.skipped }) }}
         </p>
         <p
@@ -254,11 +297,28 @@ async function importFile() {
                 class="w-full"
                 :aria-label="t('book.edit')"
               />
+              <label
+                v-if="decision.status === 'approved'"
+                class="mt-2 grid gap-1 text-sm font-medium"
+              >
+                {{ t('book.why') }}
+                <input
+                  v-model="why"
+                  maxlength="300"
+                  class="h-9 border border-default bg-default px-2 font-normal"
+                >
+              </label>
+              <p
+                v-if="decision.status === 'approved'"
+                class="mt-1 max-w-[66ch] text-sm text-muted"
+              >
+                {{ t('book.whyText') }}
+              </p>
               <div class="mt-2 flex gap-2">
                 <UButton
                   size="sm"
-                  :disabled="!draft.trim()"
-                  @click="save(decision.n)"
+                  :disabled="!draft.trim() || (decision.status === 'approved' && !why.trim())"
+                  @click="save(decision)"
                 >
                   {{ t('book.save') }}
                 </UButton>
@@ -277,28 +337,72 @@ async function importFile() {
               <UBadge
                 class="mx-2"
                 color="neutral"
+                :icon="statusIcon(decision.status)"
                 :variant="decision.status === 'approved' ? 'solid' : 'outline'"
               >
                 {{ t(`status.${decision.status}`) }}
               </UBadge>
               {{ decision.text }}
               <span
-                v-if="isOwner && decision.status === 'draft'"
-                class="ml-2 whitespace-nowrap"
+                v-if="isOwner"
+                class="ml-2 inline-flex flex-wrap gap-1"
               >
+                <UButton
+                  v-if="decision.status === 'draft'"
+                  size="xs"
+                  color="neutral"
+                  variant="ghost"
+                  icon="i-heroicons-check"
+                  @click="approve([decision.n])"
+                >{{ t('book.approve') }}</UButton>
                 <UButton
                   size="xs"
                   color="neutral"
                   variant="ghost"
+                  icon="i-heroicons-pencil"
                   @click="edit(decision)"
                 >{{ t('book.edit') }}</UButton>
                 <UButton
                   size="xs"
                   color="neutral"
                   variant="ghost"
-                  @click="remove(decision.n)"
+                  icon="i-heroicons-trash"
+                  @click="ask(decision)"
                 >{{ t('book.remove') }}</UButton>
               </span>
+              <div
+                v-if="removing === decision.n"
+                class="mt-2"
+              >
+                <label class="grid gap-1 text-sm font-medium">
+                  {{ t('book.why') }}
+                  <input
+                    v-model="why"
+                    maxlength="300"
+                    class="h-9 border border-default bg-default px-2 font-normal"
+                  >
+                </label>
+                <p class="mt-1 max-w-[66ch] text-sm text-muted">
+                  {{ t('book.whyText') }}
+                </p>
+                <div class="mt-2 flex gap-2">
+                  <UButton
+                    size="sm"
+                    :disabled="!why.trim()"
+                    @click="confirmRemove(decision.n)"
+                  >
+                    {{ t('book.remove') }}
+                  </UButton>
+                  <UButton
+                    size="sm"
+                    color="neutral"
+                    variant="outline"
+                    @click="removing = null"
+                  >
+                    {{ t('book.cancel') }}
+                  </UButton>
+                </div>
+              </div>
             </template>
           </li>
         </ul>
@@ -348,6 +452,7 @@ async function importFile() {
           />
           <UButton
             type="submit"
+            icon="i-heroicons-arrow-up-tray"
             :disabled="!file"
           >
             {{ t('book.importButton') }}

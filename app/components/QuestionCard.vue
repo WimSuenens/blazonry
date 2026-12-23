@@ -50,10 +50,14 @@ watch(() => props.recommendation, (value) => {
     </UFormField>
     <details
       v-if="why"
-      class="mt-4 border-t border-default pt-3 text-sm"
+      class="group mt-4 border-t border-default pt-3 text-sm"
       :open="whyOpen"
     >
-      <summary class="cursor-pointer font-medium">
+      <summary class="flex cursor-pointer list-none items-center gap-1 font-medium [&::-webkit-details-marker]:hidden">
+        <UIcon
+          name="i-heroicons-chevron-down"
+          class="size-4 shrink-0 transition-transform motion-reduce:transition-none group-open:rotate-180"
+        />
         {{ t('card.why') }}
       </summary>
       <p

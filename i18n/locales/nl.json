@@ -251,7 +251,8 @@
     "brand": "Merkboek",
     "bookLink": "Het merkboek openen",
     "interview": "Interview",
-    "contextLink": "Context toevoegen"
+    "contextLink": "Context toevoegen",
+    "presentation": "Presentatie"
   },
   "sections": {
     "purpose": "Doel",
@@ -311,7 +312,11 @@
     "importButton": "Het bestand importeren",
     "imported": "Het merkboek is vervangen.",
     "importFailed": "Het bestand is niet geïmporteerd.",
-    "line": "Regel {line}"
+    "line": "Regel {line}",
+    "approve": "Goedkeuren",
+    "approveAll": "Keur het concept goed | Keur alle {count} concepten goed",
+    "why": "Waarom verandert dit?",
+    "whyText": "Dit besluit is goedgekeurd. Je reden komt onder Changes in het bestand en het besluit wordt weer een concept."
   },
   "context": {
     "title": "Context",
@@ -336,5 +341,38 @@
     "remove": "Verwijderen",
     "readOnly": "Alleen de eigenaar wijzigt de context.",
     "full": "Een project heeft hoogstens 12 bronnen."
+  },
+  "presentation": {
+    "back": "Terug naar het merkboek",
+    "title": "Presentatie van {name}",
+    "facts": "Status {status}, versie {version}. De presentatie toont elk besluit, woord voor woord.",
+    "download": "Download de presentatie",
+    "downloadText": "Eén bestand, zonder verbinding. Stuur het naar wie het merk beoordeelt. Die geven feedback in de pagina en sturen je een bestand.",
+    "frame": "Presentatie van het merk",
+    "feedback": "Feedback van lezers",
+    "feedbackText": "Lezers downloaden een feedbackbestand uit de presentatie. Voeg die bestanden hier toe. Wat ze schreven is hun mening: jij beslist.",
+    "feedbackFile": "Kies een feedbackbestand",
+    "feedbackAdd": "Voeg het bestand toe",
+    "feedbackAdded": "De feedback van {name} is toegevoegd.",
+    "feedbackNone": "Nog geen feedback.",
+    "saved": "bewaard op {date}",
+    "skipped": "Niet gebruikt: {reason}",
+    "conflict": "De voorstellen verschillen. Kies er één, of geen.",
+    "stale": "Geschreven bij een eerdere tekst: “{text}”",
+    "useText": "Gebruik deze tekst",
+    "approvedNote": "Dit besluit is goedgekeurd. Wijzig het op de pagina van het merkboek, met een reden.",
+    "agree": "Akkoord: {names}.",
+    "removeWish": "Willen het geschrapt: {names}.",
+    "otherComments": "Andere opmerkingen",
+    "gone": "Over besluiten die niet meer bestaan",
+    "state": {
+      "new": "voorstel",
+      "stale": "voorstel bij een eerdere tekst",
+      "applied": "staat al in de tekst"
+    },
+    "earlier": {
+      "agree": "{name} ging akkoord met een eerdere tekst: “{text}”",
+      "remove": "{name} wilde een eerdere tekst schrappen: “{text}”"
+    }
   }
 }

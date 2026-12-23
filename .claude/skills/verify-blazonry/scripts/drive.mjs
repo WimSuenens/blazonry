@@ -2,7 +2,7 @@
 // Drives one journey of the feature map against a launched instance and writes the proof.
 //   node .claude/skills/verify-blazonry/scripts/drive.mjs <run-id> <journey>
 // Journeys: home, marketing-locales, onboarding, projects, key-slots, account, interview-accept, interview-edit,
-// interview-skip-why, context, delegation, brand-book, agent-stream. `real-model` and `interview-failures` need an instance launched with VERIFY_MODEL (see their comments). `onboarding` runs first on a fresh instance: it makes the people the other journeys sign in as.
+// interview-skip-why, context, delegation, brand-book, presentation, agent-stream. `real-model` and `interview-failures` need an instance launched with VERIFY_MODEL (see their comments). `onboarding` runs first on a fresh instance: it makes the people the other journeys sign in as.
 // Exit 0 when every assertion held.
 import { chromium } from '@playwright/test'
 import assert from 'node:assert/strict'
@@ -394,6 +394,130 @@ journeys['brand-book'] = {
       await snap('3-refused')
       const [last] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name: 'Export brand.md' }).click()])
       assert.equal(fs.readFileSync(await last.path(), 'utf8'), exported, 'a refused import changed the book')
+    }, { as: 'owner' })
+  }
+}
+
+// The plugin's own checker, when the plugin is installed: it judges what the app makes.
+async function pluginChecker() {
+  const base = path.join(process.env.HOME ?? '', '.claude/plugins/cache/wimsuenens/branding')
+  if (!fs.existsSync(base)) return null
+  const found = fs.readdirSync(base).map(d => path.join(base, d, 'scripts', 'check-showcase.mjs')).filter(f => fs.existsSync(f))
+  found.sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs)
+  return found[0] ? (await import(found[0])).checkShowcase : null
+}
+
+const SECTIONS = ['Purpose', 'Audience', 'Positioning', 'Personality and tone', 'Core message', 'Rules', 'Naming', 'Logo', 'Colour', 'Type', 'Imagery']
+
+// A full book of one decision per section, made from the project's own export so the front matter stays the app's.
+function fullBook(exported) {
+  let text = exported.replace(/^(name: .+)$/m, `$1\ncolours:\n  - role: background\n    name: Paper\n    hex: "#F6F1E7"\n  - role: text\n    name: Ink\n    hex: "#1D1B16"\n  - role: primary\n    name: Rust\n    hex: "#9C3D1B"\nfonts:\n  - role: heading\n    family: Fraunces\n    licence: open\n    fallback: serif`)
+  SECTIONS.forEach((section, i) => {
+    text = text.replace(new RegExp(`^## ${section}\\n`, 'm'), `## ${section}\n- D${i + 1} [draft] Decision ${i + 1} of ${section}.\n`)
+  })
+  return text
+}
+
+journeys.presentation = {
+  feature: 'presentation',
+  entry: 'browser: a project\'s /brand ("Approve", "Edit") and /presentation ("Download the presentation", "Add the file"), then the downloaded file itself',
+  async run(ctx) {
+    needPerson('owner')
+    await inBrowser(ctx, async (page, snap, tools) => {
+      const projectId = await newProject(page, ctx, `Showcase ${stamp}`)
+      await page.goto(`${ctx.url}/projects/${projectId}/brand`)
+      const exported = await (await page.request.get(`${ctx.url}/api/projects/${projectId}/brand.md`)).text()
+      await page.getByLabel('Choose a brand.md file').setInputFiles({ name: 'brand.md', mimeType: 'text/markdown', buffer: Buffer.from(fullBook(exported)) })
+      await page.getByRole('button', { name: 'Import the file' }).click()
+      await page.getByTestId('imported').waitFor()
+      assert.equal(await page.getByTestId('book-facts').innerText(), 'Status draft, version 1, language en.')
+      await page.getByTestId('section-done').first().waitFor()
+      await snap('1-drafts')
+
+      // Approval: one decision, then every draft that is left.
+      const first = page.getByTestId('section-purpose').getByTestId('decision').first()
+      await first.getByRole('button', { name: 'Approve', exact: true }).click()
+      await page.getByRole('button', { name: 'Approve all 10 drafts' }).click()
+      await page.getByText('Status approved, version 1, language en.').waitFor()
+      assert.equal(await page.getByTestId('approve-all').count(), 0)
+      await snap('2-approved')
+
+      // An approved decision changes only with a reason: draft again, version 2, the reason under Changes.
+      const positioning = page.getByTestId('section-positioning').getByTestId('decision').first()
+      await positioning.getByRole('button', { name: 'Edit' }).click()
+      await positioning.getByRole('textbox', { name: 'Edit' }).fill('Positioning, reworded.')
+      assert.equal(await positioning.getByRole('button', { name: 'Save' }).isDisabled(), true, 'saving without a reason must be impossible')
+      await positioning.getByLabel('Why does it change?').fill('The market moved.')
+      await positioning.getByRole('button', { name: 'Save' }).click()
+      await page.getByText('Status draft, version 2, language en.').waitFor()
+      await page.getByText(/v2 \(\d{4}-\d{2}-\d{2}\): D3 changed: The market moved\./).waitFor()
+      await snap('3-changed')
+
+      // The presentation, in the page and as a file.
+      await page.goto(`${ctx.url}/projects/${projectId}/presentation`)
+      const frame = page.frameLocator('[data-testid=presentation-frame]')
+      await frame.getByText('Draft, not yet approved').first().waitFor()
+      await snap('4-presentation-page')
+      const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name: 'Download the presentation' }).click()])
+      assert.equal(download.suggestedFilename(), 'presentation.html')
+      const html = fs.readFileSync(await download.path(), 'utf8')
+      const file = path.join(ctx.out, 'presentation.html')
+      fs.writeFileSync(file, html)
+      ctx.artifacts.push('presentation.html')
+      assert.ok(html.includes('<span data-d="D3">Positioning, reworded.</span>'))
+      assert.doesNotMatch(html, /(?:src|href)=["']https?:/)
+      const check = await pluginChecker()
+      if (check) {
+        const brand = await (await page.request.get(`${ctx.url}/api/projects/${projectId}/brand.md`)).text()
+        const problems = check(html, brand)
+        assert.deepEqual(problems, [], 'the plugin\'s checker refused the presentation')
+        ctx.notes.push('the branding plugin\'s check-showcase.mjs accepted the downloaded presentation')
+      } else ctx.notes.push('NOT RUN: the branding plugin is not installed, so its checker did not judge the presentation')
+
+      // The file on its own, offline: eight slides, no sideways scroll at 1280 and at 390 px, and a reader's feedback.
+      const reader = await tools.main.context.newPage()
+      await reader.goto(`file://${file}`)
+      assert.equal(await reader.locator('main > section.slide').count(), 8)
+      await snap('5-file-1280', reader)
+      await reader.setViewportSize({ width: 390, height: 844 })
+      const overflow = await reader.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+      assert.ok(overflow <= 0, `the presentation scrolls sideways by ${overflow}px at 390 px`)
+      await snap('6-file-390', reader)
+      await reader.setViewportSize({ width: 1280, height: 800 })
+      await reader.getByRole('button', { name: 'Give feedback' }).click()
+      await reader.getByRole('button', { name: 'D3 · Feedback' }).first().click()
+      await reader.getByLabel('Proposed text').fill('Positioning, in the reader\'s words.')
+      await reader.getByLabel('Comment', { exact: true }).fill('Shorter.')
+      await reader.keyboard.press('Escape')
+      await reader.getByRole('button', { name: 'Name and download' }).click()
+      await reader.getByLabel('Your name').fill('Ann')
+      const [feedbackDownload] = await Promise.all([reader.waitForEvent('download'), reader.getByRole('button', { name: 'Download feedback' }).click()])
+      const feedback = fs.readFileSync(await feedbackDownload.path(), 'utf8')
+      fs.writeFileSync(path.join(ctx.out, 'feedback.json'), feedback)
+      ctx.artifacts.push('feedback.json')
+      assert.equal(JSON.parse(feedback).format, 'branding-feedback')
+      await snap('7-feedback-in-file', reader)
+      await reader.close()
+
+      // Back to the owner: the file is read, the proposal sits next to the text, and a draft can take it.
+      await page.getByLabel('Choose a feedback file').setInputFiles({ name: 'feedback.json', mimeType: 'application/json', buffer: Buffer.from(feedback) })
+      await page.getByRole('button', { name: 'Add the file' }).click()
+      await page.getByTestId('feedback-added').waitFor()
+      const row = page.getByTestId('feedback-decision')
+      assert.match(await row.innerText(), /Positioning, in the reader's words\./)
+      assert.match(await row.innerText(), /Shorter\./)
+      await snap('8-feedback-read')
+      await row.getByRole('button', { name: 'Use this text' }).click()
+      await row.getByText('already in the text').waitFor()
+      await page.goto(`${ctx.url}/projects/${projectId}/brand`)
+      await page.getByText('Positioning, in the reader\'s words.').waitFor()
+      await snap('9-text-taken')
+
+      // A file about another brand is refused with its reason.
+      await page.goto(`${ctx.url}/projects/${projectId}/presentation`)
+      await page.getByLabel('Choose a feedback file').setInputFiles({ name: 'other.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ ...JSON.parse(feedback), brand: 'Other' })) })
+      await page.getByRole('button', { name: 'Add the file' }).click()
+      await page.getByRole('alert').getByText(/not on "Showcase /).waitFor()
     }, { as: 'owner' })
   }
 }
@@ -963,14 +1087,14 @@ const state = JSON.parse(fs.readFileSync(path.join(root, '.verify/runs', runId, 
 const journey = journeys[journeyName]
 const out = path.join(root, '.verify/artifacts', runId, journeyName)
 fs.mkdirSync(out, { recursive: true })
-const ctx = { url: state.url, out, artifacts: [], state }
+const ctx = { url: state.url, out, artifacts: [], notes: [], state }
 let error = null
 try {
   await journey.run(ctx)
 } catch (e) {
   error = e instanceof Error ? e.message : String(e)
 }
-const result = { journey: journeyName, feature: journey.feature, entryPoint: journey.entry, url: state.url, ok: error === null, error, artifacts: ctx.artifacts }
+const result = { journey: journeyName, feature: journey.feature, entryPoint: journey.entry, url: state.url, ok: error === null, error, notes: ctx.notes, artifacts: ctx.artifacts }
 fs.writeFileSync(path.join(out, 'result.json'), JSON.stringify(result, null, 2) + '\n')
-console.log(`${result.ok ? 'PASS' : 'FAIL'}  ${journeyName} (${journey.feature}, ${journey.entry})${error ? `\n      ${error}` : ''}\n      evidence: ${out}`)
+console.log(`${result.ok ? 'PASS' : 'FAIL'}  ${journeyName} (${journey.feature}, ${journey.entry})${error ? `\n      ${error}` : ''}${ctx.notes.map(n => `\n      note: ${n}`).join('')}\n      evidence: ${out}`)
 process.exit(result.ok ? 0 : 1)

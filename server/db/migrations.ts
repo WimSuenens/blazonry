@@ -148,5 +148,20 @@ export const migrations: Migration[] = [
       );
       CREATE INDEX context_sources_project ON context_sources (project_id, created_at);
     `
+  },
+  {
+    id: 4,
+    name: 'feedback files on the presentation',
+    sql: `
+      -- A file a reader downloaded from the presentation and the owner brought back. text is the file as it came.
+      CREATE TABLE feedback_files (
+        id TEXT PRIMARY KEY,
+        project_id TEXT NOT NULL REFERENCES projects (id) ON DELETE CASCADE,
+        reader TEXT NOT NULL,
+        text TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      );
+      CREATE INDEX feedback_files_project ON feedback_files (project_id, created_at);
+    `
   }
 ]

@@ -22,7 +22,7 @@ const person = (email: string, role: 'admin' | 'owner' | 'collaborator') => stor
 describe('accounts', () => {
   it('runs the migrations once', () => {
     migrate(db)
-    expect((db.prepare('SELECT COUNT(*) AS n FROM _migrations').get() as { n: number }).n).toBe(3)
+    expect((db.prepare('SELECT COUNT(*) AS n FROM _migrations').get() as { n: number }).n).toBe(4)
   })
 
   it('allows one admin per installation, in the database itself', () => {
@@ -196,6 +196,21 @@ describe('key slots', () => {
     store.setSetting('fallback_to_installation_key', 'false')
     store.setSetting('fallback_to_installation_key', 'true')
     expect(store.getSetting('fallback_to_installation_key')).toBe('true')
+  })
+})
+
+describe('feedback files', () => {
+  it('keeps what readers sent back per project, and goes with the project', () => {
+    const owner = person('o@example.org', 'owner')
+    const a = store.createProject(owner.id, 'A')
+    const b = store.createProject(owner.id, 'B')
+    const id = store.addFeedbackFile(a.id, 'Ann', '{"x":1}')
+    store.addFeedbackFile(b.id, 'Ben', '{}')
+    expect(store.listFeedbackFiles(a.id)).toMatchObject([{ id, reader: 'Ann', text: '{"x":1}' }])
+    expect(store.deleteFeedbackFile(b.id, id)).toBe(false)
+    expect(store.deleteFeedbackFile(a.id, id)).toBe(true)
+    expect(store.listFeedbackFiles(a.id)).toEqual([])
+    expect(store.listFeedbackFiles(b.id)).toHaveLength(1)
   })
 })
 
