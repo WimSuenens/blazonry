@@ -1,5 +1,6 @@
 <script setup lang="ts">
 const { t } = useI18n()
+const sourceUrl = useSourceUrl()
 </script>
 
 <template>
@@ -12,7 +13,7 @@ const { t } = useI18n()
         {{ t('footer.licence') }}
       </p>
       <a
-        :href="SOURCE_URL"
+        :href="sourceUrl"
         class="text-sm text-primary underline underline-offset-4"
       >{{ t('footer.source') }}</a>
     </UContainer>

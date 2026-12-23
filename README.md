@@ -4,9 +4,33 @@
 
 Blazonry is an open-source, self-hosted app that takes a company from nothing to an approved brand: an AI-guided interview turns strategy and identity into numbered decisions, the owners approve them, and the app delivers the files (style guide, logo, design tokens, templates).
 
-Status: early. Nothing is released yet.
+Status: complete for a first version, not yet released. It works end to end and is checked by unit tests, browser tests and a set of scripted user journeys; nothing has run in production yet. [Known limits](#known-limits) are listed below.
 
 Licence: [AGPL-3.0](LICENSE).
+
+## What it makes
+
+One project per company. The owner and the people they invite work through these steps; each ends in files that go into one `branding/` folder:
+
+1. **Context**: a description and websites, so the interview never invents a fact about the company.
+2. **Interview**: 36 questions, one card at a time, each with a recommended answer. Answers become numbered decisions (`brand.md`).
+3. **Approval and presentation**: the owners approve decisions; a presentation lets readers comment and send proposals back.
+4. **Style guide, tokens, fonts**: `style-guide.html` (from an approved book), design tokens as JSON and CSS, open fonts embedded with their licence text.
+5. **Logo and icons**: logo concepts drawn by the model and checked against the palette. Icons come from a library set, measured against the decided stroke, or are drawn for the brand.
+6. **Templates**: a square social post, a one-pager, an email signature and slides, chosen from lo-fi mockups and built from the book.
+7. **Review**: any text or HTML, SVG or CSS file checked decision by decision against the book.
+
+The folder follows format 1 of the [branding plugin](https://github.com/WimSuenens/agent-plugins), so its skills and checks work on it.
+
+## Run it with Docker
+
+```
+cp .env.example .env     # set BLAZONRY_MODEL and its provider key, and BLAZONRY_ORIGIN behind a proxy
+docker compose up -d
+docker compose logs blazonry   # the setup token, for as long as there is no administrator
+```
+
+Open the address, then `/setup`. The image runs as an unprivileged user, keeps everything in one volume (`/data`: the database and the secret) and answers `/api/health`. [docs/operating.md](docs/operating.md) covers settings, a reverse proxy, backups, upgrades and what Blazonry sends to outside services.
 
 ## Development
 
@@ -42,8 +66,21 @@ Each project has a brand book. The owner answers 36 questions of strategy and id
 - Before the interview the owner adds **context**: a description in their own words and websites that Blazonry reads. The interview recommends answers only from that and from earlier decisions. With neither, a question is open. Addresses inside a private network are not read (`BLAZONRY_CONTEXT_ALLOW_PRIVATE=true` lifts that). What you add goes to the model provider.
 - The book is `brand.md` in format 1 of the plugin: export it from the brand page, or import one. An import is checked like the plugin checks it and refused with its line numbers when it is not valid. Export, import and export again gives the same file.
 - The owner can hand a section to a collaborator. That person interviews only that section; the owner interviews the rest.
-- Approving decisions is not built yet. Every decision stays a draft.
+- The owners approve decisions one at a time or all at once. A change to an approved decision needs a reason, takes it back to draft and raises the version.
 
 ### Running a built server
 
-`pnpm build` writes `.output/`, but the server loads its packages from the project's own `node_modules`: Mastra imports its AI SDK packages under npm aliases that Nitro's file tracing cannot copy (see `nuxt.config.ts`). Start it from the project folder after `pnpm install --prod`, which is what the Docker image will do.
+`pnpm build` writes `.output/`, but the server loads its packages from the project's own `node_modules`: Mastra imports its AI SDK packages under npm aliases that Nitro's file tracing cannot copy (see `nuxt.config.ts`). Start it from the project folder after `pnpm install --prod`, which is what the Docker image does.
+
+## Known limits
+
+- The model's drawings are concepts. A designer finishes a logo or an icon set, and nobody has checked the name against trademarks or domains.
+- The templates are examples in HTML. There is no pptx or docx, and the email signature has no logo image.
+- Texts that the app writes are in English, Dutch and French. A sentence with a name or a number inside, in an error from the server, stays English. A native reader has not yet read the Dutch and French copy.
+- A review measures what text and files can show. Colour shares, contrast, placement and images are not measured.
+- Everything was driven in Chromium only.
+- One administrator and one SQLite database per installation. There is no clustering.
+
+## Source and licence
+
+Blazonry is free software under the [AGPL-3.0](LICENSE). Every page footer links to the source. If you change Blazonry and run it for others, say where your source is. Build with `NUXT_PUBLIC_SOURCE_URL`, or `docker build --build-arg SOURCE_URL=...`. Third-party material is listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
