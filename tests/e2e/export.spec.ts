@@ -1,6 +1,6 @@
 import { expect, test } from './fixtures'
 import fs from 'node:fs'
-import { serializeDoc } from '../../server/interview/brand'
+import { addDecision, serializeDoc } from '../../server/interview/brand'
 import { fullBook } from '../unit/book-fixture'
 
 // The export page, the style guide, the tokens, the font files and the folder as one zip. A project of its own, with a
@@ -128,4 +128,43 @@ test('a logo file is checked, a concept can be drawn and chosen, and the logo re
   expect(await (await page.request.get(`/api/projects/${projectId}/brand.md`)).text()).toContain('logo_status: final')
   await primary.getByRole('button', { name: 'Remove' }).click()
   await expect(page.getByTestId('logo-none')).toBeVisible()
+})
+
+test('an icon set is measured, and one that draws another stroke than the decision is not written into the book', async ({ page }) => {
+  // Lookups are switched off in this server (BLAZONRY_NO_LOOKUPS): the installed Heroicons is measured, Lucide is not.
+  await page.goto(`/projects/${projectId}/export`)
+  await page.getByTestId('icons-link').click()
+  await expect(page.getByTestId('icons-none')).toBeVisible()
+  await expect(page.getByTestId('icons-decided')).toContainText('name no stroke')
+  const lucide = page.locator('[data-testid=icon-set][data-prefix=lucide]')
+  await lucide.getByRole('button', { name: 'Measure Lucide' }).click()
+  await expect(lucide.getByTestId('icon-result')).toContainText('Not measured')
+  const heroicons = page.locator('[data-testid=icon-set][data-prefix=heroicons]')
+  await heroicons.getByRole('button', { name: 'Measure Heroicons' }).click()
+  await expect(heroicons.getByTestId('icon-measured')).toContainText('Measured: 1.5 px on a 24 px grid')
+  await expect(heroicons.getByTestId('icon-measured')).toContainText('Licence MIT (open)')
+  await heroicons.getByTestId('icon-use').click()
+  await expect(page.getByTestId('icons-current')).toContainText('Heroicons, 24 px grid, 1.5 px stroke.')
+  await expect(page.getByTestId('icons-current')).toContainText('licence text could not be copied')
+  const book = await (await page.request.get(`/api/projects/${projectId}/brand.md`)).text()
+  expect(book).toMatch(/icons:\n {2}- set: Heroicons\n {4}source: https:\/\/github.com\/tailwindlabs\/heroicons\n {4}licence: open\n {4}size: 24\n {4}stroke: 1.5/)
+  expect(await (await page.request.get(`/api/projects/${projectId}/guide.html`)).text()).toContain('Icons: Heroicons, open, https://github.com/tailwindlabs/heroicons')
+
+  // A book whose decision says 2 px: Heroicons is measured and refused, with both numbers.
+  const other = await importBook(page, 'Stroke shop', false)
+  const doc = fullBook('en', false)
+  addDecision(doc, 'Imagery', 'Outline icons with a 2 px stroke.', 13)
+  const text = serializeDoc(doc).replace('name: Bike shop', 'name: Stroke shop').replace('# Bike shop', '# Stroke shop')
+  expect((await page.request.post(`/api/projects/${other}/brand`, { data: { text, replace: true } })).ok()).toBe(true)
+  await page.goto(`/projects/${other}/icons`)
+  await expect(page.getByTestId('icons-decided')).toContainText('stroke of 2 px')
+  const again = page.locator('[data-testid=icon-set][data-prefix=heroicons]')
+  await again.getByRole('button', { name: 'Measure Heroicons' }).click()
+  await expect(again.getByTestId('icon-verdict')).toContainText('draws with 1.5 px and the decisions say 2 px')
+  await expect(again.getByTestId('icon-use')).toHaveCount(0)
+  const refused = await page.request.post(`/api/projects/${other}/icons/use`, { data: { prefix: 'heroicons' } })
+  expect(refused.status()).toBe(409)
+  expect(await (await page.request.get(`/api/projects/${other}/brand.md`)).text()).not.toContain('icons:')
+  // Only offered sets are read: nothing a person types becomes an address.
+  expect((await page.request.post(`/api/projects/${other}/icons/measure`, { data: { prefix: '../../etc' } })).ok()).toBe(true)
 })

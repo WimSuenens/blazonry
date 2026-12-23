@@ -117,6 +117,14 @@ const files = computed(() => [
         >
           {{ t('export.logoLink') }}
         </NuxtLink>
+        ·
+        <NuxtLink
+          :to="localePath(`/projects/${id}/icons`)"
+          class="text-primary underline underline-offset-4"
+          data-testid="icons-link"
+        >
+          {{ t('export.iconsLink') }}
+        </NuxtLink>
       </p>
 
       <template v-if="approved">

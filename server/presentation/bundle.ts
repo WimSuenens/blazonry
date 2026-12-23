@@ -3,6 +3,7 @@ import type { Doc } from '../interview/brand'
 import type { Store } from '../utils/store'
 import { NotApproved, renderGuide } from './guide'
 import { fontsOf, slug } from './project-fonts'
+import { iconAssets } from './project-icons'
 import { logoFiles } from './project-logo'
 import { renderPresentation } from './render'
 import { tokensCss, tokensJson } from './tokens'
@@ -14,20 +15,22 @@ export function bundle(store: Store, projectId: string, doc: Doc): { file: Buffe
   const f = facts(doc)
   const fonts = fontsOf(store, projectId, doc)
   const logos = logoFiles(store, projectId)
-  const primary = logos.find(l => l.variant === 'primary')?.svg
+  const assets = { logo: logos.find(l => l.variant === 'primary')?.svg, icons: iconAssets(store, projectId, doc) }
   const files: { name: string, data: Buffer }[] = []
   const add = (name: string, data: string | Buffer) => files.push({ name: `branding/${name}`, data: Buffer.isBuffer(data) ? data : Buffer.from(data, 'utf8') })
   const notes: string[] = []
   add('brand.md', serializeDoc(doc))
-  add('presentation.html', renderPresentation(doc, fonts, primary))
+  add('presentation.html', renderPresentation(doc, fonts, assets))
   try {
-    add('style-guide.html', renderGuide(doc, fonts, primary))
+    add('style-guide.html', renderGuide(doc, fonts, assets))
   } catch (error) {
     if (!(error instanceof NotApproved)) throw error
     notes.push(`style-guide.html is not in this folder: the brand book is not approved yet (drafts: ${error.drafts.map(n => `D${n}`).join(', ')}).`)
   }
   add('brand.tokens.json', tokensJson(doc))
   add('brand.tokens.css', tokensCss(doc))
+  if (assets.icons) add(`assets/icons/${assets.icons.licenceName}`, assets.icons.licenceText)
+  else if (f.icons.some(i => i.source !== 'custom' && i.licence === 'open')) notes.push('The icon set is named in the pages, but its icons and licence text are not copied: choose the set on the icons page.')
   for (const logo of logos) add(`assets/logo-${logo.variant}.svg`, logo.svg)
   if (logos.some(l => l.origin === 'drawn')) notes.push('The logo is a concept drawn by a model. A designer should finish it, and a trademark and domain check of the name has not been done. A wordmark in it relies on the heading font.')
   for (const font of f.fonts) {

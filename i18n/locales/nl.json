@@ -393,7 +393,8 @@
       "tokensJson": "Kleuren en lettertypen als designtokens, voor een build.",
       "tokensCss": "Dezelfde waarden als CSS-variabelen."
     },
-    "logoLink": "Voeg het logo toe"
+    "logoLink": "Voeg het logo toe",
+    "iconsLink": "Kies de iconenset"
   },
   "fonts": {
     "back": "Terug naar de export",
@@ -462,5 +463,38 @@
     "fontNote": "Een woordmerk toont het lettertype van de koppen alleen waar dat lettertype geïnstalleerd is. De presentatie en de gids gebruiken het ingebedde lettertype.",
     "saved": "Bewaard.",
     "conceptAlt": "Concept: {direction}"
+  },
+  "icons": {
+    "back": "Terug naar de export",
+    "title": "Iconen",
+    "intro": "Kies de bibliotheekset die het merk voor alledaagse iconen gebruikt. Elke set wordt eerst gemeten: lijndikte en licentie moeten bij het merkboek passen.",
+    "decided": "De beslissingen onder Imagery noemen een lijndikte van {stroke} px.",
+    "noDecided": "De beslissingen onder Imagery noemen geen lijndikte, dus de set bepaalt die.",
+    "network": "Heroicons is hier geïnstalleerd. Lucide en Tabler worden van jsDelivr gelezen als je ze meet: alleen de naam van de set verlaat deze machine. Een set kiezen kopieert ook de licentietekst van jsDelivr.",
+    "measure": "Meet {set}",
+    "measuring": "Aan het meten.",
+    "use": "Gebruik {set}",
+    "remove": "Verwijder de set",
+    "source": "Bron",
+    "saved": "Bewaard.",
+    "measured": "Gemeten: {stroke} px op een raster van {grid} px voor {icons} van {total} iconen. Licentie {licence}. Uit {from}.",
+    "from": {
+      "local package": "het geïnstalleerde pakket",
+      "jsDelivr": "jsDelivr"
+    },
+    "notMeasured": "Niet gemeten: {why}.",
+    "verdict": {
+      "ok": "Deze set past bij het merkboek.",
+      "mismatch": "Deze set tekent met {stroke} px en de beslissingen zeggen {decided} px. Kies een andere set, of wijzig de beslissing.",
+      "filled": "Deze set is met gevulde vormen getekend. Een lijndikte is niet te meten.",
+      "not-open": "De licentie van deze set is niet open. Ze wordt nooit in een bestand gekopieerd."
+    },
+    "changeDecision": "Wijzig de beslissing",
+    "current": "Huidige set",
+    "currentLine": "{set}, raster van {size} px, lijndikte {stroke} px.",
+    "specimens": "{count} iconen staan in de presentatie en de gids, met de licentietekst.",
+    "noSpecimens": "De licentietekst kon niet gekopieerd worden, dus geen enkel icoon wordt in de bestanden gekopieerd. De pagina’s noemen alleen de set. Kies ze opnieuw als je online bent.",
+    "none": "Er is nog geen set gekozen.",
+    "own": "Iconen die alleen dit merk heeft, komen in een latere stap."
   }
 }

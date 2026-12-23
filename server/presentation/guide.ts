@@ -1,6 +1,8 @@
 import { contrastRatio, shownRatio } from '../../app/utils/contrast'
 import { decisionsOf, facts } from '../interview/brand'
 import type { Doc } from '../interview/brand'
+import type { Assets } from './project-icons'
+import { specimenRow } from './project-icons'
 import { BASE_CSS, esc, fontLines, fontStack, langOf, sectionNameIn, theme, wordmarkOf } from './render'
 import type { EmbeddedFonts } from './render'
 import { GUIDE } from './guide-labels'
@@ -52,7 +54,7 @@ var done=function(){var t=b.textContent;b.textContent=b.getAttribute("data-done"
 if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(b.getAttribute("data-copy")).then(done,done)}else done()})});
 })();`
 
-export function renderGuide(doc: Doc, fonts: EmbeddedFonts = { css: '', notes: [] }, logo?: string): string {
+export function renderGuide(doc: Doc, fonts: EmbeddedFonts = { css: '', notes: [] }, assets: Assets = {}): string {
   const f = facts(doc)
   const decisions = decisionsOf(doc).filter(d => d.section !== 'Changes')
   const drafts = decisions.filter(d => d.status !== 'approved').map(d => d.n)
@@ -79,7 +81,7 @@ export function renderGuide(doc: Doc, fonts: EmbeddedFonts = { css: '', notes: [
   const specimens = f.fonts.map(x => `<div class="spec"><p class="small" style="margin:0">${esc(x.role)} · ${esc(x.family)} · ${esc(g.licence)}: ${esc(x.licence)}</p><span class="a" style="font-family:${esc(fontStack([x], /./, 'system-ui, sans-serif'))}">${esc(g.specimen)}</span></div>`).join('')
   const icon = f.icons[0]
   const icons = icon
-    ? `<h3>${esc(g.iconsTitle)}</h3><p>${esc(icon.set)}. ${icon.size ? esc(fill(g.iconGrid, { size: icon.size })) : ''} ${icon.stroke ? esc(fill(g.iconStroke, { stroke: icon.stroke })) : ''}</p><p>${esc(g.iconNever)}</p><p class="small">${esc(fill(g.iconLine, { set: icon.set, licence: icon.licence, source: icon.source }))}</p>`
+    ? `<h3>${esc(g.iconsTitle)}</h3>${assets.icons ? specimenRow(assets.icons, icon.set) : ''}<p>${esc(icon.set)}. ${icon.size ? esc(fill(g.iconGrid, { size: icon.size })) : ''} ${icon.stroke ? esc(fill(g.iconStroke, { stroke: icon.stroke })) : ''}</p><p>${esc(g.iconNever)}</p><p class="small">${esc(fill(g.iconLine, { set: icon.set, licence: assets.icons?.spdx ?? icon.licence, source: icon.source }))}</p>`
     : ''
   const checks = decisions.map(d => `<li data-decision="D${d.n}"><label><input type="checkbox"><span>${esc((g.q as Record<string, string>)[d.section]!.replace('{d}', `D${d.n}`))}</span></label><span class="small">D${d.n} · ${esc(d.text)}</span></li>`).join('')
   const changes = doc.sections.find(s => s.heading === 'Changes')?.lines.flatMap(l => ('x' in l && l.x.startsWith('- v') ? [l.x.replace(/^- /, '')] : [])) ?? []
@@ -87,7 +89,7 @@ export function renderGuide(doc: Doc, fonts: EmbeddedFonts = { css: '', notes: [
   const body = [
     part('essence', `<p><span class="chip">${esc(fill(g.approved, { version: f.version }))}</span></p><h1 style="margin:1rem 0">${esc(f.name)}</h1>${['Purpose', 'Audience', 'Positioning', 'Core message'].map(list).join('')}`),
     part('voice', `${['Personality and tone', 'Rules'].map(list).join('')}<p class="small">${esc(g.voiceExamples)}</p>`),
-    part('logo', `${['Naming', 'Logo'].map(list).join('')}${f.logo.length ? wordmarkOf(f, lang, logo) : `<p class="small">${esc(g.noLogo)}</p>`}`),
+    part('logo', `${['Naming', 'Logo'].map(list).join('')}${f.logo.length ? wordmarkOf(f, lang, assets.logo) : `<p class="small">${esc(g.noLogo)}</p>`}`),
     part('colour', `${list('Colour')}<div class="swatches" aria-label="${esc(g.swatches)}">${swatches}</div>${table}`),
     part('type', `${list('Type')}${specimens}${fontLines(f.fonts.map(x => x.family), fonts, lang)}`),
     part('imagery', `${list('Imagery')}<div class="frame">${esc(g.frame)}</div>${icons}`),
