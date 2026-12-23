@@ -95,7 +95,7 @@ export function renderGuide(doc: Doc, fonts: EmbeddedFonts = { css: '', notes: [
     part('colour', `${list('Colour')}<div class="swatches" aria-label="${esc(g.swatches)}">${swatches}</div>${table}`),
     part('type', `${list('Type')}${specimens}${fontLines(f.fonts.map(x => x.family), fonts, lang)}`),
     part('imagery', `${list('Imagery')}<div class="frame">${esc(g.frame)}</div>${icons}`),
-    part('applications', `<p>${esc(g.noTemplates)}</p>`),
+    part('applications', assets.templates?.length ? `<p>${esc(g.templatesIntro)}</p><ul class="dl">${assets.templates.map(t => `<li><span class="d">${esc(t.format)}</span><span><a href="templates/${esc(t.file)}">${esc(t.label)}</a></span></li>`).join('')}</ul>` : `<p>${esc(g.noTemplates)}</p>`),
     part('checklist', `<p>${esc(g.checkIntro)}</p><ul class="checks">${checks}</ul>`),
     part('governance', `<p>${esc(fill(g.govern, { version: f.version }))}</p><p><span class="chip">${esc(fill(g.approved, { version: f.version }))}</span></p><h3>${esc(g.changes)}</h3>${changes.length ? `<ul>${changes.map(c => `<li>${esc(c)}</li>`).join('')}</ul>` : `<p class="small">${esc(g.noChanges)}</p>`}`)
   ]

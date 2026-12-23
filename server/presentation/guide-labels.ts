@@ -11,7 +11,7 @@ export const GUIDE = {
     any: 'Text at any size', large: 'Large text (24 px or more) and interface parts only', never: 'Not a text pair, decoration only',
     swatches: 'Colours', specimen: 'Aa Bb Cc 0123456789', licence: 'Licence', frame: 'Frame in the decided ratio: see the decision above.',
     iconsTitle: 'Icons', iconGrid: 'Grid: {size} px.', iconStroke: 'Stroke: {stroke} px.', iconNever: 'Never stretch an icon, fill it, or change its stroke.', iconLine: 'Icons: {set}, {licence}, {source}', ownIcons: 'Own icons: a concept drawn from the brand book. A designer should finish them.',
-    noTemplates: 'No templates are part of this guide yet.',
+    noTemplates: 'No templates are part of this guide yet.', templatesIntro: 'Templates made from this brand. Each file is an example to start from; its text is labelled example.',
     checkIntro: 'One question per decision. Answer yes or no for the piece in front of you. Nothing is saved.',
     q: {
       'Purpose': 'Does the piece serve the purpose in {d}?', 'Audience': 'Does the piece speak to the audience in {d}?', 'Positioning': 'Does the piece make only claims that the proof in {d} backs?',
@@ -30,7 +30,7 @@ export const GUIDE = {
     any: 'Tekst in elke grootte', large: 'Alleen grote tekst (24 px of meer) en onderdelen van de interface', never: 'Geen tekstpaar, alleen decoratie',
     swatches: 'Kleuren', specimen: 'Aa Bb Cc 0123456789', licence: 'Licentie', frame: 'Kader in de gekozen verhouding: zie het besluit hierboven.',
     iconsTitle: 'Iconen', iconGrid: 'Raster: {size} px.', iconStroke: 'Lijndikte: {stroke} px.', iconNever: 'Rek een icoon nooit op, vul het niet en wijzig de lijndikte niet.', iconLine: 'Icons: {set}, {licence}, {source}', ownIcons: 'Eigen iconen: een concept, getekend uit het merkboek. Een ontwerper moet ze afwerken.',
-    noTemplates: 'Er zitten nog geen templates in deze gids.',
+    noTemplates: 'Er zitten nog geen templates in deze gids.', templatesIntro: 'Templates gemaakt uit dit merk. Elk bestand is een voorbeeld om mee te beginnen; de tekst is als voorbeeld gelabeld.',
     checkIntro: 'Eén vraag per besluit. Antwoord ja of nee voor het stuk dat je voor je hebt. Er wordt niets bewaard.',
     q: {
       'Purpose': 'Dient het stuk het doel uit {d}?', 'Audience': 'Spreekt het stuk het publiek uit {d} aan?', 'Positioning': 'Doet het stuk alleen beweringen die het bewijs in {d} staaft?',
@@ -49,7 +49,7 @@ export const GUIDE = {
     any: 'Texte de toute taille', large: 'Grand texte (24 px ou plus) et éléments d’interface seulement', never: 'Pas une paire de texte, décoration seulement',
     swatches: 'Couleurs', specimen: 'Aa Bb Cc 0123456789', licence: 'Licence', frame: 'Cadre au rapport décidé : voir la décision ci-dessus.',
     iconsTitle: 'Icônes', iconGrid: 'Grille : {size} px.', iconStroke: 'Trait : {stroke} px.', iconNever: 'N’étirez jamais une icône, ne la remplissez pas, ne changez pas son trait.', iconLine: 'Icons: {set}, {licence}, {source}', ownIcons: 'Icônes propres : un concept dessiné à partir du livre de marque. Un designer doit les terminer.',
-    noTemplates: 'Aucun modèle ne fait encore partie de ce guide.',
+    noTemplates: 'Aucun modèle ne fait encore partie de ce guide.', templatesIntro: 'Modèles faits à partir de cette marque. Chaque fichier est un exemple pour commencer ; son texte est marqué exemple.',
     checkIntro: 'Une question par décision. Répondez oui ou non pour la pièce que vous avez sous les yeux. Rien n’est enregistré.',
     q: {
       'Purpose': 'La pièce sert-elle la raison d’être de {d} ?', 'Audience': 'La pièce s’adresse-t-elle au public de {d} ?', 'Positioning': 'La pièce n’avance-t-elle que ce que la preuve de {d} soutient ?',

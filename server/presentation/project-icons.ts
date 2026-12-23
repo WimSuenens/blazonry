@@ -8,7 +8,8 @@ import type { OwnAssets } from './project-own-icons'
 // What the pages and the folder hold of a library icon set: the specimens that were copied, with the licence text the set
 // came with. Both are kept at the moment the owner chooses the set, so a later change of the set upstream changes nothing here.
 export interface IconAssets { set: string, spdx: string | null, specimens: Specimen[], licenceName: string, licenceText: string }
-export interface Assets { logo?: string, icons?: IconAssets, own?: OwnAssets }
+export interface TemplateLink { file: string, label: string, format: string }
+export interface Assets { logo?: string, icons?: IconAssets, own?: OwnAssets, templates?: TemplateLink[] }
 
 export const setNamed = (name: string) => SETS.find(s => s.name.toLowerCase() === name.trim().toLowerCase())
 

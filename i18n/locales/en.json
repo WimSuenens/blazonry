@@ -394,7 +394,8 @@
       "tokensCss": "The same values as CSS custom properties."
     },
     "logoLink": "Add the logo",
-    "iconsLink": "Choose the icon set"
+    "iconsLink": "Choose the icon set",
+    "templatesLink": "Choose the templates"
   },
   "fonts": {
     "back": "Back to the export",
@@ -529,5 +530,39 @@
     "status": "A concept. A designer should finish the set, and no shape was checked against known marks.",
     "alt": "{name}, direction {direction}",
     "link": "Draw icons only this brand has"
+  },
+  "templates": {
+    "back": "Back to the export",
+    "title": "Templates",
+    "intro": "Choose a layout for each template and add a comment. Each one is built from your brand book: its colours, fonts and logo.",
+    "draft": "The brand book is still a draft, so the files carry “-draft” in their name.",
+    "notReady": "Add at least two colours and one font to the brand book first. Until then the templates fall back to plain colours.",
+    "saved": "Saved.",
+    "size": "Size: {size}",
+    "layout": "Layout",
+    "note": "Comment for whoever finishes it",
+    "noteHelp": "The comment goes into templates.md. The layout does not change by itself.",
+    "choose": "Use this layout",
+    "remove": "Remove",
+    "chosen": "Built from the current brand book:",
+    "mockupAlt": "Mockup of the layout {layout}, {section}",
+    "rules": "The text in a template is labelled example. Only the colours and fonts of the brand book are used. The email signature has no logo image: add it in your email program.",
+    "type": {
+      "social-square": "Social post, square",
+      "onepager": "One-pager",
+      "email-signature": "Email signature",
+      "slide": "Slides"
+    },
+    "layoutName": {
+      "social-square-A": "Core line",
+      "social-square-B": "Announcement",
+      "social-square-C": "Quote",
+      "onepager-A": "Offer",
+      "onepager-B": "Story",
+      "email-signature-A": "Stacked",
+      "email-signature-B": "Side by side",
+      "slide-A": "Bar at the side",
+      "slide-B": "Centred"
+    }
   }
 }

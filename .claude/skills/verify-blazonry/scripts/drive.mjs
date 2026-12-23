@@ -2,11 +2,12 @@
 // Drives one journey of the feature map against a launched instance and writes the proof.
 //   node .claude/skills/verify-blazonry/scripts/drive.mjs <run-id> <journey>
 // Journeys: home, marketing-locales, onboarding, projects, key-slots, account, interview-accept, interview-edit,
-// interview-skip-why, context, delegation, brand-book, presentation, export, logo, icons, own-icons, agent-stream. `real-model` and `interview-failures` need an instance launched with VERIFY_MODEL (see their comments). `onboarding` runs first on a fresh instance: it makes the people the other journeys sign in as.
+// interview-skip-why, context, delegation, brand-book, presentation, export, logo, icons, own-icons, templates, agent-stream. `real-model` and `interview-failures` need an instance launched with VERIFY_MODEL (see their comments). `onboarding` runs first on a fresh instance: it makes the people the other journeys sign in as.
 // Exit 0 when every assertion held.
 import { chromium } from '@playwright/test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -409,6 +410,15 @@ async function pluginChecker() {
   const found = fs.readdirSync(base).map(d => path.join(base, d, 'scripts', 'check-showcase.mjs')).filter(f => fs.existsSync(f))
   found.sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs)
   return found[0] ? (await import(found[0])).checkShowcase : null
+}
+
+// The plugin's palette check for a template file (`checkPalette(file, brandText)`), or null without the plugin.
+async function pluginPalette() {
+  const base = path.join(process.env.HOME ?? '', '.claude/plugins/cache/wimsuenens/branding')
+  if (!fs.existsSync(base)) return null
+  const found = fs.readdirSync(base).map(d => path.join(base, d, 'scripts', 'check-palette.mjs')).filter(f => fs.existsSync(f))
+  found.sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs)
+  return found[0] ? (await import(found[0])).checkPalette : null
 }
 
 const SECTIONS = ['Purpose', 'Audience', 'Positioning', 'Personality and tone', 'Core message', 'Rules', 'Naming', 'Logo', 'Colour', 'Type', 'Imagery']
@@ -865,6 +875,81 @@ journeys['own-icons'] = {
       await page.getByRole('button', { name: 'Remove the set' }).click()
       await page.getByTestId('own-none').waitFor()
       assert.doesNotMatch(await (await page.request.get(`${ctx.url}/api/projects/${projectId}/brand.md`)).text(), /source: custom/)
+    }, { as: 'owner' })
+  }
+}
+
+journeys.templates = {
+  feature: 'templates',
+  entry: 'browser: a project\'s /templates (choose a layout and a comment per template), then the template files, the guide and the zip',
+  async run(ctx) {
+    needPerson('owner')
+    await inBrowser(ctx, async (page, snap, tools) => {
+      const projectId = await newProject(page, ctx, `Templates ${stamp}`)
+      await page.goto(`${ctx.url}/projects/${projectId}/brand`)
+      const exported = await (await page.request.get(`${ctx.url}/api/projects/${projectId}/brand.md`)).text()
+      await page.getByLabel('Choose a brand.md file').setInputFiles({ name: 'brand.md', mimeType: 'text/markdown', buffer: Buffer.from(fullBook(exported)) })
+      await page.getByRole('button', { name: 'Import the file' }).click()
+      await page.getByTestId('imported').waitFor()
+      await page.getByRole('button', { name: 'Approve all 11 drafts' }).click()
+      await page.getByText('Status approved, version 1, language en.').waitFor()
+
+      await page.goto(`${ctx.url}/projects/${projectId}/export`)
+      await page.getByTestId('templates-link').click()
+      await page.getByTestId('template-type').first().waitFor()
+      assert.equal(await page.getByTestId('template-type').count(), 4)
+      for (const img of await page.locator('[data-testid="template-type"] img').all()) assert.ok(await img.evaluate(i => i.complete && i.naturalWidth > 0), 'a mockup does not render')
+      await snap('1-mockups')
+
+      const wanted = { 'social-square': 'B', 'onepager': 'A', 'email-signature': 'B', 'slide': 'A' }
+      for (const [type, layout] of Object.entries(wanted)) {
+        await page.getByTestId(`layout-${type}-${layout}`).check()
+        await page.getByTestId(`note-${type}`).fill(`Comment on the ${type}.`)
+        await page.getByTestId(`choose-${type}`).click()
+        await page.getByTestId(`chosen-${type}`).waitFor()
+      }
+      await snap('2-chosen')
+
+      const brand = await (await page.request.get(`${ctx.url}/api/projects/${projectId}/brand.md`)).text()
+      const check = await pluginChecker()
+      const palette = await pluginPalette()
+      const base = `${ctx.url}/api/projects/${projectId}`
+      const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'verify-templates-'))
+      fs.mkdirSync(path.join(folder, 'templates'))
+      for (const type of Object.keys(wanted)) {
+        const file = `${type}-v1.html`
+        const html = await (await page.request.get(`${base}/templates/${file}`)).text()
+        assert.match(html, />example</, `${file} is not labelled example`)
+        assert.doesNotMatch(html, /<script|https?:\/\//, `${file} loads or runs something`)
+        fs.writeFileSync(path.join(folder, 'templates', file), html)
+        fs.writeFileSync(path.join(ctx.out, file), html)
+        ctx.artifacts.push(file)
+        if (palette) assert.deepEqual(palette(path.join(folder, 'templates', file), brand).problems, [], `the plugin's palette check refused ${file}`)
+      }
+      if (palette) ctx.notes.push('the branding plugin\'s check-palette.mjs accepted all four templates')
+      else ctx.notes.push('NOT RUN: the branding plugin is not installed, so its palette check did not judge the templates')
+      const guide = await (await page.request.get(`${base}/guide.html`)).text()
+      for (const type of Object.keys(wanted)) assert.ok(guide.includes(`href="templates/${type}-v1.html"`), `the guide does not link the ${type} template`)
+      if (check) {
+        assert.deepEqual(check(guide, brand, { guide: true, dir: folder }), [], 'the plugin\'s checker refused the guide with template links')
+        ctx.notes.push('the branding plugin\'s check-showcase.mjs accepted the guide with its template links')
+      }
+      const zipFile = Buffer.from(await (await page.request.get(`${base}/bundle.zip`)).body())
+      const names = zipNames(zipFile)
+      for (const wantedName of ['branding/templates/slide-v1.html', 'branding/templates/templates.md', 'branding/templates/mockups/slide-A-title.svg', 'branding/templates/mockups/email-signature-B-signature.svg']) assert.ok(names.includes(wantedName), `${wantedName} is not in the zip`)
+      assert.match(zipEntry(zipFile, 'branding/templates/templates.md').toString(), /Comment on the onepager\./)
+
+      // Look at the files as a reader opens them: each in its own page.
+      for (const type of Object.keys(wanted)) {
+        const reader = await tools.main.context.newPage()
+        await reader.setViewportSize({ width: 1280, height: 900 })
+        await reader.goto(`file://${path.join(ctx.out, `${type}-v1.html`)}`)
+        await snap(`3-${type}`, reader)
+        await reader.close()
+      }
+
+      await page.getByTestId('remove-slide').click()
+      await page.getByTestId('chosen-slide').waitFor({ state: 'detached' })
     }, { as: 'owner' })
   }
 }

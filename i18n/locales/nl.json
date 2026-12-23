@@ -394,7 +394,8 @@
       "tokensCss": "Dezelfde waarden als CSS-variabelen."
     },
     "logoLink": "Voeg het logo toe",
-    "iconsLink": "Kies de iconenset"
+    "iconsLink": "Kies de iconenset",
+    "templatesLink": "Kies de templates"
   },
   "fonts": {
     "back": "Terug naar de export",
@@ -529,5 +530,39 @@
     "status": "Een concept. Een ontwerper moet de set afwerken, en geen enkele vorm is vergeleken met bekende merken.",
     "alt": "{name}, richting {direction}",
     "link": "Teken iconen die alleen dit merk heeft"
+  },
+  "templates": {
+    "back": "Terug naar de export",
+    "title": "Templates",
+    "intro": "Kies per template een indeling en voeg een opmerking toe. Elke template wordt gebouwd uit je merkboek: kleuren, lettertypes en logo.",
+    "draft": "Het merkboek is nog een concept, dus de bestanden krijgen “-draft” in hun naam.",
+    "notReady": "Voeg eerst minstens twee kleuren en één lettertype toe aan het merkboek. Tot dan vallen de templates terug op gewone kleuren.",
+    "saved": "Opgeslagen.",
+    "size": "Formaat: {size}",
+    "layout": "Indeling",
+    "note": "Opmerking voor wie het afwerkt",
+    "noteHelp": "De opmerking komt in templates.md. De indeling verandert niet vanzelf.",
+    "choose": "Gebruik deze indeling",
+    "remove": "Verwijderen",
+    "chosen": "Gebouwd uit het huidige merkboek:",
+    "mockupAlt": "Schets van de indeling {layout}, {section}",
+    "rules": "De tekst in een template is als voorbeeld gelabeld. Alleen kleuren en lettertypes uit het merkboek komen voor. De e-mailhandtekening heeft geen logobeeld: voeg het toe in je e-mailprogramma.",
+    "type": {
+      "social-square": "Social post, vierkant",
+      "onepager": "Eenpagina",
+      "email-signature": "E-mailhandtekening",
+      "slide": "Dia’s"
+    },
+    "layoutName": {
+      "social-square-A": "Kernzin",
+      "social-square-B": "Aankondiging",
+      "social-square-C": "Citaat",
+      "onepager-A": "Aanbod",
+      "onepager-B": "Verhaal",
+      "email-signature-A": "Gestapeld",
+      "email-signature-B": "Naast elkaar",
+      "slide-A": "Balk aan de zijkant",
+      "slide-B": "Gecentreerd"
+    }
   }
 }
