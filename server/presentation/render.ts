@@ -1,6 +1,7 @@
 import { contrastRatio, shownRatio } from '../../app/utils/contrast'
 import { decisionsOf, facts } from '../interview/brand'
 import type { Doc } from '../interview/brand'
+import { inlineLogo } from '../drawing/logo'
 import en from '../../i18n/locales/en.json'
 import nl from '../../i18n/locales/nl.json'
 import fr from '../../i18n/locales/fr.json'
@@ -66,11 +67,14 @@ export const range = (numbers: number[], to: string) => {
   return runs.join(', ')
 }
 
-// The name in the heading font, for a book that lists a logo: the logo files themselves are not part of a Blazonry file yet.
-export function wordmarkOf(f: { name: string, logoStatus?: string }, lang: Lang): string {
+// The logo of a book that lists one. With the logo file (checked and cleaned, see drawing/logo.ts) it is that file, placed
+// inline so the fonts of the page reach it; without one it is the name in the heading font.
+export function wordmarkOf(f: { name: string, logoStatus?: string }, lang: Lang, logo?: string): string {
   const w = WORDS[lang]
+  const status = esc(f.logoStatus ?? 'concept')
+  if (logo) return `<div data-logo-status="${status}">${inlineLogo(logo)}${f.logoStatus === 'concept' ? `<p class="small">${esc(w.logoConcept)}.</p>` : ''}</div>`
   const width = Math.max(240, f.name.length * 34 + 40)
-  return `<div data-logo-status="${esc(f.logoStatus ?? 'concept')}"><svg class="logo" viewBox="0 0 ${width} 80" role="img" aria-label="${esc(f.name)}"><symbol id="logo" viewBox="0 0 ${width} 80"><text x="0" y="56" font-family="var(--head)" font-size="52" font-weight="600" fill="currentColor" textLength="${width - 20}" lengthAdjust="spacingAndGlyphs">${esc(f.name)}</text></symbol><use href="#logo" width="${width}" height="80"/></svg><p class="small">${esc(w.logoNote)}${f.logoStatus === 'concept' ? ` ${esc(w.logoConcept)}.` : ''}</p></div>`
+  return `<div data-logo-status="${status}"><svg class="logo" viewBox="0 0 ${width} 80" role="img" aria-label="${esc(f.name)}"><symbol id="logo" viewBox="0 0 ${width} 80"><text x="0" y="56" font-family="var(--head)" font-size="52" font-weight="600" fill="currentColor" textLength="${width - 20}" lengthAdjust="spacingAndGlyphs">${esc(f.name)}</text></symbol><use href="#logo" width="${width}" height="80"/></svg><p class="small">${esc(w.logoNote)}${f.logoStatus === 'concept' ? ` ${esc(w.logoConcept)}.` : ''}</p></div>`
 }
 
 // One line about the fonts of a file: which ones travel inside it, and which ones the reader's device must have.
@@ -107,7 +111,7 @@ a{color:var(--accent)}
 .ask b{font-family:var(--head);font-size:1.05rem}
 .chips{display:flex;gap:.6rem;flex-wrap:wrap;margin-top:.4rem}
 .chip{border:1.5px solid var(--ink);border-radius:999px;padding:.15rem .85rem;font-size:.85rem}
-.logo{display:block;max-width:min(560px,82vw);height:auto;margin:2rem 0 .6rem;width:100%}
+.logo{display:block;max-width:min(560px,82vw);max-height:7rem;height:auto;margin:2rem 0 .6rem;width:100%}
 .cols{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(1.2rem,3vw,3rem);margin-top:2rem}
 .col h3{border-bottom:2px solid var(--ink);padding-bottom:.5rem;margin-bottom:1rem}
 .dl{list-style:none;margin:0;padding:0}
@@ -154,7 +158,7 @@ else if(k==="ArrowLeft"||k==="ArrowUp"||k==="PageUp"||(k===" "&&e.shiftKey)){e.p
 else if(k==="Home"){e.preventDefault();show(0)}else if(k==="End"){e.preventDefault();show(slides.length-1)}
 });})();`
 
-export function renderPresentation(doc: Doc, fonts: EmbeddedFonts = { css: '', notes: [] }): string {
+export function renderPresentation(doc: Doc, fonts: EmbeddedFonts = { css: '', notes: [] }, logo?: string): string {
   const f = facts(doc)
   const lang = langOf(f.language)
   const w = WORDS[lang]
@@ -201,7 +205,7 @@ export function renderPresentation(doc: Doc, fonts: EmbeddedFonts = { css: '', n
   const iconLine = f.icons[0] ? `<p class="small">${esc(fill(w.icons, { set: f.icons[0].set, licence: f.icons[0].licence, source: f.icons[0].source }))}</p>` : ''
 
   const hasLogo = f.logo.length > 0
-  const wordmark = hasLogo ? wordmarkOf(f, lang) : ''
+  const wordmark = hasLogo ? wordmarkOf(f, lang, logo) : ''
 
   const slides = [
     `<section class="slide" id="s1" aria-labelledby="t1"><div class="num">${esc(fill(w.eyebrow, { version: f.version }))}</div><h1 id="t1">${esc(f.name)}</h1>${wordmark}<div class="chips"><span class="chip">${esc(status)}</span><span class="chip">${esc(fill(w.count, { count: decisions.length }))}</span>${hasLogo && f.logoStatus === 'concept' ? `<span class="chip">${esc(w.logoConcept)}</span>` : ''}</div><p class="lead">${esc(w.lead)}</p></section>`,

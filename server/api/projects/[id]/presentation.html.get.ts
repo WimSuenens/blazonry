@@ -1,6 +1,7 @@
 import { renderPresentation } from '../../../presentation/render'
 import { brandOf } from '../../../interview/session'
 import { fontsOf } from '../../../presentation/project-fonts'
+import { primaryLogo } from '../../../presentation/project-logo'
 
 // The presentation of the brand book as one file. Whoever may read the project may read it. The page runs the plugin's
 // feedback layer, so it gets a content security policy that lets it run its own inline code and nothing else.
@@ -14,5 +15,5 @@ export default defineEventHandler((event) => {
   setHeader(event, 'x-content-type-options', 'nosniff')
   setHeader(event, 'cache-control', 'no-store')
   if (getQuery(event).download) setHeader(event, 'content-disposition', 'attachment; filename="presentation.html"')
-  return renderPresentation(doc, fontsOf(store, project.id, doc))
+  return renderPresentation(doc, fontsOf(store, project.id, doc), primaryLogo(store, project.id))
 })

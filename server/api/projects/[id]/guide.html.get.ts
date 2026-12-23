@@ -1,6 +1,7 @@
 import { brandOf } from '../../../interview/session'
 import { NotApproved, renderGuide } from '../../../presentation/guide'
 import { fontsOf } from '../../../presentation/project-fonts'
+import { primaryLogo } from '../../../presentation/project-logo'
 
 // The style guide, only from an approved brand book. A draft book gets a 409 that names the decisions still in draft.
 export default defineEventHandler((event) => {
@@ -10,7 +11,7 @@ export default defineEventHandler((event) => {
   const { doc } = brandOf({ store, projectId: project.id, projectName: project.name })
   let html: string
   try {
-    html = renderGuide(doc, fontsOf(store, project.id, doc))
+    html = renderGuide(doc, fontsOf(store, project.id, doc), primaryLogo(store, project.id))
   } catch (error) {
     if (error instanceof NotApproved) throw createError({ statusCode: 409, statusMessage: error.message, data: { drafts: error.drafts } })
     throw error

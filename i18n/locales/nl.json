@@ -392,7 +392,8 @@
       "guide": "Het naslagwerk voor iedereen die het merk toepast.",
       "tokensJson": "Kleuren en lettertypen als designtokens, voor een build.",
       "tokensCss": "Dezelfde waarden als CSS-variabelen."
-    }
+    },
+    "logoLink": "Voeg het logo toe"
   },
   "fonts": {
     "back": "Terug naar de export",
@@ -424,5 +425,42 @@
       "no-file": "er is geen lettertypebestand toegevoegd",
       "no-licence": "de licentietekst ontbreekt"
     }
+  },
+  "logo": {
+    "back": "Terug naar de export",
+    "title": "Logo",
+    "intro": "Voeg de logobestanden toe die je hebt, of vraag drie concepten die uit dit merkboek getekend worden. Een concept blijft een concept tot een ontwerper het heeft afgewerkt.",
+    "current": "Jouw logo",
+    "none": "Er is nog geen logo.",
+    "status": {
+      "concept": "Concept. Een ontwerper moet het afwerken, en een merk- en domeincontrole van de naam is niet gedaan.",
+      "final": "Je eigen bestand."
+    },
+    "variant": {
+      "primary": "Hoofdlogo",
+      "mono": "Versie in één kleur",
+      "icon": "Icoon"
+    },
+    "origin": {
+      "drawn": "Getekend uit het merkboek",
+      "uploaded": "Door jou geüpload"
+    },
+    "upload": "SVG-bestand voor: {variant}",
+    "remove": "Verwijderen",
+    "rules": "Een logobestand is een SVG van hoogstens 100 KB. Het gebruikt alleen kleuren uit het palet, bevat geen style-element en elke tekst heeft een textLength. Blazonry voegt de ontbrekende namespace zelf toe.",
+    "draw": "Teken drie concepten",
+    "drawing": "Aan het tekenen. Dit duurt ongeveer een halve minuut.",
+    "drawHelp": "Het model gebruikt alleen wat het merkboek zegt: de beslissingen, het palet en het lettertype van de koppen. Opnieuw tekenen vervangt de concepten hieronder.",
+    "concepts": "Concepten",
+    "direction": {
+      "wordmark": "Woordmerk",
+      "monogram": "Monogram",
+      "symbol": "Symbool en naam"
+    },
+    "use": "Gebruik als hoofdlogo",
+    "failed": "{direction} is weggelaten: het haalde de controles niet ({why}).",
+    "fontNote": "Een woordmerk toont het lettertype van de koppen alleen waar dat lettertype geïnstalleerd is. De presentatie en de gids gebruiken het ingebedde lettertype.",
+    "saved": "Bewaard.",
+    "conceptAlt": "Concept: {direction}"
   }
 }

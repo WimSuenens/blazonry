@@ -109,6 +109,14 @@ const files = computed(() => [
         >
           {{ t('export.fontsLink') }}
         </NuxtLink>
+        ·
+        <NuxtLink
+          :to="localePath(`/projects/${id}/logo`)"
+          class="text-primary underline underline-offset-4"
+          data-testid="logo-link"
+        >
+          {{ t('export.logoLink') }}
+        </NuxtLink>
       </p>
 
       <template v-if="approved">
