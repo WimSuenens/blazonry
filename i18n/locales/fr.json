@@ -274,6 +274,8 @@
     "working": "La question suivante se prépare.",
     "written": "Notées pendant cette séance",
     "stopped": "L'entretien s'est arrêté",
+    "retry": "Réessayer",
+    "keyRefused": "Le fournisseur du modèle a refusé la clé. Demandez à l'administrateur de la vérifier.",
     "noAccess": "Vous ne pouvez pas mener l'entretien de ce projet.",
     "progress": "{answered} questions sur {total} répondues, {skipped} passées.",
     "waiting": "Ce qui reste dépend de sections que quelqu'un d'autre traite : {sections}. Revenez quand elles sont finies.",

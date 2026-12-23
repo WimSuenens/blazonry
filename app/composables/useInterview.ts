@@ -111,5 +111,5 @@ export function useInterview(projectId: string) {
     await run()
   }
 
-  return { messages, busy, error, state, question, decisions, said, refresh, start, answer }
+  return { messages, busy, error, state, question, decisions, said, refresh, start, answer, retry: run }
 }

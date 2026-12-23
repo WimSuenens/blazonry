@@ -2,7 +2,7 @@
 const { t } = useI18n()
 const localePath = useLocalePath()
 const id = String(useRoute().params.id)
-const { busy, error, state, question, decisions, said, refresh, start, answer } = useInterview(id)
+const { busy, error, state, question, decisions, said, refresh, start, answer, retry } = useInterview(id)
 const started = ref(false)
 const failed = ref(false)
 
@@ -19,6 +19,7 @@ const begin = async () => {
   await start()
 }
 const sectionName = (heading: string) => t(`sections.${sectionKey(heading)}`)
+const stop = computed(() => (error.value ? explainStop(error.value) : null))
 const hasProgress = computed(() => (state.value?.mine.answered ?? 0) + (state.value?.mine.skipped ?? 0) > 0)
 </script>
 
@@ -80,13 +81,22 @@ const hasProgress = computed(() => (state.value?.mine.answered ?? 0) + (state.va
     </template>
 
     <UAlert
-      v-if="error"
+      v-if="stop"
       class="mt-6"
       role="alert"
       color="error"
       :title="t('interview.stopped')"
-      :description="error"
+      :description="stop.kind === 'key' ? t('interview.keyRefused') : stop.text"
     />
+    <UButton
+      v-if="stop && !busy"
+      class="mr-3 mt-4"
+      color="neutral"
+      variant="outline"
+      @click="retry"
+    >
+      {{ t('interview.retry') }}
+    </UButton>
     <p
       v-if="said"
       class="mt-6 text-sm text-muted"
