@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 350 100" role="img" aria-label="Blazonry">
+  <title>Blazonry</title>
+  <path d="M10 6 H90 V50 C90 76 70 90 50 98 C30 90 10 76 10 50 Z" fill="#1E3A6D"/>
+  <rect x="10" y="30" width="80" height="18" fill="#C9A227"/>
+  <text x="116" y="66" font-family="Fraunces, Georgia, serif" font-weight="600" font-size="56" textLength="218" lengthAdjust="spacingAndGlyphs" fill="#1A1B22">Blazonry</text>
+</svg>
