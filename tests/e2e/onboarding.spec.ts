@@ -1,5 +1,5 @@
 import { expect, test, type Browser } from '@playwright/test'
-import { addAuthenticator, OWNER_STATE, SETUP_TOKEN } from './authenticator'
+import { addAuthenticator, COLLABORATOR_STATE, OWNER_STATE, SETUP_TOKEN } from './authenticator'
 
 // One installation, one story: the administrator sets it up, invites an owner, the owner invites a collaborator.
 test.describe.configure({ mode: 'serial' })
@@ -31,7 +31,7 @@ test('the first visitor sets up the one administrator with a passkey', async ({ 
   adminPage = await newPerson(browser)
   const { page } = adminPage
   await page.goto('/projects')
-  await expect(page).toHaveURL(/\/setup$/)
+  await expect(page).toHaveURL(url => url.pathname === '/setup')
 
   await page.getByLabel('Your name').fill(ADMIN.name)
   await page.getByLabel('Your email address').fill(ADMIN.email)
@@ -41,7 +41,7 @@ test('the first visitor sets up the one administrator with a passkey', async ({ 
 
   await page.getByLabel('Setup token').fill(SETUP_TOKEN)
   await page.getByRole('button', { name: 'Create the account with a passkey' }).click()
-  await expect(page).toHaveURL(/\/admin$/)
+  await expect(page).toHaveURL(url => url.pathname === '/admin')
   await expect(page.getByRole('heading', { name: 'Administration' })).toBeVisible()
 
   // A second administrator cannot be made: the setup page is closed from now on.
@@ -57,7 +57,7 @@ test('the administrator invites an owner, who joins with a passkey and signs in 
   expect(link).toMatch(/\/invite\/[\w-]{20,}$/)
 
   const owner = await acceptLink(browser, link, OWNER.name)
-  await expect(owner.page).toHaveURL(/\/projects$/)
+  await expect(owner.page).toHaveURL(url => url.pathname === '/projects')
 
   // The link works once.
   const again = await browser.newContext()
@@ -66,11 +66,11 @@ test('the administrator invites an owner, who joins with a passkey and signs in 
   await expect(spent.getByText('This link is not valid any more')).toBeVisible()
   await again.close()
 
-  await owner.page.getByRole('button', { name: 'Sign out' }).click()
+  await Promise.all([owner.page.waitForResponse('**/api/logout'), owner.page.getByRole('button', { name: 'Sign out' }).click()])
   await owner.page.goto('/projects')
   await expect(owner.page).toHaveURL(/\/login\?next=/)
   await owner.page.getByRole('button', { name: 'Sign in with a passkey' }).click()
-  await expect(owner.page).toHaveURL(/\/projects$/)
+  await expect(owner.page).toHaveURL(url => url.pathname === '/projects')
   await owner.page.context().storageState({ path: OWNER_STATE })
   await owner.context.close()
 })
@@ -96,11 +96,12 @@ test('an owner makes a project and invites a collaborator, and the administrator
   await page.getByRole('button', { name: 'Create a link' }).click()
   const link = await page.getByTestId('invitation-link').getByRole('textbox').inputValue()
   const helper = await acceptLink(browser, link, HELPER.name)
-  await expect(helper.page).toHaveURL(/\/projects$/)
+  await expect(helper.page).toHaveURL(url => url.pathname === '/projects')
   await expect(helper.page.getByTestId('project')).toContainText('Bike shop')
+  await helper.context.storageState({ path: COLLABORATOR_STATE })
   // A collaborator invites nobody and sees no administration.
   await helper.page.goto('/admin')
-  await expect(helper.page).toHaveURL(/\/projects$/)
+  await expect(helper.page).toHaveURL(url => url.pathname === '/projects')
   await helper.context.close()
 
   await page.reload()
@@ -166,14 +167,14 @@ test('a user who lost every passkey gets a recovery link from the administrator 
   await device.page.goto(link)
   await expect(device.page.getByRole('heading', { name: 'Add a new passkey' })).toBeVisible()
   await device.page.getByRole('button', { name: 'Create the new passkey' }).click()
-  await expect(device.page).toHaveURL(/\/projects$/)
+  await expect(device.page).toHaveURL(url => url.pathname === '/projects')
   await expect(device.page.getByRole('link', { name: 'Bike shop' })).toBeVisible()
 
   // The new passkey signs in on its own, on this device.
-  await device.page.getByRole('button', { name: 'Sign out' }).click()
+  await Promise.all([device.page.waitForResponse('**/api/logout'), device.page.getByRole('button', { name: 'Sign out' }).click()])
   await device.page.goto('/login')
   await device.page.getByRole('button', { name: 'Sign in with a passkey' }).click()
-  await expect(device.page).toHaveURL(/\/projects$/)
+  await expect(device.page).toHaveURL(url => url.pathname === '/projects')
   await device.context.close()
 })
 

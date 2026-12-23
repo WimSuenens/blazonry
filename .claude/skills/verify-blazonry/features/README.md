@@ -7,13 +7,13 @@ This directory is the maintained source for verifying the user-facing behaviour 
 - Launch with `scripts/launch.sh`: a built server on `http://localhost:<free port>`, the scripted model, and an empty database and setup token of its own under `.verify/runs/<run-id>/`.
 - Run `scripts/doctor.sh "$RUN_ID"` and require every line to pass before the first journey.
 - Never drive an instance that this verification run did not start.
-- One instance serves one run. Journeys depend on each other through the people they make: run `onboarding` first, then `projects`, `key-slots`, `account`, then the rest. `onboarding` can run once per instance.
+- One instance serves one run. Journeys depend on each other through the people they make: run `onboarding` first, then `projects`, `key-slots`, `account`, then the rest (`home` needs the administrator that `onboarding` makes). `onboarding` and `delegation` can run once per instance; every other interview journey makes a project of its own.
 
 ## Driving conventions
 
 - Start every journey from a launched instance; each journey opens its own browser.
-- Prefer ARIA roles and accessible names. The only test ids are `question-card`, `agent-said`, `decision`, `invitation-link`, `person`, `project`, `grant-state` and `read-only`.
-- Treat button names as literal: `Start the interview`, `Accept recommendation`, `Edit`, `Use my answer`, `Skip`.
+- Prefer ARIA roles and accessible names. The only test ids are `question-card`, `why`, `agent-said`, `decision`, `progress`, `phase`, `book-facts`, `section-<key>`, `assignee`, `imported`, `import-issues`, `invitation-link`, `person`, `project`, `grant-state` and `read-only`.
+- Treat button names as literal: `Start the interview`, `Continue the interview`, `Accept recommendation`, `Edit`, `Use my answer`, `Skip`, `Hand over`, `Export brand.md`, `Import the file`.
 - Read the page through `ariaSnapshot()`, never through CSS or DOM position.
 - Run `cleanup.sh` at the end, also after a failure. It keeps the proof artifacts.
 
@@ -30,7 +30,9 @@ This directory is the maintained source for verifying the user-facing behaviour 
 - [Accounts](./accounts.md) covers setup of the one administrator, invitations, sign-in with passkeys, passkey management and recovery.
 - [Projects](./projects.md) covers projects, collaborators and the administrator's revocable read-only grant.
 - [Admin: model keys](./admin-keys.md) covers the per-user model keys, their secrecy and the installation-key switch.
-- [Home](./home.md) covers the way into the app from `/`: the identity, the source link and the button to the interview spike.
+- [Home](./home.md) covers the way into the app from `/`: the identity, the source link and the button to the interview.
 - [Marketing page](./marketing.md) covers the page in English, Dutch and French: copy, pictures, language switch, layout and footer.
-- [Interview](./interview.md) covers the question card: accept the recommendation, edit the answer, and the draft decision that follows.
-- [Agent stream](./agent-stream.md) covers `POST /api/agent`: the AG-UI event stream, the tool-result round trip and the rejection of bad input.
+- [Interview](./interview.md) covers the 36 questions of strategy and identity: the card, accept, edit, skip, the reason for asking and the draft decisions.
+- [Brand book](./brand-book.md) covers the book of a project and its exchange as `brand.md`: export, import, and the refusal of an invalid file with its lines.
+- [Delegation](./delegation.md) covers handing a section to a collaborator, who answers only that section.
+- [Agent stream](./agent-stream.md) covers `POST /api/projects/<id>/interview`: the AG-UI event stream, the tool-result round trip and the rejection of bad input.

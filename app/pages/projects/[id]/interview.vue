@@ -1,0 +1,138 @@
+<script setup lang="ts">
+const { t } = useI18n()
+const localePath = useLocalePath()
+const id = String(useRoute().params.id)
+const { busy, error, state, question, decisions, said, refresh, start, answer } = useInterview(id)
+const started = ref(false)
+const failed = ref(false)
+
+onMounted(async () => {
+  try {
+    await refresh()
+  } catch {
+    failed.value = true
+  }
+})
+
+const begin = async () => {
+  started.value = true
+  await start()
+}
+const sectionName = (heading: string) => t(`sections.${sectionKey(heading)}`)
+const hasProgress = computed(() => (state.value?.mine.answered ?? 0) + (state.value?.mine.skipped ?? 0) > 0)
+</script>
+
+<template>
+  <UContainer class="max-w-3xl py-10">
+    <NuxtLink
+      :to="localePath(`/projects/${id}`)"
+      class="text-sm text-primary underline underline-offset-4"
+    >
+      {{ t('interview.back') }}
+    </NuxtLink>
+    <h1 class="mt-4 font-serif text-h2">
+      {{ t('interview.title') }}
+    </h1>
+    <UAlert
+      v-if="failed"
+      class="mt-6"
+      role="alert"
+      color="error"
+      :title="t('interview.noAccess')"
+    />
+    <template v-else-if="state">
+      <p
+        class="mt-2 text-muted"
+        data-testid="progress"
+      >
+        {{ t('interview.progress', { answered: state.mine.answered, total: state.mine.total, skipped: state.mine.skipped }) }}
+      </p>
+
+      <p
+        v-if="state.phase === 'waiting'"
+        class="mt-6"
+        data-testid="phase"
+      >
+        {{ t('interview.waiting', { sections: [...new Set(state.waiting.flatMap(w => w.for))].map(sectionName).join(', ') }) }}
+      </p>
+      <p
+        v-else-if="state.phase === 'done'"
+        class="mt-6"
+        data-testid="phase"
+      >
+        {{ t('interview.done') }}
+      </p>
+      <p
+        v-else-if="state.phase === 'nothing'"
+        class="mt-6"
+        data-testid="phase"
+      >
+        {{ t('interview.nothing') }}
+      </p>
+      <UButton
+        v-else-if="!started"
+        class="mt-6"
+        size="lg"
+        @click="begin"
+      >
+        {{ hasProgress ? t('interview.continue') : t('interview.start') }}
+      </UButton>
+    </template>
+
+    <UAlert
+      v-if="error"
+      class="mt-6"
+      role="alert"
+      color="error"
+      :title="t('interview.stopped')"
+      :description="error"
+    />
+    <p
+      v-if="said"
+      class="mt-6 text-sm text-muted"
+      data-testid="agent-said"
+    >
+      {{ said }}
+    </p>
+    <QuestionCard
+      v-if="question"
+      class="mt-4"
+      :section="sectionName(question.section)"
+      :title="question.title"
+      :body="question.body"
+      :recommendation="question.recommendation"
+      :why="question.why"
+      :busy="busy"
+      @answer="answer(question, $event)"
+    />
+    <p
+      v-else-if="busy"
+      class="mt-6 text-muted"
+    >
+      {{ t('interview.working') }}
+    </p>
+
+    <section
+      v-if="decisions.length"
+      class="mt-10"
+    >
+      <h2 class="font-serif text-h3">
+        {{ t('interview.written') }}
+      </h2>
+      <DecisionList
+        class="mt-3"
+        :decisions="decisions.map(d => ({ ...d, section: sectionName(d.section) }))"
+        :label="t('interview.written')"
+      />
+    </section>
+    <UButton
+      v-if="started"
+      class="mt-8"
+      color="neutral"
+      variant="outline"
+      :to="localePath(`/projects/${id}`)"
+    >
+      {{ t('interview.stop') }}
+    </UButton>
+  </UContainer>
+</template>

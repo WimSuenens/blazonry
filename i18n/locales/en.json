@@ -155,13 +155,6 @@
       }
     }
   },
-  "spike": {
-    "title": "Interview spike",
-    "text": "One question card, answered by the owner, written down as a draft decision.",
-    "start": "Start the interview",
-    "stopped": "The interview stopped",
-    "decisions": "Decisions"
-  },
   "roles": {
     "admin": "administrator",
     "owner": "owner",
@@ -253,6 +246,66 @@
     "grantOn": "The administrator can read this project.",
     "grantOff": "The administrator cannot read this project.",
     "grant": "Allow the administrator to read",
-    "revokeGrant": "Withdraw the access"
+    "revokeGrant": "Withdraw the access",
+    "language": "Language of the brand book",
+    "brand": "Brand book",
+    "bookLink": "Open the brand book",
+    "interview": "Interview"
+  },
+  "sections": {
+    "purpose": "Purpose",
+    "audience": "Audience",
+    "positioning": "Positioning",
+    "personality": "Personality and tone",
+    "core": "Core message",
+    "rules": "Rules",
+    "naming": "Naming",
+    "logo": "Logo",
+    "colour": "Colour",
+    "type": "Type",
+    "imagery": "Imagery"
+  },
+  "interview": {
+    "title": "Interview",
+    "back": "Back to the project",
+    "start": "Start the interview",
+    "continue": "Continue the interview",
+    "stop": "Stop for now",
+    "working": "Preparing the next question.",
+    "written": "Written down in this sitting",
+    "stopped": "The interview stopped",
+    "noAccess": "You cannot interview this project.",
+    "progress": "{answered} of {total} questions answered, {skipped} skipped.",
+    "waiting": "What is left rests on sections that someone else is answering: {sections}. Come back when they are done.",
+    "done": "Every question is answered. The decisions stay drafts until the owners approve them.",
+    "nothing": "No section is handed to you. Ask the owner."
+  },
+  "book": {
+    "title": "Brand book of {name}",
+    "facts": "Status {status}, version {version}, language {language}.",
+    "export": "Export brand.md",
+    "exportText": "The file follows the brand.md format of the branding plugin. Import it back and nothing is lost.",
+    "colours": "Colours",
+    "fonts": "Fonts",
+    "changes": "Changes",
+    "noDecisions": "No decision yet.",
+    "sectionProgress": "{answered} of {total} questions answered, {skipped} skipped.",
+    "edit": "Edit",
+    "save": "Save",
+    "cancel": "Cancel",
+    "remove": "Remove",
+    "heldBy": "Handed to {name}.",
+    "takeBack": "Take it back",
+    "handBack": "Hand it back",
+    "handTo": "Hand {section} to",
+    "hand": "Hand over",
+    "import": "Import a brand.md",
+    "importText": "Choose a brand.md file. It is checked first, and refused with its errors when it is not valid.",
+    "importFile": "Choose a brand.md file",
+    "importReplace": "Replace the decisions in this book",
+    "importButton": "Import the file",
+    "imported": "The brand book is replaced.",
+    "importFailed": "The file was not imported.",
+    "line": "Line {line}"
   }
 }

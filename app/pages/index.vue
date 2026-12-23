@@ -38,7 +38,7 @@ const principles = computed(() => (tm('knowledge.items') as { term: unknown, gra
         <div class="mt-8 flex flex-wrap gap-3">
           <UButton
             size="xl"
-            :to="localePath('/spike')"
+            :to="localePath('/projects')"
           >
             {{ t('hero.interview') }}
           </UButton>

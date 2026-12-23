@@ -1,7 +1,8 @@
 <script setup lang="ts">
 interface Why { principle: string, grade: string, text: string }
 
-const props = defineProps<{ title: string, body: string, recommendation: string, why?: Why, busy?: boolean, whyOpen?: boolean }>()
+// `why` is a reason in plain words, or, in the marketing demo, a principle with its evidence grade.
+const props = defineProps<{ title: string, body: string, recommendation: string, why?: Why | string, section?: string, busy?: boolean, whyOpen?: boolean }>()
 const emit = defineEmits<{ answer: [payload: { answer: string } | { skipped: true }] }>()
 
 const { t } = useI18n()
@@ -17,6 +18,12 @@ watch(() => props.recommendation, (value) => {
 <template>
   <UCard data-testid="question-card">
     <template #header>
+      <p
+        v-if="section"
+        class="text-sm text-muted"
+      >
+        {{ section }}
+      </p>
       <h2 class="font-serif text-h3">
         {{ title }}
       </h2>
@@ -46,13 +53,22 @@ watch(() => props.recommendation, (value) => {
       <summary class="cursor-pointer font-medium">
         {{ t('card.why') }}
       </summary>
-      <p class="mt-2">
-        <span class="text-muted">{{ t('card.principle') }}:</span> {{ why.principle }}.
-        <span class="text-muted">{{ t('card.grade') }}:</span> {{ t(`grades.${why.grade}`) }}.
+      <p
+        v-if="typeof why === 'string'"
+        class="mt-2"
+        data-testid="why"
+      >
+        {{ why }}
       </p>
-      <p class="mt-1">
-        {{ why.text }}
-      </p>
+      <template v-else>
+        <p class="mt-2">
+          <span class="text-muted">{{ t('card.principle') }}:</span> {{ why.principle }}.
+          <span class="text-muted">{{ t('card.grade') }}:</span> {{ t(`grades.${why.grade}`) }}.
+        </p>
+        <p class="mt-1">
+          {{ why.text }}
+        </p>
+      </template>
     </details>
     <template #footer>
       <div class="flex flex-wrap gap-2">

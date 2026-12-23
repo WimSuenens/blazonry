@@ -13,6 +13,7 @@ interface Detail {
   invitations?: { id: string, email: string, status: string }[]
 }
 const project = ref<Detail | null>(null)
+const state = ref<InterviewState | null>(null)
 const missing = ref(false)
 const email = ref('')
 const link = ref<{ email: string, link: string } | null>(null)
@@ -21,6 +22,7 @@ const error = ref('')
 async function load() {
   try {
     project.value = await api<Detail>(`/api/projects/${id}`)
+    state.value = project.value.access === 'admin-read' ? null : await api<InterviewState>(`/api/projects/${id}/interview`)
   } catch {
     missing.value = true
   }
@@ -77,6 +79,34 @@ const copy = (text: string) => navigator.clipboard?.writeText(text)
         :title="t('projects.readOnly')"
         data-testid="read-only"
       />
+
+      <section class="mt-8">
+        <h2 class="font-serif text-h3">
+          {{ t('projects.brand') }}
+        </h2>
+        <p
+          v-if="state && state.mine.total"
+          class="mt-2 text-muted"
+          data-testid="progress"
+        >
+          {{ t('interview.progress', { answered: state.mine.answered, total: state.mine.total, skipped: state.mine.skipped }) }}
+        </p>
+        <div class="mt-3 flex flex-wrap gap-3">
+          <UButton
+            v-if="project.access !== 'admin-read'"
+            :to="localePath(`/projects/${id}/interview`)"
+          >
+            {{ state && state.mine.answered + state.mine.skipped > 0 ? t('interview.continue') : t('interview.start') }}
+          </UButton>
+          <UButton
+            color="neutral"
+            variant="outline"
+            :to="localePath(`/projects/${id}/brand`)"
+          >
+            {{ t('projects.bookLink') }}
+          </UButton>
+        </div>
+      </section>
 
       <section class="mt-8">
         <h2 class="font-serif text-h3">

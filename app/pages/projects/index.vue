@@ -6,6 +6,9 @@ const localePath = useLocalePath()
 interface Row { id: string, name: string, mine: boolean }
 const projects = ref<Row[]>([])
 const name = ref('')
+const { locale } = useI18n()
+const language = ref(locale.value)
+const languages = [{ label: 'English', value: 'en' }, { label: 'Nederlands', value: 'nl' }, { label: 'Français', value: 'fr' }]
 const error = ref('')
 const loaded = ref(false)
 
@@ -18,7 +21,7 @@ onMounted(load)
 async function create() {
   error.value = ''
   try {
-    const project = await api<{ id: string }>('/api/projects', { method: 'POST', body: { name: name.value } })
+    const project = await api<{ id: string }>('/api/projects', { method: 'POST', body: { name: name.value, language: language.value } })
     await navigateTo(localePath(`/projects/${project.id}`))
   } catch (e) {
     error.value = (e as Error).message
@@ -66,6 +69,20 @@ async function create() {
           v-model="name"
           required
         />
+      </UFormField>
+      <UFormField :label="t('projects.language')">
+        <select
+          v-model="language"
+          class="h-8 border border-default bg-default px-2 text-sm"
+        >
+          <option
+            v-for="option in languages"
+            :key="option.value"
+            :value="option.value"
+          >
+            {{ option.label }}
+          </option>
+        </select>
       </UFormField>
       <UButton type="submit">
         {{ t('projects.create') }}

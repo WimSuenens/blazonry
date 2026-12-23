@@ -82,7 +82,7 @@ const options = computed(() => locales.value.map(l => (typeof l === 'string' ? {
           >
             {{ t('nav.signIn') }}
           </UButton>
-          <UButton :to="localePath('/spike')">
+          <UButton :to="localePath('/projects')">
             {{ t('nav.interview') }}
           </UButton>
         </template>

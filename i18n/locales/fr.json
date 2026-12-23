@@ -155,13 +155,6 @@
       }
     }
   },
-  "spike": {
-    "title": "Interview spike",
-    "text": "One question card, answered by the owner, written down as a draft decision.",
-    "start": "Start the interview",
-    "stopped": "The interview stopped",
-    "decisions": "Decisions"
-  },
   "roles": {
     "admin": "administrateur",
     "owner": "propriétaire",
@@ -253,6 +246,66 @@
     "grantOn": "L'administrateur peut lire ce projet.",
     "grantOff": "L'administrateur ne peut pas lire ce projet.",
     "grant": "Laisser l'administrateur lire",
-    "revokeGrant": "Retirer l'accès"
+    "revokeGrant": "Retirer l'accès",
+    "language": "Langue de la charte",
+    "brand": "Charte de marque",
+    "bookLink": "Ouvrir la charte de marque",
+    "interview": "Entretien"
+  },
+  "sections": {
+    "purpose": "Raison d'être",
+    "audience": "Public",
+    "positioning": "Positionnement",
+    "personality": "Personnalité et ton",
+    "core": "Message central",
+    "rules": "Règles",
+    "naming": "Nom",
+    "logo": "Logo",
+    "colour": "Couleur",
+    "type": "Typographie",
+    "imagery": "Images"
+  },
+  "interview": {
+    "title": "Entretien",
+    "back": "Retour au projet",
+    "start": "Commencer l'entretien",
+    "continue": "Poursuivre l'entretien",
+    "stop": "Arrêter pour l'instant",
+    "working": "La question suivante se prépare.",
+    "written": "Notées pendant cette séance",
+    "stopped": "L'entretien s'est arrêté",
+    "noAccess": "Vous ne pouvez pas mener l'entretien de ce projet.",
+    "progress": "{answered} questions sur {total} répondues, {skipped} passées.",
+    "waiting": "Ce qui reste dépend de sections que quelqu'un d'autre traite : {sections}. Revenez quand elles sont finies.",
+    "done": "Toutes les questions ont une réponse. Les décisions restent des brouillons jusqu'à l'approbation des propriétaires.",
+    "nothing": "Aucune section ne vous est confiée. Demandez au propriétaire."
+  },
+  "book": {
+    "title": "Charte de marque de {name}",
+    "facts": "Statut {status}, version {version}, langue {language}.",
+    "export": "Exporter brand.md",
+    "exportText": "Le fichier suit le format brand.md du plugin de branding. Réimportez-le et rien n'est perdu.",
+    "colours": "Couleurs",
+    "fonts": "Polices",
+    "changes": "Modifications",
+    "noDecisions": "Pas encore de décision.",
+    "sectionProgress": "{answered} questions sur {total} répondues, {skipped} passées.",
+    "edit": "Modifier",
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "remove": "Supprimer",
+    "heldBy": "Confiée à {name}.",
+    "takeBack": "La reprendre",
+    "handBack": "La rendre",
+    "handTo": "Confier {section} à",
+    "hand": "Confier",
+    "import": "Importer un brand.md",
+    "importText": "Choisissez un fichier brand.md. Il est d'abord contrôlé, et refusé avec ses erreurs s'il n'est pas valide.",
+    "importFile": "Choisissez un fichier brand.md",
+    "importReplace": "Remplacer les décisions de cette charte",
+    "importButton": "Importer le fichier",
+    "imported": "La charte de marque est remplacée.",
+    "importFailed": "Le fichier n'a pas été importé.",
+    "line": "Ligne {line}"
   }
 }

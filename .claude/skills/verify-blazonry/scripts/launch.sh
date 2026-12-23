@@ -26,8 +26,8 @@ disown
 
 stop() { kill "$pid" 2>/dev/null || true; }
 
-# Usable means the pages answer and the API is gated: the session route answers and the agent route refuses a visitor
-# who is not signed in. A run of the agent itself needs a signed-in user: the journeys start one and prove it.
+# Usable means the pages answer and the API is gated: the session route answers and the interview route refuses a visitor
+# who is not signed in. A run of the interviewer itself needs a signed-in user: the journeys start one and prove it.
 for _ in $(seq 1 60); do
   curl -sf "$url/api/session" > /dev/null 2>&1 && break
   kill -0 "$pid" 2>/dev/null || { echo "server exited early:" >&2; tail -20 "$run_dir/server.log" >&2; exit 1; }
@@ -35,7 +35,7 @@ for _ in $(seq 1 60); do
 done
 curl -sf "$url/api/session" > /dev/null 2>&1 || { echo "server never answered on $url" >&2; stop; tail -20 "$run_dir/server.log" >&2; exit 1; }
 [[ "$(curl -s -o /dev/null -w '%{http_code}' "$url/login")" == 200 ]] || { echo "/login did not answer 200" >&2; stop; exit 1; }
-[[ "$(curl -s -o /dev/null -w '%{http_code}' -X POST "$url/api/agent" -H 'content-type: application/json' -d '{}')" == 401 ]] || { echo "the agent route did not refuse a visitor who is not signed in" >&2; tail -20 "$run_dir/server.log" >&2; stop; exit 1; }
+[[ "$(curl -s -o /dev/null -w '%{http_code}' -X POST "$url/api/projects/none/interview" -H 'content-type: application/json' -d '{}')" == 401 ]] || { echo "the interview route did not refuse a visitor who is not signed in" >&2; tail -20 "$run_dir/server.log" >&2; stop; exit 1; }
 
 dirty=false; [[ -n "$(git status --porcelain -- app server i18n public scripts nuxt.config.ts package.json 2>/dev/null)" ]] && dirty=true
 printf '{"runId":"%s","pid":%s,"port":%s,"url":"%s","model":"scripted","dataDir":"%s","setupToken":"%s","gitSha":"%s","dirty":%s,"startedAt":"%s"}\n' \

@@ -12,3 +12,4 @@ export async function addAuthenticator(context: BrowserContext, page: Page) {
 
 export const SETUP_TOKEN = 'e2e-setup-token'
 export const OWNER_STATE = 'tests/e2e/.auth/owner.json'
+export const COLLABORATOR_STATE = 'tests/e2e/.auth/collaborator.json'
