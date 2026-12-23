@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="branding/assets/logo-mono-argent.svg">
+    <img src="branding/assets/logo.svg" alt="Blazonry" width="320">
+  </picture>
+</p>
+
 # Blazonry
 
 *Say it once. Precisely.*
