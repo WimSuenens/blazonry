@@ -119,6 +119,13 @@ const copy = (text: string) => navigator.clipboard?.writeText(text)
           >
             {{ t('projects.presentation') }}
           </UButton>
+          <UButton
+            color="neutral"
+            variant="outline"
+            :to="localePath(`/projects/${id}/export`)"
+          >
+            {{ t('projects.export') }}
+          </UButton>
         </div>
       </section>
 

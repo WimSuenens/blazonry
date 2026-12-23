@@ -52,8 +52,12 @@ export function createStore(db: DatabaseSync, now: () => Date = () => new Date()
   const q = (sql: string, ...args: (string | number | null | Uint8Array)[]) => db.prepare(sql).all(...args) as Row[]
   const one = (sql: string, ...args: (string | number | null | Uint8Array)[]) => q(sql, ...args)[0]
   const run = (sql: string, ...args: (string | number | null | Uint8Array)[]) => db.prepare(sql).run(...args)
+  // A transaction inside a transaction joins it: only the outermost one begins and commits, and an error rolls back all.
+  let depth = 0
   const transaction = <T>(work: () => T): T => {
+    if (depth > 0) return work()
     db.exec('BEGIN')
+    depth++
     try {
       const result = work()
       db.exec('COMMIT')
@@ -61,6 +65,8 @@ export function createStore(db: DatabaseSync, now: () => Date = () => new Date()
     } catch (error) {
       db.exec('ROLLBACK')
       throw error
+    } finally {
+      depth--
     }
   }
   const stamp = () => iso(now())
@@ -220,6 +226,15 @@ export function createStore(db: DatabaseSync, now: () => Date = () => new Date()
       return id
     },
     deleteFeedbackFile: (projectId: string, id: string) => (run('DELETE FROM feedback_files WHERE project_id = ? AND id = ?', projectId, id) as { changes: number | bigint }).changes > 0,
+
+    // files of a project: fonts and their licence texts
+    getFile: (projectId: string, kind: string, ref: string) => {
+      const r = one('SELECT name, meta, data FROM project_files WHERE project_id = ? AND kind = ? AND ref = ?', projectId, kind, ref)
+      return r ? { name: r.name as string, meta: JSON.parse(r.meta as string) as Record<string, unknown>, data: Buffer.from(r.data as Uint8Array) } : undefined
+    },
+    listFiles: (projectId: string, kind: string) => q('SELECT ref, name, meta, length(data) AS size FROM project_files WHERE project_id = ? AND kind = ? ORDER BY ref', projectId, kind).map(r => ({ ref: r.ref as string, name: r.name as string, meta: JSON.parse(r.meta as string) as Record<string, unknown>, size: Number(r.size) })),
+    putFile: (projectId: string, kind: string, ref: string, input: { name: string, meta?: Record<string, unknown>, data: Uint8Array }) => run('INSERT INTO project_files (project_id, kind, ref, name, meta, data, created_at) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (project_id, kind, ref) DO UPDATE SET name = excluded.name, meta = excluded.meta, data = excluded.data, created_at = excluded.created_at', projectId, kind, ref, input.name, JSON.stringify(input.meta ?? {}), input.data, stamp()),
+    deleteFile: (projectId: string, kind: string, ref: string) => run('DELETE FROM project_files WHERE project_id = ? AND kind = ? AND ref = ?', projectId, kind, ref),
 
     // settings
     getSetting: (key: string) => (one('SELECT value FROM settings WHERE key = ?', key)?.value as string | undefined),

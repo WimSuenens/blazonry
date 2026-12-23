@@ -160,6 +160,13 @@ async function importFile() {
           {{ t('projects.presentation') }}
         </UButton>
         <UButton
+          color="neutral"
+          variant="outline"
+          :to="localePath(`/projects/${id}/export`)"
+        >
+          {{ t('projects.export') }}
+        </UButton>
+        <UButton
           v-if="isOwner && drafts.length"
           icon="i-heroicons-check-circle"
           data-testid="approve-all"

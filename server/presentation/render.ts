@@ -5,6 +5,7 @@ import en from '../../i18n/locales/en.json'
 import nl from '../../i18n/locales/nl.json'
 import fr from '../../i18n/locales/fr.json'
 import { layerScript, layerStyle } from './review-layer.generated'
+import type { FontNote } from './fonts'
 import { WORDS, fill, layerLabelsFor } from './labels'
 import type { Lang } from './labels'
 
@@ -18,8 +19,12 @@ const END = '<!-- branding-feedback:end -->'
 const SECTION_NAMES = { en: en.sections, nl: nl.sections, fr: fr.sections } as const
 const SECTION_KEYS: Record<string, keyof typeof en.sections> = { 'Personality and tone': 'personality', 'Core message': 'core' }
 
-const esc = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
-const key = (heading: string) => SECTION_KEYS[heading] ?? heading.toLowerCase() as keyof typeof en.sections
+export interface EmbeddedFonts { css: string, notes: FontNote[] }
+
+export const esc = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+export const key = (heading: string) => SECTION_KEYS[heading] ?? heading.toLowerCase() as keyof typeof en.sections
+
+export const sectionNameIn = (lang: Lang, heading: string) => SECTION_NAMES[lang][key(heading)] ?? heading
 
 export const langOf = (language: string): Lang => {
   const short = language.toLowerCase().split('-')[0]
@@ -32,7 +37,7 @@ const mix = (a: string, b: string, share: number) => toHex(rgb(a).map((v, i) => 
 
 // Colours of the page: the brand's own, kept to what the brand can read. Text and background come from the roles that
 // say so; an accent is used only when it reaches 4.5:1 on the background, and the quiet text only when it does too.
-function theme(colours: { role: string, hex: string }[]) {
+export function theme(colours: { role: string, hex: string }[]) {
   const by = (pattern: RegExp) => colours.find(c => pattern.test(c.role))?.hex
   const paper = by(/background|paper|surface/i) ?? '#FFFFFF'
   const ink = by(/text|ink|foreground/i) ?? (contrastRatio('#111111', paper) >= contrastRatio('#FFFFFF', paper) ? '#111111' : '#FFFFFF')
@@ -43,14 +48,14 @@ function theme(colours: { role: string, hex: string }[]) {
   return { paper, ink, accent, quiet, line: mix(paper, ink, 0.22), panel: mix(paper, ink, 0.05) }
 }
 
-function fontStack(fonts: { role: string, family: string, fallback?: string }[], roles: RegExp, fallback: string) {
+export function fontStack(fonts: { role: string, family: string, fallback?: string }[], roles: RegExp, fallback: string) {
   const font = fonts.find(f => roles.test(f.role))
   if (!font) return fallback
   const generic = font.fallback && /^(serif|sans-serif|monospace|cursive|system-ui)$/.test(font.fallback) ? font.fallback : ''
   return `"${font.family.replace(/["\\]/g, '')}"${generic ? `, ${generic}` : ''}, ${fallback}`
 }
 
-const range = (numbers: number[], to: string) => {
+export const range = (numbers: number[], to: string) => {
   const runs: string[] = []
   for (let i = 0; i < numbers.length;) {
     let j = i
@@ -61,7 +66,26 @@ const range = (numbers: number[], to: string) => {
   return runs.join(', ')
 }
 
-const CSS = `*{box-sizing:border-box}
+// The name in the heading font, for a book that lists a logo: the logo files themselves are not part of a Blazonry file yet.
+export function wordmarkOf(f: { name: string, logoStatus?: string }, lang: Lang): string {
+  const w = WORDS[lang]
+  const width = Math.max(240, f.name.length * 34 + 40)
+  return `<div data-logo-status="${esc(f.logoStatus ?? 'concept')}"><svg class="logo" viewBox="0 0 ${width} 80" role="img" aria-label="${esc(f.name)}"><symbol id="logo" viewBox="0 0 ${width} 80"><text x="0" y="56" font-family="var(--head)" font-size="52" font-weight="600" fill="currentColor" textLength="${width - 20}" lengthAdjust="spacingAndGlyphs">${esc(f.name)}</text></symbol><use href="#logo" width="${width}" height="80"/></svg><p class="small">${esc(w.logoNote)}${f.logoStatus === 'concept' ? ` ${esc(w.logoConcept)}.` : ''}</p></div>`
+}
+
+// One line about the fonts of a file: which ones travel inside it, and which ones the reader's device must have.
+export function fontLines(families: string[], fonts: EmbeddedFonts, lang: Lang): string {
+  const w = WORDS[lang]
+  const done = new Set(fonts.notes.filter(n => n.embedded).map(n => n.family))
+  const inside = families.filter(x => done.has(x))
+  const outside = families.filter(x => !done.has(x))
+  return [
+    inside.length ? `<p class="small">${esc(fill(w.embedded, { families: inside.join(', ') }))}</p>` : '',
+    outside.length ? `<p class="small">${esc(fill(w.notEmbedded, { families: outside.join(', ') }))}</p>` : ''
+  ].join('')
+}
+
+export const BASE_CSS = `*{box-sizing:border-box}
 html{scroll-snap-type:y proximity;scroll-behavior:smooth;background:var(--paper)}
 body{margin:0;color:var(--ink);background:var(--paper);font:400 17px/1.6 var(--body);-webkit-font-smoothing:antialiased}
 h1,h2,h3{font-family:var(--head);font-weight:600;line-height:1.1;margin:0}
@@ -130,7 +154,7 @@ else if(k==="ArrowLeft"||k==="ArrowUp"||k==="PageUp"||(k===" "&&e.shiftKey)){e.p
 else if(k==="Home"){e.preventDefault();show(0)}else if(k==="End"){e.preventDefault();show(slides.length-1)}
 });})();`
 
-export function renderPresentation(doc: Doc): string {
+export function renderPresentation(doc: Doc, fonts: EmbeddedFonts = { css: '', notes: [] }): string {
   const f = facts(doc)
   const lang = langOf(f.language)
   const w = WORDS[lang]
@@ -172,17 +196,12 @@ export function renderPresentation(doc: Doc): string {
     ? `<table><caption class="small">${esc(w.contrast)}</caption><thead><tr><th>${esc(w.pair)}</th><th>${esc(w.ratio)}</th><th>${esc(w.allowed)}</th></tr></thead><tbody>${pairs.map(p => `<tr><td>${esc(p.a)} / ${esc(p.b)}</td><td>${shownRatio(p.ratio)}</td><td>${esc(use(p.ratio))}</td></tr>`).join('')}</tbody></table>`
     : ''
   const fontsFacts = f.fonts.length
-    ? `<div class="panel spec" aria-label="${esc(w.type)}">${f.fonts.map(x => `<p style="margin:0 0 1rem"><span class="small">${esc(x.role)} · ${esc(x.family)} · ${esc(w.licence)}: ${esc(x.licence)}</span><br><span class="a" style="font-family:${fontStack([x], /./, 'system-ui, sans-serif')}">${esc(w.specimen)}</span></p>`).join('')}<p class="small">${esc(fill(w.notEmbedded, { families: f.fonts.map(x => x.family).join(', ') }))}</p></div>`
+    ? `<div class="panel spec" aria-label="${esc(w.type)}">${f.fonts.map(x => `<p style="margin:0 0 1rem"><span class="small">${esc(x.role)} · ${esc(x.family)} · ${esc(w.licence)}: ${esc(x.licence)}</span><br><span class="a" style="font-family:${esc(fontStack([x], /./, 'system-ui, sans-serif'))}">${esc(w.specimen)}</span></p>`).join('')}${fontLines(f.fonts.map(x => x.family), fonts, lang)}</div>`
     : ''
   const iconLine = f.icons[0] ? `<p class="small">${esc(fill(w.icons, { set: f.icons[0].set, licence: f.icons[0].licence, source: f.icons[0].source }))}</p>` : ''
 
   const hasLogo = f.logo.length > 0
-  const wordmark = hasLogo
-    ? (() => {
-        const width = Math.max(240, f.name.length * 34 + 40)
-        return `<div data-logo-status="${esc(f.logoStatus ?? 'concept')}"><svg class="logo" viewBox="0 0 ${width} 80" role="img" aria-label="${esc(f.name)}"><symbol id="logo" viewBox="0 0 ${width} 80"><text x="0" y="56" font-family="var(--head)" font-size="52" font-weight="600" fill="currentColor" textLength="${width - 20}" lengthAdjust="spacingAndGlyphs">${esc(f.name)}</text></symbol><use href="#logo" width="${width}" height="80"/></svg><p class="small">${esc(w.logoNote)}${f.logoStatus === 'concept' ? ` ${esc(w.logoConcept)}.` : ''}</p></div>`
-      })()
-    : ''
+  const wordmark = hasLogo ? wordmarkOf(f, lang) : ''
 
   const slides = [
     `<section class="slide" id="s1" aria-labelledby="t1"><div class="num">${esc(fill(w.eyebrow, { version: f.version }))}</div><h1 id="t1">${esc(f.name)}</h1>${wordmark}<div class="chips"><span class="chip">${esc(status)}</span><span class="chip">${esc(fill(w.count, { count: decisions.length }))}</span>${hasLogo && f.logoStatus === 'concept' ? `<span class="chip">${esc(w.logoConcept)}</span>` : ''}</div><p class="lead">${esc(w.lead)}</p></section>`,
@@ -212,8 +231,9 @@ export function renderPresentation(doc: Doc): string {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(fill(w.who, { name: f.name }))} · v${f.version}</title>
 <style>
+${fonts.css}
 :root{${vars}}
-${CSS}
+${BASE_CSS}
 </style>
 </head>
 <body>

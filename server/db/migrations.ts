@@ -163,5 +163,23 @@ export const migrations: Migration[] = [
       );
       CREATE INDEX feedback_files_project ON feedback_files (project_id, created_at);
     `
+  },
+  {
+    id: 5,
+    name: 'files of a project',
+    sql: `
+      -- A file the owner added to a project. kind says what it is (font, font-woff2, font-licence), ref names what it
+      -- belongs to (the role of a font in brand.md). font-woff2 is the font wrapped once, so a page never wraps it again.
+      CREATE TABLE project_files (
+        project_id TEXT NOT NULL REFERENCES projects (id) ON DELETE CASCADE,
+        kind TEXT NOT NULL,
+        ref TEXT NOT NULL,
+        name TEXT NOT NULL,
+        meta TEXT NOT NULL DEFAULT '{}',
+        data BLOB NOT NULL,
+        created_at TEXT NOT NULL,
+        PRIMARY KEY (project_id, kind, ref)
+      );
+    `
   }
 ]

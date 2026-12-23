@@ -252,7 +252,8 @@
     "bookLink": "Het merkboek openen",
     "interview": "Interview",
     "contextLink": "Context toevoegen",
-    "presentation": "Presentatie"
+    "presentation": "Presentatie",
+    "export": "Exporteren"
   },
   "sections": {
     "purpose": "Doel",
@@ -373,6 +374,55 @@
     "earlier": {
       "agree": "{name} ging akkoord met een eerdere tekst: “{text}”",
       "remove": "{name} wilde een eerdere tekst schrappen: “{text}”"
+    }
+  },
+  "export": {
+    "title": "Export van {name}",
+    "facts": "Status {status}, versie {version}.",
+    "bundle": "Download de merkmap",
+    "bundleText": "Eén zip met de bestanden hieronder, in de mapindeling van de branding-plugin, zodat een repository ze zo kan gebruiken. Wat ontbreekt staat in README.txt.",
+    "download": "Downloaden",
+    "needsApproval": "Alleen gemaakt uit een goedgekeurd merkboek. Nog concept: {drafts}.",
+    "fontsLink": "Voeg lettertypebestanden toe",
+    "guidePreview": "De stijlgids",
+    "guideFrame": "Stijlgids van het merk",
+    "what": {
+      "brand": "Het merkboek in het formaat van de branding-plugin.",
+      "presentation": "De presentatie voor wie het merk beoordeelt.",
+      "guide": "Het naslagwerk voor iedereen die het merk toepast.",
+      "tokensJson": "Kleuren en lettertypen als designtokens, voor een build.",
+      "tokensCss": "Dezelfde waarden als CSS-variabelen."
+    }
+  },
+  "fonts": {
+    "back": "Terug naar de export",
+    "title": "Lettertypebestanden",
+    "intro": "Voeg het bestand van elk open lettertype toe, met de licentietekst die erbij hoort. Beide gaan dan mee in de presentatie, de stijlgids en de map die je downloadt.",
+    "none": "Het merkboek heeft nog geen lettertypen. Ze komen uit de vragen over Type in het interview.",
+    "choose": "Lettertypebestand voor {family} (.ttf, .otf of .woff2)",
+    "licenceText": "Licentietekst van {family}",
+    "licenceHelp": "Plak de licentietekst die bij het lettertype hoort. Zonder tekst wordt het lettertype niet ingesloten.",
+    "licenceHeld": "De licentietekst is bewaard. Plak een andere om hem te vervangen.",
+    "saveLicence": "Bewaar de licentietekst",
+    "remove": "Verwijder het bestand",
+    "embedded": "Ingesloten in de presentatie en de stijlgids.",
+    "notEmbedded": "Niet ingesloten: {why}.",
+    "fileIs": "Bestand {name}, {size} KB.",
+    "large": "Dit bestand is groot. Een subset van het lettertype houdt de pagina’s klein.",
+    "licence": {
+      "open": "open licentie",
+      "licensed": "gelicentieerd",
+      "system": "systeemlettertype"
+    },
+    "noFile": {
+      "licensed": "Een gelicentieerd lettertype wordt nooit in een bestand gekopieerd. De pagina’s noemen het en gebruiken een systeemlettertype van dezelfde soort.",
+      "system": "Een systeemlettertype heeft geen bestand nodig."
+    },
+    "why": {
+      "licensed": "een gelicentieerd lettertype wordt nooit gekopieerd",
+      "system": "een systeemlettertype heeft geen bestand nodig",
+      "no-file": "er is geen lettertypebestand toegevoegd",
+      "no-licence": "de licentietekst ontbreekt"
     }
   }
 }

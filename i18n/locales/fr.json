@@ -252,7 +252,8 @@
     "bookLink": "Ouvrir la charte de marque",
     "interview": "Entretien",
     "contextLink": "Ajouter du contexte",
-    "presentation": "Présentation"
+    "presentation": "Présentation",
+    "export": "Exporter"
   },
   "sections": {
     "purpose": "Raison d'être",
@@ -373,6 +374,55 @@
     "earlier": {
       "agree": "{name} était d’accord avec un texte antérieur : « {text} »",
       "remove": "{name} voulait supprimer un texte antérieur : « {text} »"
+    }
+  },
+  "export": {
+    "title": "Export de {name}",
+    "facts": "Statut {status}, version {version}.",
+    "bundle": "Télécharger le dossier de marque",
+    "bundleText": "Un zip avec les fichiers ci-dessous, dans la disposition de dossier du plugin branding, pour qu’un dépôt les utilise tels quels. Ce qui manque est nommé dans README.txt.",
+    "download": "Télécharger",
+    "needsApproval": "Fait seulement à partir d’un livre de marque approuvé. Encore en brouillon : {drafts}.",
+    "fontsLink": "Ajouter des fichiers de polices",
+    "guidePreview": "Le guide de style",
+    "guideFrame": "Guide de style de la marque",
+    "what": {
+      "brand": "Le livre de marque au format du plugin branding.",
+      "presentation": "La présentation pour ceux qui jugent la marque.",
+      "guide": "La référence pour tous ceux qui appliquent la marque.",
+      "tokensJson": "Couleurs et polices comme jetons de design, pour un build.",
+      "tokensCss": "Les mêmes valeurs en propriétés CSS personnalisées."
+    }
+  },
+  "fonts": {
+    "back": "Retour à l’export",
+    "title": "Fichiers de polices",
+    "intro": "Ajoutez le fichier de chaque police libre, avec le texte de licence qui l’accompagne. Les deux voyagent alors dans la présentation, le guide de style et le dossier que vous téléchargez.",
+    "none": "Le livre de marque n’a pas encore de polices. Elles viennent des questions Typographie de l’entretien.",
+    "choose": "Fichier de police pour {family} (.ttf, .otf ou .woff2)",
+    "licenceText": "Texte de licence de {family}",
+    "licenceHelp": "Collez le texte de licence fourni avec la police. Sans lui, la police n’est pas intégrée.",
+    "licenceHeld": "Le texte de licence est enregistré. Collez-en un autre pour le remplacer.",
+    "saveLicence": "Enregistrer le texte de licence",
+    "remove": "Supprimer le fichier",
+    "embedded": "Intégrée à la présentation et au guide de style.",
+    "notEmbedded": "Non intégrée : {why}.",
+    "fileIs": "Fichier {name}, {size} Ko.",
+    "large": "Ce fichier est volumineux. Un sous-ensemble de la police garde les pages légères.",
+    "licence": {
+      "open": "licence libre",
+      "licensed": "sous licence",
+      "system": "police système"
+    },
+    "noFile": {
+      "licensed": "Une police sous licence n’est jamais copiée dans un fichier. Les pages la nomment et utilisent une police système du même genre.",
+      "system": "Une police système n’a pas besoin de fichier."
+    },
+    "why": {
+      "licensed": "une police sous licence n’est jamais copiée",
+      "system": "une police système n’a pas besoin de fichier",
+      "no-file": "aucun fichier de police n’a été ajouté",
+      "no-licence": "le texte de licence manque"
     }
   }
 }

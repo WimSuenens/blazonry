@@ -22,7 +22,7 @@ const person = (email: string, role: 'admin' | 'owner' | 'collaborator') => stor
 describe('accounts', () => {
   it('runs the migrations once', () => {
     migrate(db)
-    expect((db.prepare('SELECT COUNT(*) AS n FROM _migrations').get() as { n: number }).n).toBe(4)
+    expect((db.prepare('SELECT COUNT(*) AS n FROM _migrations').get() as { n: number }).n).toBe(5)
   })
 
   it('allows one admin per installation, in the database itself', () => {
@@ -211,6 +211,20 @@ describe('feedback files', () => {
     expect(store.deleteFeedbackFile(a.id, id)).toBe(true)
     expect(store.listFeedbackFiles(a.id)).toEqual([])
     expect(store.listFeedbackFiles(b.id)).toHaveLength(1)
+  })
+})
+
+describe('project files', () => {
+  it('keeps one file per kind and reference, replaces it, and goes with the project', () => {
+    const owner = person('o@example.org', 'owner')
+    const a = store.createProject(owner.id, 'A')
+    store.putFile(a.id, 'font', 'heading', { name: 'one.ttf', meta: { type: 'ttf' }, data: Buffer.from([1, 2, 3]) })
+    store.putFile(a.id, 'font', 'heading', { name: 'two.ttf', data: Buffer.from([4, 5]) })
+    expect(store.getFile(a.id, 'font', 'heading')).toMatchObject({ name: 'two.ttf', meta: {} })
+    expect([...store.getFile(a.id, 'font', 'heading')!.data]).toEqual([4, 5])
+    expect(store.listFiles(a.id, 'font')).toEqual([{ ref: 'heading', name: 'two.ttf', meta: {}, size: 2 }])
+    store.deleteFile(a.id, 'font', 'heading')
+    expect(store.getFile(a.id, 'font', 'heading')).toBeUndefined()
   })
 })
 
