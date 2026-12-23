@@ -395,7 +395,8 @@
     },
     "logoLink": "Ajouter le logo",
     "iconsLink": "Choisir le jeu d’icônes",
-    "templatesLink": "Choisir les modèles"
+    "templatesLink": "Choisir les modèles",
+    "reviewLink": "Vérifier une pièce selon la charte"
   },
   "fonts": {
     "back": "Retour à l’export",
@@ -563,6 +564,38 @@
       "email-signature-B": "Côte à côte",
       "slide-A": "Barre sur le côté",
       "slide-B": "Centrée"
+    }
+  },
+  "review": {
+    "back": "Retour à l’export",
+    "title": "Vérifier une pièce",
+    "intro": "Collez un texte ou ajoutez un fichier HTML, SVG ou CSS. Chaque décision de la charte reçoit une réponse : conforme, non conforme ou non testable. Les couleurs, les polices, le nom, la ligne clé et les règles chiffrées sont mesurés. Le reste est lu par le modèle, s’il y en a un.",
+    "name": "Nom de la pièce",
+    "text": "Texte de la pièce",
+    "file": "Ou un fichier",
+    "fileHelp": "HTML, SVG, CSS ou texte brut, jusqu’à 200 Ko. Le fichier est lu comme texte et jamais ouvert.",
+    "asLogo": "Ce SVG est le logo",
+    "run": "Vérifier la pièce",
+    "running": "Vérification en cours.",
+    "tooBig": "Ce fichier dépasse 200 Ko.",
+    "summary": "{counts}. {tested} décisions sur {total} ont été testées.",
+    "findings": "Constats",
+    "none": "Aucune décision n’est enfreinte dans ce qui a pu être testé.",
+    "evidence": "Preuve",
+    "fix": "Correction",
+    "coverage": "Couverture",
+    "beyond": "Au-delà des corrections",
+    "draftDecision": "décision en brouillon",
+    "sectionLine": "{section} : {found} relevé(s), {passed} conforme(s), {notTested} non testable(s)",
+    "kept": "Revues précédentes",
+    "counts": "Constats {findings}, bloquants {blockers}",
+    "open": "Ouvrir",
+    "remove": "Supprimer",
+    "severity": {
+      "blocker": "bloquant",
+      "major": "majeur",
+      "minor": "mineur",
+      "polish": "finition"
     }
   }
 }

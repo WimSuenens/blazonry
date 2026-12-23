@@ -8,6 +8,7 @@ import { logoFiles } from './project-logo'
 import { ownAssets } from './project-own-icons'
 import { buildSheet, buildSprite } from '../drawing/sprite'
 import { builtTemplates } from './project-templates'
+import { reviewFiles } from './project-reviews'
 import { renderPresentation } from './render'
 import { tokensCss, tokensJson } from './tokens'
 import { zip } from './zip'
@@ -43,6 +44,7 @@ export function bundle(store: Store, projectId: string, doc: Doc): { file: Buffe
     notes.push('The own icons are a concept drawn by a model. A designer should finish them: optical corrections, a review at 16 and 32 px, and a check that no shape resembles a known mark.')
   }
   for (const file of built.files) add(`templates/${file.name}`, file.data)
+  for (const file of reviewFiles(store, projectId)) add(file.name, file.data)
   for (const logo of logos) add(`assets/logo-${logo.variant}.svg`, logo.svg)
   if (logos.some(l => l.origin === 'drawn')) notes.push('The logo is a concept drawn by a model. A designer should finish it, and a trademark and domain check of the name has not been done. A wordmark in it relies on the heading font.')
   for (const font of f.fonts) {

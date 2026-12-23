@@ -2,7 +2,7 @@
 // Drives one journey of the feature map against a launched instance and writes the proof.
 //   node .claude/skills/verify-blazonry/scripts/drive.mjs <run-id> <journey>
 // Journeys: home, marketing-locales, onboarding, projects, key-slots, account, interview-accept, interview-edit,
-// interview-skip-why, context, delegation, brand-book, presentation, export, logo, icons, own-icons, templates, agent-stream. `real-model` and `interview-failures` need an instance launched with VERIFY_MODEL (see their comments). `onboarding` runs first on a fresh instance: it makes the people the other journeys sign in as.
+// interview-skip-why, context, delegation, brand-book, presentation, export, logo, icons, own-icons, templates, review, agent-stream. `real-model` and `interview-failures` need an instance launched with VERIFY_MODEL (see their comments). `onboarding` runs first on a fresh instance: it makes the people the other journeys sign in as.
 // Exit 0 when every assertion held.
 import { chromium } from '@playwright/test'
 import assert from 'node:assert/strict'
@@ -950,6 +950,76 @@ journeys.templates = {
 
       await page.getByTestId('remove-slide').click()
       await page.getByTestId('chosen-slide').waitFor({ state: 'detached' })
+    }, { as: 'owner' })
+  }
+}
+
+journeys.review = {
+  feature: 'review',
+  entry: 'browser: a project\'s /review (paste a text, add an HTML file), then the kept reports and the zip',
+  async run(ctx) {
+    needPerson('owner')
+    await inBrowser(ctx, async (page, snap) => {
+      const projectId = await newProject(page, ctx, `Review ${stamp}`)
+      await page.goto(`${ctx.url}/projects/${projectId}/brand`)
+      const exported = await (await page.request.get(`${ctx.url}/api/projects/${projectId}/brand.md`)).text()
+      await page.getByLabel('Choose a brand.md file').setInputFiles({ name: 'brand.md', mimeType: 'text/markdown', buffer: Buffer.from(fullBook(exported)) })
+      await page.getByRole('button', { name: 'Import the file' }).click()
+      await page.getByTestId('imported').waitFor()
+      await page.getByRole('button', { name: 'Approve all 11 drafts' }).click()
+      await page.getByText('Status approved, version 1, language en.').waitFor()
+      const brand = await (await page.request.get(`${ctx.url}/api/projects/${projectId}/brand.md`)).text()
+      const name = brand.match(/^name: "?([^"\n]+)"?$/m)[1]
+
+      await page.goto(`${ctx.url}/projects/${projectId}/export`)
+      await page.getByTestId('review-link').click()
+      await page.getByTestId('review-title').waitFor()
+      await snap('1-empty')
+
+      await page.getByTestId('review-title').fill('Spring flyer')
+      await page.getByTestId('review-text').fill(`Decision 5 of Core message. Visit ${name.toUpperCase()} today!`)
+      await page.getByTestId('review-run').click()
+      await page.getByTestId('review-result').waitFor({ timeout: 240000 })
+      const model = ctx.state.model !== 'scripted'
+      const notes = await page.getByTestId('review-note').allInnerTexts()
+      if (model) assert.ok(!notes.some(n => /No model was used/.test(n)), 'a model is set, but the review says none was used')
+      else assert.ok(notes.some(n => /No model was used/.test(n)), 'without a model the review must say it read nothing')
+      assert.ok(await page.locator('[data-testid=review-finding][data-severity=blocker]').filter({ hasText: name.toUpperCase() }).count() >= 1, 'the misspelt name is not a blocker')
+      const decisions = await (await page.request.get(`${ctx.url}/api/projects/${projectId}/review`)).json()
+      const report = await (await page.request.get(`${ctx.url}/api/projects/${projectId}/review/${decisions.reviews[0].ref}`)).json()
+      assert.equal(report.decisions.length, 11, 'every decision of the book must get an answer')
+      assert.equal(report.modelUsed, model)
+      if (model) {
+        assert.ok(!report.notes.some(n => /could not be read/.test(n)), 'the answer of the model could not be read')
+        assert.ok(!report.decisions.find(d => d.section === 'Purpose').reasons.some(r => /no model/.test(r)), 'Purpose says no model was used')
+      }
+      ctx.notes.push(model ? `the model read the piece: ${report.decisions.filter(d => d.verdict !== 'not-testable').length} of ${report.decisions.length} decisions tested` : 'no model on this instance: only the measured checks ran, and the report said so')
+      await snap('2-text')
+
+      // An HTML file: its colours and fonts are measured, and the plugin's palette check says the same.
+      const flyer = '<p style="color:#123456;font-family:Arial">Decision 5 of Core message. </p>'
+      const file = path.join(ctx.out, 'flyer.html')
+      fs.writeFileSync(file, flyer)
+      ctx.artifacts.push('flyer.html')
+      await page.getByTestId('review-file').setInputFiles(file)
+      await page.getByTestId('review-run').click()
+      await page.locator('[data-testid=review-finding]').filter({ hasText: '#123456' }).first().waitFor({ timeout: 240000 })
+      assert.equal(await page.locator('[data-testid=review-finding]').filter({ hasText: 'Arial' }).count(), 1)
+      const palette = await pluginPalette()
+      if (palette) {
+        const theirs = palette(file, brand).problems
+        assert.equal(theirs.length, 2, `the plugin's palette check found ${theirs.length} problems in the flyer`)
+        ctx.notes.push('the branding plugin\'s check-palette.mjs found the same two problems in the flyer as the review')
+      } else ctx.notes.push('NOT RUN: the branding plugin is not installed, so its palette check did not judge the flyer')
+      await snap('3-html')
+
+      const zipFile = Buffer.from(await (await page.request.get(`${ctx.url}/api/projects/${projectId}/bundle.zip`)).body())
+      const names = zipNames(zipFile).filter(n => n.startsWith('branding/reviews/'))
+      assert.equal(names.length, 2, 'both reviews belong in the zip')
+      assert.match(zipEntry(zipFile, names[0]).toString(), /^# Brand review: /)
+      await page.getByTestId('review-kept').first().waitFor()
+      await page.locator('[data-testid^=review-remove-]').first().click()
+      await page.waitForFunction(() => document.querySelectorAll('[data-testid=review-kept]').length === 1)
     }, { as: 'owner' })
   }
 }

@@ -395,7 +395,8 @@
     },
     "logoLink": "Add the logo",
     "iconsLink": "Choose the icon set",
-    "templatesLink": "Choose the templates"
+    "templatesLink": "Choose the templates",
+    "reviewLink": "Review a piece against the brand book"
   },
   "fonts": {
     "back": "Back to the export",
@@ -563,6 +564,38 @@
       "email-signature-B": "Side by side",
       "slide-A": "Bar at the side",
       "slide-B": "Centred"
+    }
+  },
+  "review": {
+    "back": "Back to the export",
+    "title": "Review a piece",
+    "intro": "Paste a text or add an HTML, SVG or CSS file. Each decision of the brand book gets an answer: pass, fail or not testable. Colours, fonts, the name, the core line and counted rules are measured. The rest is read by the model, when there is one.",
+    "name": "Name of the piece",
+    "text": "Text of the piece",
+    "file": "Or a file",
+    "fileHelp": "HTML, SVG, CSS or plain text, up to 200 KB. The file is read as text and never opened.",
+    "asLogo": "This SVG is the logo",
+    "run": "Review the piece",
+    "running": "Reviewing.",
+    "tooBig": "That file is larger than 200 KB.",
+    "summary": "{counts}. {tested} of {total} decisions were tested.",
+    "findings": "Findings",
+    "none": "No decision is broken in what could be tested.",
+    "evidence": "Evidence",
+    "fix": "Fix",
+    "coverage": "Coverage",
+    "beyond": "Beyond fixes",
+    "draftDecision": "draft decision",
+    "sectionLine": "{section}: {found} found, {passed} passed, {notTested} not testable",
+    "kept": "Earlier reviews",
+    "counts": "Findings {findings}, blocking {blockers}",
+    "open": "Open",
+    "remove": "Remove",
+    "severity": {
+      "blocker": "blocker",
+      "major": "major",
+      "minor": "minor",
+      "polish": "polish"
     }
   }
 }

@@ -133,6 +133,14 @@ const files = computed(() => [
         >
           {{ t('export.templatesLink') }}
         </NuxtLink>
+        ·
+        <NuxtLink
+          :to="localePath(`/projects/${id}/review`)"
+          class="text-primary underline underline-offset-4"
+          data-testid="review-link"
+        >
+          {{ t('export.reviewLink') }}
+        </NuxtLink>
       </p>
 
       <template v-if="approved">
