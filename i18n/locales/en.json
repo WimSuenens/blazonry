@@ -252,7 +252,8 @@
     "bookLink": "Open the brand book",
     "interview": "Interview",
     "contextLink": "Add context",
-    "presentation": "Presentation"
+    "presentation": "Presentation",
+    "export": "Export"
   },
   "sections": {
     "purpose": "Purpose",
@@ -373,6 +374,55 @@
     "earlier": {
       "agree": "{name} agreed with an earlier text: “{text}”",
       "remove": "{name} wanted an earlier text removed: “{text}”"
+    }
+  },
+  "export": {
+    "title": "Export of {name}",
+    "facts": "Status {status}, version {version}.",
+    "bundle": "Download the branding folder",
+    "bundleText": "One zip with the files below, in the folder layout of the branding plugin, so a repository can use it as it is. What is missing is named in README.txt.",
+    "download": "Download",
+    "needsApproval": "Made only from an approved brand book. Still in draft: {drafts}.",
+    "fontsLink": "Add font files",
+    "guidePreview": "The style guide",
+    "guideFrame": "Style guide of the brand",
+    "what": {
+      "brand": "The brand book in the format of the branding plugin.",
+      "presentation": "The presentation for the people who judge the brand.",
+      "guide": "The reference for everyone who applies the brand.",
+      "tokensJson": "Colours and fonts as design tokens, for a build.",
+      "tokensCss": "The same values as CSS custom properties."
+    }
+  },
+  "fonts": {
+    "back": "Back to the export",
+    "title": "Font files",
+    "intro": "Add the file of each open font, and the licence text that came with it. Both then travel inside the presentation and the style guide, and in the folder you download.",
+    "none": "The brand book has no fonts yet. They come from the Type questions of the interview.",
+    "choose": "Font file for {family} (.ttf, .otf or .woff2)",
+    "licenceText": "Licence text of {family}",
+    "licenceHelp": "Paste the licence text the font came with. Without it the font is not embedded.",
+    "licenceHeld": "The licence text is saved. Paste another to replace it.",
+    "saveLicence": "Save the licence text",
+    "remove": "Remove the file",
+    "embedded": "Embedded in the presentation and the style guide.",
+    "notEmbedded": "Not embedded: {why}.",
+    "fileIs": "File {name}, {size} KB.",
+    "large": "This file is large. A subset of the font keeps the pages small.",
+    "licence": {
+      "open": "open licence",
+      "licensed": "licensed",
+      "system": "system font"
+    },
+    "noFile": {
+      "licensed": "A licensed font is never copied into a file. The pages name it and use a system font of the same kind.",
+      "system": "A system font needs no file."
+    },
+    "why": {
+      "licensed": "a licensed font is never copied",
+      "system": "a system font needs no file",
+      "no-file": "no font file was added",
+      "no-licence": "the licence text is missing"
     }
   }
 }

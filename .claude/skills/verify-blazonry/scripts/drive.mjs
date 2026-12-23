@@ -2,7 +2,7 @@
 // Drives one journey of the feature map against a launched instance and writes the proof.
 //   node .claude/skills/verify-blazonry/scripts/drive.mjs <run-id> <journey>
 // Journeys: home, marketing-locales, onboarding, projects, key-slots, account, interview-accept, interview-edit,
-// interview-skip-why, context, delegation, brand-book, presentation, agent-stream. `real-model` and `interview-failures` need an instance launched with VERIFY_MODEL (see their comments). `onboarding` runs first on a fresh instance: it makes the people the other journeys sign in as.
+// interview-skip-why, context, delegation, brand-book, presentation, export, agent-stream. `real-model` and `interview-failures` need an instance launched with VERIFY_MODEL (see their comments). `onboarding` runs first on a fresh instance: it makes the people the other journeys sign in as.
 // Exit 0 when every assertion held.
 import { chromium } from '@playwright/test'
 import assert from 'node:assert/strict'
@@ -518,6 +518,100 @@ journeys.presentation = {
       await page.getByLabel('Choose a feedback file').setInputFiles({ name: 'other.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ ...JSON.parse(feedback), brand: 'Other' })) })
       await page.getByRole('button', { name: 'Add the file' }).click()
       await page.getByRole('alert').getByText(/not on "Showcase /).waitFor()
+    }, { as: 'owner' })
+  }
+}
+
+// The names in a zip, from its central directory.
+function zipNames(file) {
+  const end = file.lastIndexOf(Buffer.from([0x50, 0x4B, 0x05, 0x06]))
+  let at = file.readUInt32LE(end + 16)
+  const out = []
+  for (let i = 0; i < file.readUInt16LE(end + 10); i++) {
+    const length = file.readUInt16LE(at + 28)
+    out.push(file.toString('utf8', at + 46, at + 46 + length))
+    at += 46 + length + file.readUInt16LE(at + 30) + file.readUInt16LE(at + 32)
+  }
+  return out
+}
+
+journeys.export = {
+  feature: 'export',
+  entry: 'browser: a project\'s /export (style guide, tokens, "Download the branding folder") and /fonts (font file, licence text)',
+  async run(ctx) {
+    needPerson('owner')
+    await inBrowser(ctx, async (page, snap, tools) => {
+      const projectId = await newProject(page, ctx, `Export ${stamp}`)
+      await page.goto(`${ctx.url}/projects/${projectId}/brand`)
+      const exported = await (await page.request.get(`${ctx.url}/api/projects/${projectId}/brand.md`)).text()
+      await page.getByLabel('Choose a brand.md file').setInputFiles({ name: 'brand.md', mimeType: 'text/markdown', buffer: Buffer.from(fullBook(exported)) })
+      await page.getByRole('button', { name: 'Import the file' }).click()
+      await page.getByTestId('imported').waitFor()
+
+      // A draft book: no style guide, and the reason is on the page.
+      await page.goto(`${ctx.url}/projects/${projectId}/export`)
+      await page.getByTestId('guide-needs-approval').waitFor()
+      assert.match(await page.getByTestId('guide-needs-approval').innerText(), /Still in draft: D1, D2/)
+      assert.equal((await page.request.get(`${ctx.url}/api/projects/${projectId}/guide.html`)).status(), 409)
+      await snap('1-draft-export')
+
+      // Approved: the guide appears.
+      await page.goto(`${ctx.url}/projects/${projectId}/brand`)
+      await page.getByRole('button', { name: 'Approve all 11 drafts' }).click()
+      await page.getByText('Status approved, version 1, language en.').waitFor()
+
+      // Fonts: no file, then a file without its licence text, then both.
+      await page.goto(`${ctx.url}/projects/${projectId}/fonts`)
+      const heading = page.getByTestId('font').first()
+      assert.match(await heading.getByTestId('font-state').innerText(), /no font file was added/)
+      await heading.getByLabel('Font file for Fraunces').setInputFiles(path.join(root, 'branding/assets/fonts/Fraunces-Variable.ttf'))
+      await heading.getByText(/the licence text is missing/).waitFor({ timeout: 60000 })
+      await heading.getByLabel('Licence text of Fraunces').fill(fs.readFileSync(path.join(root, 'branding/assets/fonts/OFL-Fraunces.txt'), 'utf8'))
+      await heading.getByRole('button', { name: 'Save the licence text' }).click()
+      await heading.getByText('Embedded in the presentation and the style guide.').waitFor()
+      await snap('2-fonts')
+
+      await page.goto(`${ctx.url}/projects/${projectId}/export`)
+      await page.getByTestId('guide-frame').waitFor()
+      await page.frameLocator('[data-testid=guide-frame]').getByRole('heading', { name: 'Is this on-brand?' }).waitFor()
+      assert.equal(await page.getByTestId('export-facts').innerText(), 'Status approved, version 1.')
+      await snap('3-export')
+
+      const brand = await (await page.request.get(`${ctx.url}/api/projects/${projectId}/brand.md`)).text()
+      const check = await pluginChecker()
+      const [guideDownload] = await Promise.all([page.waitForEvent('download'), page.getByTestId('export-guide').getByRole('link', { name: 'Download' }).click()])
+      const guide = fs.readFileSync(await guideDownload.path(), 'utf8')
+      fs.writeFileSync(path.join(ctx.out, 'style-guide.html'), guide)
+      ctx.artifacts.push('style-guide.html')
+      assert.ok(guide.includes('@font-face { font-family: "Fraunces"'), 'the font is not embedded in the guide')
+      assert.doesNotMatch(guide, /(?:src|href)=["']https?:/)
+      if (check) {
+        assert.deepEqual(check(guide, brand, { guide: true }), [], 'the plugin\'s checker refused the style guide')
+        ctx.notes.push('the branding plugin\'s check-showcase.mjs --guide accepted the downloaded style guide')
+      } else ctx.notes.push('NOT RUN: the branding plugin is not installed, so its checker did not judge the style guide')
+
+      const [tokensDownload] = await Promise.all([page.waitForEvent('download'), page.getByTestId('export-tokensJson').getByRole('link', { name: 'Download' }).click()])
+      const tokens = JSON.parse(fs.readFileSync(await tokensDownload.path(), 'utf8'))
+      assert.equal(tokens.color.primary.$value.hex, '#9c3d1b')
+      assert.deepEqual(tokens.font.heading.$value, ['Fraunces', 'serif'])
+
+      const [zipDownload] = await Promise.all([page.waitForEvent('download'), page.getByTestId('download-bundle').click()])
+      const zipFile = fs.readFileSync(await zipDownload.path())
+      fs.writeFileSync(path.join(ctx.out, 'branding.zip'), zipFile)
+      ctx.artifacts.push('branding.zip')
+      const names = zipNames(zipFile)
+      for (const wanted of ['branding/brand.md', 'branding/presentation.html', 'branding/style-guide.html', 'branding/brand.tokens.json', 'branding/brand.tokens.css', 'branding/assets/fonts/fraunces.ttf', 'branding/assets/fonts/LICENSE-fraunces.txt']) assert.ok(names.includes(wanted), `${wanted} is not in the zip: ${names.join(', ')}`)
+
+      // The guide file on its own, offline: no sideways scroll at 1280 and 390 px, sections in order, copy button works.
+      const reader = await tools.main.context.newPage()
+      await reader.goto(`file://${path.join(ctx.out, 'style-guide.html')}`)
+      assert.equal(await reader.locator('main > section.part').count(), 9)
+      await snap('4-guide-1280', reader)
+      await reader.setViewportSize({ width: 390, height: 844 })
+      const overflow = await reader.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+      assert.ok(overflow <= 0, `the guide scrolls sideways by ${overflow}px at 390 px`)
+      await snap('5-guide-390', reader)
+      await reader.close()
     }, { as: 'owner' })
   }
 }

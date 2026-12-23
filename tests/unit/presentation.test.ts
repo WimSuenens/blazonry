@@ -71,6 +71,10 @@ describe('the presentation', () => {
     expect(html).toContain('Text at any size')
   })
 
+  it('sets each specimen in its own family', () => {
+    expect(renderPresentation(book('en', false))).toContain('style="font-family:&quot;Fraunces&quot;, serif, system-ui, sans-serif"')
+  })
+
   it('is self-contained: no external resource, a print rule, a viewport and a skip link', () => {
     const html = renderPresentation(book('en', false))
     expect(html).not.toMatch(/(?:src|href)=["']https?:/)

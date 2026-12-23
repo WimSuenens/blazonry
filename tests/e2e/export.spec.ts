@@ -1,0 +1,97 @@
+import { expect, test } from '@playwright/test'
+import fs from 'node:fs'
+import { serializeDoc } from '../../server/interview/brand'
+import { fullBook } from '../unit/book-fixture'
+
+// The export page, the style guide, the tokens, the font files and the folder as one zip. A project of its own, with a
+// full book that is imported and approved through the same routes the pages use.
+test.describe.configure({ mode: 'serial' })
+
+let projectId = ''
+const importBook = async (page: import('@playwright/test').Page, name: string, approved: boolean) => {
+  await page.goto('/projects')
+  await page.getByLabel('Name of the project').fill(name)
+  await page.getByRole('button', { name: 'Create the project' }).click()
+  await page.getByRole('heading', { name, level: 1 }).waitFor()
+  const id = new URL(page.url()).pathname.split('/').pop()!
+  const text = serializeDoc(fullBook('en', approved)).replace('name: Bike shop', `name: ${name}`).replace('# Bike shop', `# ${name}`)
+  const imported = await page.request.post(`/api/projects/${id}/brand`, { data: { text, replace: true } })
+  expect(imported.ok(), await imported.text()).toBe(true)
+  return id
+}
+
+// The names in a zip, from its central directory.
+function names(file: Buffer): string[] {
+  const end = file.lastIndexOf(Buffer.from([0x50, 0x4B, 0x05, 0x06]))
+  let at = file.readUInt32LE(end + 16)
+  const out: string[] = []
+  for (let i = 0; i < file.readUInt16LE(end + 10); i++) {
+    const length = file.readUInt16LE(at + 28)
+    out.push(file.toString('utf8', at + 46, at + 46 + length))
+    at += 46 + length + file.readUInt16LE(at + 30) + file.readUInt16LE(at + 32)
+  }
+  return out
+}
+
+test('a draft book gets no style guide, and the page says which decisions are still drafts', async ({ page }) => {
+  const id = await importBook(page, 'Export draft', false)
+  await page.goto(`/projects/${id}/export`)
+  await expect(page.getByTestId('guide-needs-approval')).toContainText('Still in draft: D1, D2')
+  await expect(page.getByTestId('guide-frame')).toHaveCount(0)
+  const refused = await page.request.get(`/api/projects/${id}/guide.html`)
+  expect(refused.status()).toBe(409)
+  // The tokens and the folder are there all the same, and the folder says what is missing.
+  const tokens = await page.request.get(`/api/projects/${id}/tokens.json`)
+  expect(tokens.ok()).toBe(true)
+  expect(names(Buffer.from(await (await page.request.get(`/api/projects/${id}/bundle.zip`)).body()))).not.toContain('branding/style-guide.html')
+})
+
+test('an approved book has a style guide, tokens and one folder to download', async ({ page }) => {
+  projectId = await importBook(page, 'Export shop', true)
+  await page.goto(`/projects/${projectId}/export`)
+  await expect(page.getByTestId('export-facts')).toHaveText('Status approved, version 1.')
+  const frame = page.frameLocator('[data-testid=guide-frame]')
+  await expect(frame.getByRole('heading', { name: 'Is this on-brand?' })).toBeVisible()
+  await expect(frame.getByText('Repair first, then replace.').first()).toBeVisible()
+
+  const [guide] = await Promise.all([page.waitForEvent('download'), page.getByTestId('export-guide').getByRole('link', { name: 'Download' }).click()])
+  expect(guide.suggestedFilename()).toBe('style-guide.html')
+  const html = fs.readFileSync((await guide.path())!, 'utf8')
+  expect(html).toContain('data-brand-status="approved"')
+  expect(html).not.toMatch(/(?:src|href)=["']https?:/)
+
+  const [css] = await Promise.all([page.waitForEvent('download'), page.getByTestId('export-tokensCss').getByRole('link', { name: 'Download' }).click()])
+  expect(fs.readFileSync((await css.path())!, 'utf8')).toContain('--color-primary: #9c3d1b;')
+
+  const [zip] = await Promise.all([page.waitForEvent('download'), page.getByTestId('download-bundle').click()])
+  expect(zip.suggestedFilename()).toBe('branding-export-shop-v1.zip')
+  expect(names(fs.readFileSync((await zip.path())!))).toEqual(expect.arrayContaining(['branding/brand.md', 'branding/presentation.html', 'branding/style-guide.html', 'branding/brand.tokens.json', 'branding/brand.tokens.css']))
+})
+
+test('a font file embeds only with its licence text, and a file that is not a font is refused', async ({ page }) => {
+  await page.goto(`/projects/${projectId}/fonts`)
+  const heading = page.getByTestId('font').first()
+  await expect(heading.getByTestId('font-state')).toContainText('Not embedded: no font file was added.')
+
+  await heading.getByLabel('Font file for Fraunces').setInputFiles({ name: 'logo.ttf', mimeType: 'font/ttf', buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>') })
+  await expect(page.getByRole('alert')).toContainText('That file is not a font')
+
+  await heading.getByLabel('Font file for Fraunces').setInputFiles('branding/assets/fonts/Fraunces-Variable.ttf')
+  await expect(heading.getByTestId('font-state')).toContainText('Not embedded: the licence text is missing.', { timeout: 60_000 })
+  await heading.getByLabel('Licence text of Fraunces').fill(fs.readFileSync('branding/assets/fonts/OFL-Fraunces.txt', 'utf8'))
+  await heading.getByRole('button', { name: 'Save the licence text' }).click()
+  await expect(heading.getByTestId('font-state')).toContainText('Embedded in the presentation and the style guide.')
+
+  // The font is in the book (file: assets/fonts/fraunces.ttf), and inside the pages that go out.
+  const book = await (await page.request.get(`/api/projects/${projectId}/brand.md`)).text()
+  expect(book).toContain('file: assets/fonts/fraunces.ttf')
+  for (const page_ of ['presentation.html', 'guide.html']) {
+    expect(await (await page.request.get(`/api/projects/${projectId}/${page_}`)).text()).toContain('@font-face { font-family: "Fraunces"')
+  }
+  const zip = Buffer.from(await (await page.request.get(`/api/projects/${projectId}/bundle.zip`)).body())
+  expect(names(zip)).toEqual(expect.arrayContaining(['branding/assets/fonts/fraunces.ttf', 'branding/assets/fonts/LICENSE-fraunces.txt']))
+
+  await heading.getByRole('button', { name: 'Remove the file' }).click()
+  await expect(heading.getByTestId('font-state')).toContainText('no font file was added')
+  expect(await (await page.request.get(`/api/projects/${projectId}/brand.md`)).text()).not.toContain('assets/fonts/fraunces.ttf')
+})
