@@ -19,6 +19,6 @@ check "GET /api/session answers with JSON" "curl -sf $url/api/session | grep -q 
 check "the agent route refuses a visitor who is not signed in (401)" "[[ \"\$(curl -s -o /dev/null -w '%{http_code}' -X POST $url/api/agent -H 'content-type: application/json' -d '{}')\" == 401 ]]"
 check "the project list refuses a visitor who is not signed in (401)" "[[ \"\$(curl -s -o /dev/null -w '%{http_code}' $url/api/projects)\" == 401 ]]"
 check "the data directory holds a database and a secret that only the owner of the process can read" "[[ -f \"\$(field dataDir)/blazonry.db\" && \"\$(stat -f %Lp \"\$(field dataDir)/secret.key\" 2>/dev/null || stat -c %a \"\$(field dataDir)/secret.key\")\" == 600 ]]"
-check "the build is not older than the sources" "[[ -z \"\$(find app server i18n public scripts branding/tokens.json nuxt.config.ts package.json pnpm-lock.yaml -type f -newer .output/server/index.mjs 2>/dev/null | head -1)\" ]]"
+check "the build is not older than the sources" "[[ -z \"\$(find app server i18n public scripts branding/brand.tokens.json nuxt.config.ts package.json pnpm-lock.yaml -type f -newer .output/server/index.mjs 2>/dev/null | head -1)\" ]]"
 echo "info  model=$(field model) git=$(field gitSha) dirty-at-launch=$(field dirty) started=$(field startedAt)"
 exit $bad

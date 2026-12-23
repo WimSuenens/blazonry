@@ -25,7 +25,7 @@ Accounts, projects and keys live in the instance's own SQLite database; the deci
 .claude/skills/verify-blazonry/scripts/doctor.sh "$RUN_ID"
 ```
 
-Read-only. Passes when the recorded process is alive and is our server, the port belongs to that pid, `/`, `/nl`, `/fr`, `/login` and `/setup` answer 200, the session route answers, the agent route and the project list refuse a visitor who is not signed in, the data directory holds a database and a secret file of mode 600, and the build is not older than `app/`, `server/`, `i18n/`, `public/`, `scripts/`, `branding/tokens.json`, `nuxt.config.ts`, `package.json` or the lockfile. Run it first whenever anything looks off. A stale build fails it: rebuild before you believe any proof.
+Read-only. Passes when the recorded process is alive and is our server, the port belongs to that pid, `/`, `/nl`, `/fr`, `/login` and `/setup` answer 200, the session route answers, the agent route and the project list refuse a visitor who is not signed in, the data directory holds a database and a secret file of mode 600, and the build is not older than `app/`, `server/`, `i18n/`, `public/`, `scripts/`, `branding/brand.tokens.json`, `nuxt.config.ts`, `package.json` or the lockfile. Run it first whenever anything looks off. A stale build fails it: rebuild before you believe any proof.
 
 ## Drive
 

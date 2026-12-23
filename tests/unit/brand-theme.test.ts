@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { contrastRatio, shownRatio } from '../../app/utils/contrast'
 
-const tokens = JSON.parse(fs.readFileSync('branding/tokens.json', 'utf8'))
+const tokens = JSON.parse(fs.readFileSync('branding/brand.tokens.json', 'utf8'))
 const hex = (role: string): string => tokens.color[role].$value.hex
 
 // The same mix main.css makes with color-mix(in srgb, <a> <share>%, <b>).

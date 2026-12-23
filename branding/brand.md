@@ -24,10 +24,12 @@ fonts:
   - role: heading
     family: Fraunces
     licence: open
+    fallback: serif
     file: assets/fonts/Fraunces-Variable.ttf
   - role: body
     family: Inter
     licence: open
+    fallback: sans-serif
     file: assets/fonts/Inter-Variable.ttf
 logo_status: concept
 logo:
