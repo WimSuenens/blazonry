@@ -392,7 +392,8 @@
       "guide": "The reference for everyone who applies the brand.",
       "tokensJson": "Colours and fonts as design tokens, for a build.",
       "tokensCss": "The same values as CSS custom properties."
-    }
+    },
+    "logoLink": "Add the logo"
   },
   "fonts": {
     "back": "Back to the export",
@@ -424,5 +425,42 @@
       "no-file": "no font file was added",
       "no-licence": "the licence text is missing"
     }
+  },
+  "logo": {
+    "back": "Back to the export",
+    "title": "Logo",
+    "intro": "Add the logo files you have, or ask for three concepts drawn from this brand book. A concept stays a concept until a designer has finished it.",
+    "current": "Your logo",
+    "none": "There is no logo yet.",
+    "status": {
+      "concept": "Concept. A designer should finish it, and a trademark and domain check of the name has not been done.",
+      "final": "Your own file."
+    },
+    "variant": {
+      "primary": "Primary logo",
+      "mono": "One-colour version",
+      "icon": "Icon"
+    },
+    "origin": {
+      "drawn": "Drawn from the brand book",
+      "uploaded": "Uploaded by you"
+    },
+    "upload": "SVG file for the {variant}",
+    "remove": "Remove",
+    "rules": "A logo file is an SVG of at most 100 KB. It uses only colours from the palette, holds no style element, and every text has a textLength. Blazonry adds the missing namespace itself.",
+    "draw": "Draw three concepts",
+    "drawing": "Drawing. This takes about half a minute.",
+    "drawHelp": "The model uses only what the brand book says: the decisions, the palette and the heading font. Drawing again replaces the concepts below.",
+    "concepts": "Concepts",
+    "direction": {
+      "wordmark": "Wordmark",
+      "monogram": "Monogram",
+      "symbol": "Symbol and name"
+    },
+    "use": "Use as primary logo",
+    "failed": "{direction} was dropped: it did not pass the checks ({why}).",
+    "fontNote": "A wordmark shows the heading font only where that font is installed. The presentation and the guide use the embedded font.",
+    "saved": "Saved.",
+    "conceptAlt": "Concept: {direction}"
   }
 }

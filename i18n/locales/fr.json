@@ -392,7 +392,8 @@
       "guide": "La référence pour tous ceux qui appliquent la marque.",
       "tokensJson": "Couleurs et polices comme jetons de design, pour un build.",
       "tokensCss": "Les mêmes valeurs en propriétés CSS personnalisées."
-    }
+    },
+    "logoLink": "Ajouter le logo"
   },
   "fonts": {
     "back": "Retour à l’export",
@@ -424,5 +425,42 @@
       "no-file": "aucun fichier de police n’a été ajouté",
       "no-licence": "le texte de licence manque"
     }
+  },
+  "logo": {
+    "back": "Retour à l’export",
+    "title": "Logo",
+    "intro": "Ajoutez les fichiers de logo que vous avez, ou demandez trois concepts dessinés à partir de ce livre de marque. Un concept reste un concept tant qu’un designer ne l’a pas terminé.",
+    "current": "Votre logo",
+    "none": "Il n’y a pas encore de logo.",
+    "status": {
+      "concept": "Concept. Un designer doit le terminer, et la vérification de marque et de domaine du nom n’a pas été faite.",
+      "final": "Votre propre fichier."
+    },
+    "variant": {
+      "primary": "Logo principal",
+      "mono": "Version en une couleur",
+      "icon": "Icône"
+    },
+    "origin": {
+      "drawn": "Dessiné à partir du livre de marque",
+      "uploaded": "Téléversé par vous"
+    },
+    "upload": "Fichier SVG pour : {variant}",
+    "remove": "Supprimer",
+    "rules": "Un fichier de logo est un SVG de 100 Ko au plus. Il n’utilise que des couleurs de la palette, ne contient aucun élément style et chaque texte a un textLength. Blazonry ajoute lui-même l’espace de noms manquant.",
+    "draw": "Dessiner trois concepts",
+    "drawing": "Dessin en cours. Cela prend environ une demi-minute.",
+    "drawHelp": "Le modèle n’utilise que ce que dit le livre de marque : les décisions, la palette et la police des titres. Dessiner à nouveau remplace les concepts ci-dessous.",
+    "concepts": "Concepts",
+    "direction": {
+      "wordmark": "Logotype",
+      "monogram": "Monogramme",
+      "symbol": "Symbole et nom"
+    },
+    "use": "Utiliser comme logo principal",
+    "failed": "{direction} a été écarté : il n’a pas passé les contrôles ({why}).",
+    "fontNote": "Un logotype n’affiche la police des titres que là où cette police est installée. La présentation et le guide utilisent la police intégrée.",
+    "saved": "Enregistré.",
+    "conceptAlt": "Concept : {direction}"
   }
 }

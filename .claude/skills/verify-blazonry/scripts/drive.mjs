@@ -2,7 +2,7 @@
 // Drives one journey of the feature map against a launched instance and writes the proof.
 //   node .claude/skills/verify-blazonry/scripts/drive.mjs <run-id> <journey>
 // Journeys: home, marketing-locales, onboarding, projects, key-slots, account, interview-accept, interview-edit,
-// interview-skip-why, context, delegation, brand-book, presentation, export, agent-stream. `real-model` and `interview-failures` need an instance launched with VERIFY_MODEL (see their comments). `onboarding` runs first on a fresh instance: it makes the people the other journeys sign in as.
+// interview-skip-why, context, delegation, brand-book, presentation, export, logo, agent-stream. `real-model` and `interview-failures` need an instance launched with VERIFY_MODEL (see their comments). `onboarding` runs first on a fresh instance: it makes the people the other journeys sign in as.
 // Exit 0 when every assertion held.
 import { chromium } from '@playwright/test'
 import assert from 'node:assert/strict'
@@ -612,6 +612,85 @@ journeys.export = {
       assert.ok(overflow <= 0, `the guide scrolls sideways by ${overflow}px at 390 px`)
       await snap('5-guide-390', reader)
       await reader.close()
+    }, { as: 'owner' })
+  }
+}
+
+journeys.logo = {
+  feature: 'logo',
+  entry: 'browser: a project\'s /logo (upload a file, draw three concepts, use one), then the presentation, the guide and the zip',
+  async run(ctx) {
+    needPerson('owner')
+    await inBrowser(ctx, async (page, snap, tools) => {
+      const projectId = await newProject(page, ctx, `Logo ${stamp}`)
+      await page.goto(`${ctx.url}/projects/${projectId}/brand`)
+      const exported = await (await page.request.get(`${ctx.url}/api/projects/${projectId}/brand.md`)).text()
+      await page.getByLabel('Choose a brand.md file').setInputFiles({ name: 'brand.md', mimeType: 'text/markdown', buffer: Buffer.from(fullBook(exported)) })
+      await page.getByRole('button', { name: 'Import the file' }).click()
+      await page.getByTestId('imported').waitFor()
+
+      await page.goto(`${ctx.url}/projects/${projectId}/export`)
+      await page.getByTestId('logo-link').click()
+      await page.getByTestId('logo-none').waitFor()
+      await snap('1-no-logo')
+
+      // A file that breaks the rules is refused with every reason; one without xmlns is accepted and made to render.
+      const svg = fill => `<svg viewBox="0 0 220 60" role="img" aria-label="Logo shop"><title>Logo shop</title><text x="10" y="42" textLength="190" lengthAdjust="spacingAndGlyphs" font-family="Georgia, serif" font-size="34" fill="${fill}">Logo shop</text></svg>`
+      const primary = page.locator('[data-testid=logo-variant][data-variant=primary]')
+      await primary.getByLabel('SVG file for the Primary logo').setInputFiles({ name: 'logo.svg', mimeType: 'image/svg+xml', buffer: Buffer.from(svg('#FF0000').replace('</svg>', '<style>text{fill:red}</style></svg>')) })
+      const refusal = await page.getByTestId('logo-error').innerText()
+      assert.match(refusal, /not in the palette/)
+      assert.match(refusal, /<style>/)
+      await snap('2-refused')
+      await primary.getByLabel('SVG file for the Primary logo').setInputFiles({ name: 'logo.svg', mimeType: 'image/svg+xml', buffer: Buffer.from(svg('#1D1B16')) })
+      await primary.getByText('Uploaded by you').waitFor()
+      assert.match(await page.getByTestId('logo-status').innerText(), /Your own file/)
+      const shown = await primary.locator('img').evaluate(img => img.complete && img.naturalWidth > 0)
+      assert.ok(shown, 'the uploaded logo does not render as an image')
+      const served = await page.request.get(`${ctx.url}/api/projects/${projectId}/logo/logo/primary.svg`)
+      assert.match(served.headers()['content-security-policy'], /default-src 'none'/)
+      assert.equal(served.headers()['x-content-type-options'], 'nosniff')
+      await snap('3-uploaded')
+
+      // Concepts: drawn from the book, one chosen. Without a model they are the three Blazonry draws itself.
+      await page.getByTestId('logo-draw').click()
+      await page.getByTestId('logo-concept').first().waitFor({ timeout: 180000 })
+      const concepts = await page.getByTestId('logo-concept').count()
+      if (ctx.state.model === 'scripted') assert.equal(concepts, 3)
+      else assert.ok(concepts >= 1, 'the model drew no concept that passes the checks')
+      for (const img of await page.getByTestId('logo-concept').locator('img').all()) assert.ok(await img.evaluate(i => i.complete && i.naturalWidth > 0), 'a concept does not render')
+      await snap('4-concepts')
+      await page.getByTestId('logo-concept').first().getByTestId('logo-use').click()
+      await page.getByText('Drawn from the brand book').waitFor()
+      assert.match(await page.getByTestId('logo-status').innerText(), /Concept\. A designer should finish it/)
+      await snap('5-chosen')
+
+      // The book follows the files, and the files that go out show the logo, inline, as a concept.
+      const book = await (await page.request.get(`${ctx.url}/api/projects/${projectId}/brand.md`)).text()
+      assert.match(book, /logo_status: concept/)
+      assert.match(book, /logo:\n {2}- variant: primary\n {4}path: assets\/logo-primary\.svg/)
+      const presentation = await (await page.request.get(`${ctx.url}/api/projects/${projectId}/presentation.html`)).text()
+      assert.match(presentation, /data-logo-status="concept"[^>]*><svg class="logo" xmlns=/)
+      const check = await pluginChecker()
+      if (check) {
+        assert.deepEqual(check(presentation, book), [], 'the plugin\'s checker refused the presentation with a logo')
+        ctx.notes.push('the branding plugin\'s check-showcase.mjs accepted the presentation with the drawn logo inline')
+      } else ctx.notes.push('NOT RUN: the branding plugin is not installed, so its checker did not judge the presentation')
+      const zipFile = Buffer.from(await (await page.request.get(`${ctx.url}/api/projects/${projectId}/bundle.zip`)).body())
+      assert.ok(zipNames(zipFile).includes('branding/assets/logo-primary.svg'), 'the logo is not in the zip')
+      fs.writeFileSync(path.join(ctx.out, 'presentation.html'), presentation)
+      ctx.artifacts.push('presentation.html')
+      const reader = await tools.main.context.newPage()
+      await reader.goto(`file://${path.join(ctx.out, 'presentation.html')}`)
+      await reader.locator('svg.logo').first().waitFor()
+      await snap('6-presentation-logo', reader)
+      await reader.close()
+
+      // Removing it empties the list in the book again.
+      await page.goto(`${ctx.url}/projects/${projectId}/logo`)
+      await page.locator('[data-testid=logo-variant][data-variant=primary]').getByRole('button', { name: 'Remove' }).click()
+      await page.getByTestId('logo-none').waitFor()
+      assert.doesNotMatch(await (await page.request.get(`${ctx.url}/api/projects/${projectId}/brand.md`)).text(), /\nlogo:\n/)
     }, { as: 'owner' })
   }
 }

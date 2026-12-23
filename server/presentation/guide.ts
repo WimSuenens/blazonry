@@ -52,7 +52,7 @@ var done=function(){var t=b.textContent;b.textContent=b.getAttribute("data-done"
 if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(b.getAttribute("data-copy")).then(done,done)}else done()})});
 })();`
 
-export function renderGuide(doc: Doc, fonts: EmbeddedFonts = { css: '', notes: [] }): string {
+export function renderGuide(doc: Doc, fonts: EmbeddedFonts = { css: '', notes: [] }, logo?: string): string {
   const f = facts(doc)
   const decisions = decisionsOf(doc).filter(d => d.section !== 'Changes')
   const drafts = decisions.filter(d => d.status !== 'approved').map(d => d.n)
@@ -87,7 +87,7 @@ export function renderGuide(doc: Doc, fonts: EmbeddedFonts = { css: '', notes: [
   const body = [
     part('essence', `<p><span class="chip">${esc(fill(g.approved, { version: f.version }))}</span></p><h1 style="margin:1rem 0">${esc(f.name)}</h1>${['Purpose', 'Audience', 'Positioning', 'Core message'].map(list).join('')}`),
     part('voice', `${['Personality and tone', 'Rules'].map(list).join('')}<p class="small">${esc(g.voiceExamples)}</p>`),
-    part('logo', `${['Naming', 'Logo'].map(list).join('')}${f.logo.length ? wordmarkOf(f, lang) : `<p class="small">${esc(g.noLogo)}</p>`}`),
+    part('logo', `${['Naming', 'Logo'].map(list).join('')}${f.logo.length ? wordmarkOf(f, lang, logo) : `<p class="small">${esc(g.noLogo)}</p>`}`),
     part('colour', `${list('Colour')}<div class="swatches" aria-label="${esc(g.swatches)}">${swatches}</div>${table}`),
     part('type', `${list('Type')}${specimens}${fontLines(f.fonts.map(x => x.family), fonts, lang)}`),
     part('imagery', `${list('Imagery')}<div class="frame">${esc(g.frame)}</div>${icons}`),

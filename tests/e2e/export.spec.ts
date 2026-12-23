@@ -95,3 +95,37 @@ test('a font file embeds only with its licence text, and a file that is not a fo
   await expect(heading.getByTestId('font-state')).toContainText('no font file was added')
   expect(await (await page.request.get(`/api/projects/${projectId}/brand.md`)).text()).not.toContain('assets/fonts/fraunces.ttf')
 })
+
+test('a logo file is checked, a concept can be drawn and chosen, and the logo reaches the pages and the folder', async ({ page }) => {
+  const svg = (fill: string, extra = '') => `<svg viewBox="0 0 220 60" role="img" aria-label="Export shop"><title>Export shop</title><text x="10" y="42" textLength="190" lengthAdjust="spacingAndGlyphs" font-family="Georgia, serif" font-size="34" fill="${fill}">Export shop</text>${extra}</svg>`
+  await page.goto(`/projects/${projectId}/export`)
+  await page.getByTestId('logo-link').click()
+  await expect(page.getByTestId('logo-none')).toBeVisible()
+  const primary = page.locator('[data-testid=logo-variant][data-variant=primary]')
+  const upload = primary.getByLabel('SVG file for the Primary logo')
+
+  await upload.setInputFiles({ name: 'logo.svg', mimeType: 'image/svg+xml', buffer: Buffer.from(svg('#FF0000', '<script>alert(1)</script>')) })
+  await expect(page.getByTestId('logo-error')).toContainText('not in the palette')
+  await expect(page.getByTestId('logo-error')).toContainText('script')
+  expect(await (await page.request.get(`/api/projects/${projectId}/brand.md`)).text()).not.toContain('assets/logo-primary.svg')
+
+  await page.getByTestId('logo-draw').click()
+  await expect(page.getByTestId('logo-concept')).toHaveCount(3)
+  await page.getByTestId('logo-concept').nth(1).getByTestId('logo-use').click()
+  await expect(page.getByTestId('logo-status')).toContainText('Concept. A designer should finish it')
+  const served = await page.request.get(`/api/projects/${projectId}/logo/logo/primary.svg`)
+  expect(served.headers()['content-security-policy']).toContain('default-src \'none\'')
+  expect(await served.text()).toContain('xmlns="http://www.w3.org/2000/svg"')
+
+  const book = await (await page.request.get(`/api/projects/${projectId}/brand.md`)).text()
+  expect(book).toContain('logo_status: concept')
+  expect(await (await page.request.get(`/api/projects/${projectId}/presentation.html`)).text()).toMatch(/data-logo-status="concept"[^>]*><svg class="logo"/)
+  expect(await (await page.request.get(`/api/projects/${projectId}/guide.html`)).text()).toMatch(/data-logo-status="concept"[^>]*><svg class="logo"/)
+  expect(names(Buffer.from(await (await page.request.get(`/api/projects/${projectId}/bundle.zip`)).body()))).toContain('branding/assets/logo-primary.svg')
+
+  await upload.setInputFiles({ name: 'logo.svg', mimeType: 'image/svg+xml', buffer: Buffer.from(svg('#1D1B16')) })
+  await expect(page.getByTestId('logo-status')).toContainText('Your own file')
+  expect(await (await page.request.get(`/api/projects/${projectId}/brand.md`)).text()).toContain('logo_status: final')
+  await primary.getByRole('button', { name: 'Remove' }).click()
+  await expect(page.getByTestId('logo-none')).toBeVisible()
+})
