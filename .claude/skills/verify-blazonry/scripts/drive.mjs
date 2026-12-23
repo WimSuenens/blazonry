@@ -2,7 +2,7 @@
 // Drives one journey of the feature map against a launched instance and writes the proof.
 //   node .claude/skills/verify-blazonry/scripts/drive.mjs <run-id> <journey>
 // Journeys: home, marketing-locales, onboarding, projects, key-slots, account, interview-accept, interview-edit,
-// interview-skip-why, context, delegation, brand-book, presentation, export, logo, icons, agent-stream. `real-model` and `interview-failures` need an instance launched with VERIFY_MODEL (see their comments). `onboarding` runs first on a fresh instance: it makes the people the other journeys sign in as.
+// interview-skip-why, context, delegation, brand-book, presentation, export, logo, icons, own-icons, agent-stream. `real-model` and `interview-failures` need an instance launched with VERIFY_MODEL (see their comments). `onboarding` runs first on a fresh instance: it makes the people the other journeys sign in as.
 // Exit 0 when every assertion held.
 import { chromium } from '@playwright/test'
 import assert from 'node:assert/strict'
@@ -794,6 +794,77 @@ journeys.icons = {
       await page.getByRole('button', { name: 'Remove the set' }).click()
       await page.getByTestId('icons-none').waitFor()
       assert.doesNotMatch(await (await page.request.get(`${ctx.url}/api/projects/${projectId}/brand.md`)).text(), /\nicons:\n/)
+    }, { as: 'owner' })
+  }
+}
+
+journeys['own-icons'] = {
+  feature: 'own-icons',
+  entry: 'browser: a project\'s /own-icons (name concepts, draw, keep one drawing each), then the presentation, the guide and the zip',
+  async run(ctx) {
+    needPerson('owner')
+    await inBrowser(ctx, async (page, snap, tools) => {
+      const projectId = await newProject(page, ctx, `Own icons ${stamp}`)
+      await page.goto(`${ctx.url}/projects/${projectId}/own-icons`)
+      assert.match(await page.getByTestId('own-no-rules').innerText(), /decisions of the brand book/)
+      await snap('1-no-stroke')
+
+      await page.goto(`${ctx.url}/projects/${projectId}/brand`)
+      const exported = await (await page.request.get(`${ctx.url}/api/projects/${projectId}/brand.md`)).text()
+      const book = fullBook(exported).replace('Decision 11 of Imagery.', 'Outline icons on a 24 px grid with a 1.5 px stroke.')
+      await page.getByLabel('Choose a brand.md file').setInputFiles({ name: 'brand.md', mimeType: 'text/markdown', buffer: Buffer.from(book) })
+      await page.getByRole('button', { name: 'Import the file' }).click()
+      await page.getByTestId('imported').waitFor()
+      await page.getByRole('button', { name: 'Approve all 11 drafts' }).click()
+      await page.getByText('Status approved, version 1, language en.').waitFor()
+
+      await page.goto(`${ctx.url}/projects/${projectId}/own-icons`)
+      assert.match(await page.getByTestId('own-rules').innerText(), /24 px grid with a 1\.5 px stroke, as the Imagery decisions say/)
+      await page.getByTestId('own-concepts').fill('Repair\nWheel')
+      await page.getByTestId('own-draw').click()
+      assert.match(await page.getByTestId('own-error').innerText(), /Name 4 to 8 concepts/)
+      await page.getByTestId('own-concepts').fill('Repair\nWheel\nWarranty\nWorkshop')
+      await page.getByTestId('own-draw').click()
+      await page.getByTestId('own-row').first().waitFor({ timeout: 240000 })
+      assert.equal(await page.getByTestId('own-row').count(), 4)
+      const drawn = await page.getByTestId('own-cell').locator('img').count()
+      if (ctx.state.model === 'scripted') assert.equal(drawn, 12)
+      else assert.ok(drawn >= 8, `the model drew only ${drawn} of 12 icons that pass the checks`)
+      for (const img of await page.getByTestId('own-cell').locator('img').all()) assert.ok(await img.evaluate(i => i.complete && i.naturalWidth > 0), 'a drawing does not render')
+      await snap('2-drawn')
+
+      // Merge two directions, keep the set.
+      await page.getByLabel('wheel, direction B').check()
+      await page.getByTestId('own-save').click()
+      await page.getByTestId('own-kept').waitFor()
+      assert.equal(await page.getByTestId('own-icon').count(), 4)
+      await snap('3-kept')
+
+      const brand = await (await page.request.get(`${ctx.url}/api/projects/${projectId}/brand.md`)).text()
+      assert.match(brand, /icons:\n {2}- set: Own icons [^\n]+ icons\n {4}source: custom\n {4}path: assets\/icons\n {4}size: 24\n {4}stroke: 1\.5/)
+      const presentation = await (await page.request.get(`${ctx.url}/api/projects/${projectId}/presentation.html`)).text()
+      const guide = await (await page.request.get(`${ctx.url}/api/projects/${projectId}/guide.html`)).text()
+      assert.equal((guide.match(/data-icon-set="Own icons [^"]+ icons"/g) ?? []).length, 4)
+      const check = await pluginChecker()
+      if (check) {
+        assert.deepEqual(check(presentation, brand), [], 'the plugin\'s checker refused the presentation with own icons')
+        assert.deepEqual(check(guide, brand, { guide: true }), [], 'the plugin\'s checker refused the guide with own icons')
+        ctx.notes.push('the branding plugin\'s check-showcase.mjs accepted the presentation and the guide with the own icons inline')
+      } else ctx.notes.push('NOT RUN: the branding plugin is not installed, so its checker did not judge the pages with own icons')
+      const zipFile = Buffer.from(await (await page.request.get(`${ctx.url}/api/projects/${projectId}/bundle.zip`)).body())
+      const names = zipNames(zipFile)
+      for (const wanted of ['branding/assets/icons/repair.svg', 'branding/assets/icons/warranty.svg', 'branding/assets/icons/icons.svg', 'branding/assets/icons/sheet.html']) assert.ok(names.includes(wanted), `${wanted} is not in the zip`)
+      fs.writeFileSync(path.join(ctx.out, 'sheet.html'), zipEntry(zipFile, 'branding/assets/icons/sheet.html'))
+      ctx.artifacts.push('sheet.html')
+      const reader = await tools.main.context.newPage()
+      await reader.goto(`file://${path.join(ctx.out, 'sheet.html')}`)
+      assert.equal(await reader.locator('figure').count(), 8)
+      await snap('4-proof-sheet', reader)
+      await reader.close()
+
+      await page.getByRole('button', { name: 'Remove the set' }).click()
+      await page.getByTestId('own-none').waitFor()
+      assert.doesNotMatch(await (await page.request.get(`${ctx.url}/api/projects/${projectId}/brand.md`)).text(), /source: custom/)
     }, { as: 'owner' })
   }
 }

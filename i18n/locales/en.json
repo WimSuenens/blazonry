@@ -494,7 +494,40 @@
     "currentLine": "{set}, {size} px grid, {stroke} px stroke.",
     "specimens": "{count} icons are shown in the presentation and the guide, with the licence text.",
     "noSpecimens": "The licence text could not be copied, so no icon is copied into the files. The pages name the set only. Choose it again when you are online.",
-    "none": "No set is chosen yet.",
-    "own": "Icons only this brand has are drawn in a later step."
+    "none": "No set is chosen yet."
+  },
+  "ownIcons": {
+    "back": "Back to the icons",
+    "title": "Own icons",
+    "intro": "Library icons cover everyday needs. Here the model draws the few icons only this brand has: name four to eight concepts, compare three style directions, and keep one drawing for each.",
+    "rules": "Drawn on a {size} px grid with a {stroke} px stroke, {from}.",
+    "from": {
+      "library": "as measured for the library set",
+      "own": "as in your own set",
+      "decision": "as the Imagery decisions say"
+    },
+    "noRules": "The grid and the stroke are decisions of the brand book. Choose a library set first, or name the stroke in an Imagery decision.",
+    "concepts": "Concepts, one per line",
+    "conceptsHelp": "Four to eight, one idea each, such as a thing the brand does or promises. The model draws only what your decisions say.",
+    "draw": "Draw the concepts",
+    "drawing": "Drawing. This takes up to a minute.",
+    "again": "Drawing again replaces the drawings below.",
+    "placeholder": "No model is set here, so these are placeholder shapes. They show the checks and the layout, not your concepts.",
+    "direction": {
+      "A": "A · geometric",
+      "B": "B · organic",
+      "C": "C · angular"
+    },
+    "dropped": "Dropped: it did not pass the checks.",
+    "failed": "{direction} {name} was dropped: {why}.",
+    "pick": "{name}, direction {direction}",
+    "save": "Keep this set",
+    "saved": "Saved.",
+    "current": "Kept set",
+    "none": "No own icons are kept yet.",
+    "remove": "Remove the set",
+    "status": "A concept. A designer should finish the set, and no shape was checked against known marks.",
+    "alt": "{name}, direction {direction}",
+    "link": "Draw icons only this brand has"
   }
 }
