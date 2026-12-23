@@ -5,7 +5,14 @@
       "name": "Blazonry",
       "version": 1,
       "status": "approved",
-      "source": "branding/brand.md"
+      "source": "branding/brand.md",
+      "icons": [
+        {
+          "set": "Heroicons",
+          "source": "https://github.com/tailwindlabs/heroicons",
+          "licence": "open"
+        }
+      ]
     }
   },
   "color": {
@@ -78,6 +85,24 @@
         "hex": "#9e2a2b"
       },
       "$description": "Gules"
+    }
+  },
+  "icon": {
+    "size": {
+      "$type": "dimension",
+      "$value": {
+        "value": 24,
+        "unit": "px"
+      },
+      "$description": "Heroicons"
+    },
+    "stroke": {
+      "$type": "dimension",
+      "$value": {
+        "value": 1.5,
+        "unit": "px"
+      },
+      "$description": "Heroicons"
     }
   },
   "font": {

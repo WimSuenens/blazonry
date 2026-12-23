@@ -102,6 +102,12 @@ test('the brand book leaves as brand.md and comes back unchanged; an invalid fil
   const file = page.getByLabel('Choose a brand.md file')
   await file.setInputFiles({ name: 'brand.md', mimeType: 'text/markdown', buffer: Buffer.from(exported) })
   await page.getByLabel('Replace the decisions in this book').check()
+  // The check mark is a Heroicons icon at the brand's 1.5 px, not Nuxt UI's Lucide default at 2 px.
+  const mark = page.locator('[class*="i-heroicons"]').first()
+  await expect(mark).toBeVisible()
+  const mask = await mark.evaluate(el => getComputedStyle(el).maskImage || getComputedStyle(el).webkitMaskImage)
+  expect(decodeURIComponent(mask)).toMatch(/stroke-width=["']1\.5["']/)
+  await expect(page.locator('[class*="lucide"]')).toHaveCount(0)
   await page.getByRole('button', { name: 'Import the file' }).click()
   await expect(page.getByTestId('imported')).toBeVisible()
   const [again] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name: 'Export brand.md' }).click()])
