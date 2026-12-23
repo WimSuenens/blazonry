@@ -395,7 +395,8 @@
     },
     "logoLink": "Voeg het logo toe",
     "iconsLink": "Kies de iconenset",
-    "templatesLink": "Kies de templates"
+    "templatesLink": "Kies de templates",
+    "reviewLink": "Een stuk toetsen aan het merkboek"
   },
   "fonts": {
     "back": "Terug naar de export",
@@ -563,6 +564,38 @@
       "email-signature-B": "Naast elkaar",
       "slide-A": "Balk aan de zijkant",
       "slide-B": "Gecentreerd"
+    }
+  },
+  "review": {
+    "back": "Terug naar de export",
+    "title": "Een stuk toetsen",
+    "intro": "Plak een tekst of voeg een HTML-, SVG- of CSS-bestand toe. Elk besluit van het merkboek krijgt een antwoord: geslaagd, gefaald of niet testbaar. Kleuren, lettertypes, de naam, de kernzin en getelde regels worden gemeten. De rest leest het model, als er een is.",
+    "name": "Naam van het stuk",
+    "text": "Tekst van het stuk",
+    "file": "Of een bestand",
+    "fileHelp": "HTML, SVG, CSS of platte tekst, tot 200 KB. Het bestand wordt als tekst gelezen en nooit geopend.",
+    "asLogo": "Deze SVG is het logo",
+    "run": "Toets het stuk",
+    "running": "Aan het toetsen.",
+    "tooBig": "Dat bestand is groter dan 200 KB.",
+    "summary": "{counts}. {tested} van {total} besluiten zijn getest.",
+    "findings": "Bevindingen",
+    "none": "In wat getest kon worden is geen besluit geschonden.",
+    "evidence": "Bewijs",
+    "fix": "Oplossing",
+    "coverage": "Dekking",
+    "beyond": "Meer dan oplossen",
+    "draftDecision": "concept-besluit",
+    "sectionLine": "{section}: {found} gevonden, {passed} geslaagd, {notTested} niet testbaar",
+    "kept": "Eerdere reviews",
+    "counts": "Bevindingen {findings}, blokkerend {blockers}",
+    "open": "Openen",
+    "remove": "Verwijderen",
+    "severity": {
+      "blocker": "blokkerend",
+      "major": "zwaar",
+      "minor": "licht",
+      "polish": "verfijning"
     }
   }
 }

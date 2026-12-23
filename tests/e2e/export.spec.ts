@@ -251,3 +251,47 @@ test('a layout is chosen for each template with a comment, and the templates rea
   await page.getByTestId('remove-slide').click()
   await expect(page.getByTestId('chosen-slide')).toHaveCount(0)
 })
+
+test('a piece is reviewed against the book: measured findings, what could not be tested, and the report in the folder', async ({ page }) => {
+  await page.goto(`/projects/${projectId}/export`)
+  await page.getByTestId('review-link').click()
+  await expect(page.getByTestId('review-run')).toBeDisabled()
+
+  await page.getByTestId('review-title').fill('Spring flyer')
+  await page.getByTestId('review-text').fill('Replace first, then repair. Visit EXPORT SHOP today!')
+  await page.getByTestId('review-run').click()
+  await expect(page.getByTestId('review-result')).toBeVisible()
+  await expect(page.getByTestId('review-summary')).toContainText('decisions were tested')
+  // No model in the e2e instance: the report says so, and measures what it can.
+  await expect(page.getByTestId('review-note').first()).toContainText('No model was used')
+  const blockers = page.locator('[data-testid=review-finding][data-severity=blocker]')
+  await expect(blockers).toHaveCount(2)
+  await expect(page.getByTestId('review-result')).toContainText('D8')
+  await expect(page.getByTestId('review-result')).toContainText('EXPORT SHOP')
+  await expect(page.getByTestId('review-coverage')).toContainText('Purpose: 0 found, 0 passed, 2 not testable')
+
+  // An HTML file: a colour outside the palette and a font outside the brand are found.
+  await page.getByTestId('review-file').setInputFiles({ name: 'flyer.html', mimeType: 'text/html', buffer: Buffer.from('<p style="color:#123456;font-family:Arial">Repair first, then replace. Export shop repairs bikes.</p>') })
+  await page.getByTestId('review-run').click()
+  await expect(page.locator('[data-testid=review-finding]').filter({ hasText: '#123456' })).toHaveCount(1)
+  await expect(page.locator('[data-testid=review-finding]').filter({ hasText: 'Arial' })).toHaveCount(1)
+
+  // A clean piece breaks nothing that can be tested.
+  await page.getByTestId('review-text').fill('Repair first, then replace. Export shop fixes bikes.')
+  await page.getByTestId('review-run').click()
+  await expect(page.getByTestId('review-none')).toBeVisible()
+  await expect(page.getByTestId('review-kept')).toHaveCount(3)
+
+  const kept = (await (await page.request.get(`/api/projects/${projectId}/review`)).json()).reviews as { ref: string, title: string }[]
+  const md = await (await page.request.get(`/api/projects/${projectId}/review/${kept[2]!.ref}?format=md`)).text()
+  expect(md).toContain('# Brand review: Spring flyer')
+  const zip = names(Buffer.from(await (await page.request.get(`/api/projects/${projectId}/bundle.zip`)).body()))
+  expect(zip.filter(n => n.startsWith('branding/reviews/'))).toHaveLength(3)
+
+  expect((await page.request.get(`/api/projects/${projectId}/review/nothing`)).status()).toBe(404)
+  expect((await page.request.post(`/api/projects/${projectId}/review/run`, { data: { kind: 'text', text: '   ' } })).status()).toBe(422)
+  expect((await page.request.post(`/api/projects/${projectId}/review/run`, { data: { kind: 'text', text: 'x'.repeat(200_001) } })).status()).toBe(400)
+
+  await page.getByTestId(`review-remove-${kept[0]!.ref}`).click()
+  await expect(page.getByTestId('review-kept')).toHaveCount(2)
+})
