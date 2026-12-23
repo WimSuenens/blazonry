@@ -4,6 +4,7 @@ import { migrations } from '../db/migrations'
 import type { Role } from './access'
 import { hashToken, newToken } from './crypto'
 import type { Sealed } from './crypto'
+import type { Doc } from '../interview/brand'
 
 export interface User { id: string, email: string, name: string, role: Role, createdAt: string, disabledAt: string | null }
 export interface Credential { id: string, userId: string, publicKey: Uint8Array, counter: number, transports: string[] | null, label: string | null, createdAt: string }
@@ -155,7 +156,11 @@ export function createStore(db: DatabaseSync, now: () => Date = () => new Date()
       return q('SELECT * FROM projects WHERE owner_id = ? OR id IN (SELECT project_id FROM project_members WHERE user_id = ?) ORDER BY created_at DESC', user.id, user.id).map(toProject)
     },
     addMember: (projectId: string, userId: string) => run('INSERT OR IGNORE INTO project_members (project_id, user_id, added_at) VALUES (?, ?, ?)', projectId, userId, stamp()),
-    removeMember: (projectId: string, userId: string) => run('DELETE FROM project_members WHERE project_id = ? AND user_id = ?', projectId, userId),
+    removeMember(projectId: string, userId: string) {
+      run('DELETE FROM project_members WHERE project_id = ? AND user_id = ?', projectId, userId)
+      // What was handed to the person goes back to the owner.
+      run('DELETE FROM section_assignments WHERE project_id = ? AND user_id = ?', projectId, userId)
+    },
     isMember: (projectId: string, userId: string) => one('SELECT 1 AS x FROM project_members WHERE project_id = ? AND user_id = ?', projectId, userId) !== undefined,
     listMembers: (projectId: string) => q('SELECT u.* FROM project_members m JOIN users u ON u.id = m.user_id WHERE m.project_id = ? ORDER BY m.added_at', projectId).map(toUser),
 
@@ -175,6 +180,20 @@ export function createStore(db: DatabaseSync, now: () => Date = () => new Date()
       return r ? { nonce: Buffer.from(r.nonce as Uint8Array), ciphertext: Buffer.from(r.ciphertext as Uint8Array), updatedAt: r.updated_at as string } : undefined
     },
     deleteKeySlot: (userId: string) => run('DELETE FROM key_slots WHERE user_id = ?', userId),
+
+    // the brand book of a project, its interview progress and who has which section
+    getBrand(projectId: string): { doc: Doc, nextDecision: number, updatedAt: string } | undefined {
+      return maybe(one('SELECT * FROM brand_docs WHERE project_id = ?', projectId), r => ({ doc: JSON.parse(r.doc as string) as Doc, nextDecision: r.next_decision as number, updatedAt: r.updated_at as string }))
+    },
+    saveBrand(projectId: string, doc: Doc, nextDecision: number) {
+      run('INSERT INTO brand_docs (project_id, doc, next_decision, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT (project_id) DO UPDATE SET doc = excluded.doc, next_decision = excluded.next_decision, updated_at = excluded.updated_at', projectId, JSON.stringify(doc), nextDecision, stamp())
+    },
+    listQuestionStates: (projectId: string) => q('SELECT * FROM question_states WHERE project_id = ?', projectId).map(r => ({ questionId: r.question_id as string, state: r.state as 'answered' | 'skipped', userId: r.user_id as string, at: r.updated_at as string })),
+    setQuestionState: (projectId: string, questionId: string, state: 'answered' | 'skipped', userId: string) => run('INSERT INTO question_states (project_id, question_id, state, user_id, updated_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT (project_id, question_id) DO UPDATE SET state = excluded.state, user_id = excluded.user_id, updated_at = excluded.updated_at', projectId, questionId, state, userId, stamp()),
+    clearQuestionStates: (projectId: string, questionIds: string[]) => questionIds.forEach(id => run('DELETE FROM question_states WHERE project_id = ? AND question_id = ?', projectId, id)),
+    listAssignments: (projectId: string) => q('SELECT * FROM section_assignments WHERE project_id = ?', projectId).map(r => ({ section: r.section as string, userId: r.user_id as string })),
+    assignSection: (projectId: string, section: string, userId: string) => run('INSERT INTO section_assignments (project_id, section, user_id, assigned_at) VALUES (?, ?, ?, ?) ON CONFLICT (project_id, section) DO UPDATE SET user_id = excluded.user_id, assigned_at = excluded.assigned_at', projectId, section, userId, stamp()),
+    unassignSection: (projectId: string, section: string) => run('DELETE FROM section_assignments WHERE project_id = ? AND section = ?', projectId, section),
 
     // settings
     getSetting: (key: string) => (one('SELECT value FROM settings WHERE key = ?', key)?.value as string | undefined),

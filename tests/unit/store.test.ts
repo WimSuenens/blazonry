@@ -22,7 +22,7 @@ const person = (email: string, role: 'admin' | 'owner' | 'collaborator') => stor
 describe('accounts', () => {
   it('runs the migrations once', () => {
     migrate(db)
-    expect((db.prepare('SELECT COUNT(*) AS n FROM _migrations').get() as { n: number }).n).toBe(1)
+    expect((db.prepare('SELECT COUNT(*) AS n FROM _migrations').get() as { n: number }).n).toBe(2)
   })
 
   it('allows one admin per installation, in the database itself', () => {

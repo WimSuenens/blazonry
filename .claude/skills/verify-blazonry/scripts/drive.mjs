@@ -2,7 +2,7 @@
 // Drives one journey of the feature map against a launched instance and writes the proof.
 //   node .claude/skills/verify-blazonry/scripts/drive.mjs <run-id> <journey>
 // Journeys: home, marketing-locales, onboarding, projects, key-slots, account, interview-accept, interview-edit,
-// agent-stream. `onboarding` runs first on a fresh instance: it makes the people the other journeys sign in as.
+// interview-skip-why, delegation, brand-book, agent-stream. `onboarding` runs first on a fresh instance: it makes the people the other journeys sign in as.
 // Exit 0 when every assertion held.
 import { chromium } from '@playwright/test'
 import assert from 'node:assert/strict'
@@ -13,6 +13,7 @@ import { fileURLToPath } from 'node:url'
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..')
 const [runId, journeyName] = process.argv.slice(2)
 const journeys = {}
+const stamp = Date.now().toString(36)
 
 const askQuestion = { name: 'ask_question', description: 'Show the owner a question card.', parameters: { type: 'object', properties: { id: { type: 'string' }, title: { type: 'string' }, body: { type: 'string' }, recommendation: { type: 'string' } }, required: ['id', 'title', 'body', 'recommendation'] } }
 const RECOMMENDATION = 'It repairs bicycles that can still be saved instead of replacing them.'
@@ -57,7 +58,7 @@ async function signInOn(page, ctx, destination = /\/(projects|admin)$/) {
   await page.waitForURL(url => destination.test(url.pathname))
 }
 
-// Runs a browser journey and keeps every /api/agent response as a transcript next to the screenshots. With `as`, the
+// Runs a browser journey and keeps every interview run's response as a transcript next to the screenshots. With `as`, the
 // browser starts signed in as that person, by their passkey. The body gets `tools.device(who)` for a second browser.
 async function inBrowser(ctx, body, { as } = {}) {
   const browser = await chromium.launch()
@@ -66,7 +67,7 @@ async function inBrowser(ctx, body, { as } = {}) {
   const responses = []
   const watch = (p) => {
     p.on('response', (r) => {
-      if (r.url().endsWith('/api/agent')) responses.push(r)
+      if (r.request().method() === 'POST' && /\/api\/projects\/[\w-]+\/interview$/.test(r.url())) responses.push(r)
     })
   }
   watch(page)
@@ -125,7 +126,7 @@ journeys.home = {
       await page.getByRole('heading', { name: 'Sign in', level: 1 }).waitFor()
       const here = new URL(page.url())
       assert.equal(here.pathname, '/login')
-      assert.equal(here.searchParams.get('next'), '/spike')
+      assert.equal(here.searchParams.get('next'), '/projects')
       await snap('sign-in-asked')
     })
   }
@@ -189,16 +190,31 @@ journeys['marketing-locales'] = {
   }
 }
 
-async function interview(ctx, answerStep, expectedText) {
+// A project of the owner's own, so a journey never depends on what another one answered.
+async function newProject(page, ctx, name) {
+  await page.goto(ctx.url + '/projects')
+  await page.getByLabel('Name of the project').fill(name)
+  await page.getByRole('button', { name: 'Create the project' }).click()
+  await page.getByRole('heading', { name, level: 1 }).waitFor()
+  return new URL(page.url()).pathname.split('/').pop()
+}
+
+const card = page => page.getByTestId('question-card')
+
+async function startInterview(page, ctx, projectId) {
+  await page.goto(`${ctx.url}/projects/${projectId}/interview`)
+  await page.getByRole('button', { name: 'Start the interview' }).click()
+}
+
+async function interview(ctx, label, answerStep, expectedText) {
   needPerson('owner')
   const responses = await inBrowser(ctx, async (page, snap) => {
-    await page.goto(ctx.url + '/spike')
-    await page.getByRole('button', { name: 'Start the interview' }).click()
-    const card = page.getByTestId('question-card')
-    await card.getByRole('heading', { name: 'Why does the company exist?' }).waitFor()
-    assert.match(await card.innerText(), new RegExp(RECOMMENDATION.slice(0, 20)))
+    const projectId = await newProject(page, ctx, `${label} ${stamp}`)
+    await startInterview(page, ctx, projectId)
+    await card(page).getByRole('heading', { name: 'Why does the company exist?' }).waitFor()
+    assert.match(await card(page).innerText(), new RegExp(RECOMMENDATION.slice(0, 20)))
     await snap('1-question-card')
-    await answerStep(card)
+    await answerStep(card(page))
     await page.getByTestId('agent-said').waitFor()
     assert.equal(await page.getByTestId('agent-said').innerText(), 'Written down as a draft decision.')
     const decision = page.getByTestId('decision')
@@ -206,32 +222,160 @@ async function interview(ctx, answerStep, expectedText) {
     const text = await decision.innerText()
     assert.ok(text.includes(expectedText), `decision text "${text}" lacks "${expectedText}"`)
     assert.ok(/draft/.test(text), 'the decision is not marked draft')
-    assert.equal(await card.count(), 0, 'the question card is still shown')
+    // The interview goes on with the next question of the bank.
+    await card(page).getByRole('heading', { name: 'What will the company refuse?' }).waitFor()
+    assert.equal(await page.getByTestId('progress').innerText(), '1 of 36 questions answered, 0 skipped.')
     await snap('2-decision-written')
   }, { as: 'owner' })
   // The server's own word for the side effect: the write_decision result in the second run.
   const second = frames(fs.readFileSync(path.join(ctx.out, 'agent-run-2.sse'), 'utf8'))
-  const result = second.find(e => e.type === 'TOOL_CALL_RESULT')
-  assert.ok(result, 'the second run has no TOOL_CALL_RESULT')
-  assert.match(JSON.parse(result.content).id, /^D\d+$/)
-  assert.equal(JSON.parse(result.content).status, 'draft')
-  assert.equal(responses.length, 2, `expected 2 agent runs, saw ${responses.length}`)
+  const written = second.filter(e => e.type === 'TOOL_CALL_RESULT').map(e => JSON.parse(e.content)).find(r => /^D\d+$/.test(r.id ?? ''))
+  assert.ok(written, 'the second run has no write_decision result')
+  assert.equal(written.status, 'draft')
+  assert.equal(responses.length, 2, `expected 2 interview runs, saw ${responses.length}`)
 }
 
 journeys['interview-accept'] = {
   feature: 'interview',
-  entry: 'browser: /spike, "Accept recommendation"',
-  run: ctx => interview(ctx, card => card.getByRole('button', { name: 'Accept recommendation' }).click(), RECOMMENDATION)
+  entry: 'browser: a project\'s /interview page, "Accept recommendation"',
+  run: ctx => interview(ctx, 'Accept', c => c.getByRole('button', { name: 'Accept recommendation' }).click(), RECOMMENDATION)
 }
 
 journeys['interview-edit'] = {
   feature: 'interview',
-  entry: 'browser: /spike, "Edit" then "Use my answer"',
-  run: ctx => interview(ctx, async (card) => {
-    await card.getByRole('button', { name: 'Edit' }).click()
-    await card.getByRole('textbox', { name: 'Your answer' }).fill('We fix bikes within two working days.')
-    await card.getByRole('button', { name: 'Use my answer' }).click()
+  entry: 'browser: a project\'s /interview page, "Edit" then "Use my answer"',
+  run: ctx => interview(ctx, 'Edit', async (c) => {
+    await c.getByRole('button', { name: 'Edit' }).click()
+    await c.getByRole('textbox', { name: 'Your answer' }).fill('We fix bikes within two working days.')
+    await c.getByRole('button', { name: 'Use my answer' }).click()
   }, 'We fix bikes within two working days.')
+}
+
+journeys['interview-skip-why'] = {
+  feature: 'interview',
+  entry: 'browser: a project\'s /interview page, "Why do we ask this?" and "Skip"',
+  async run(ctx) {
+    needPerson('owner')
+    await inBrowser(ctx, async (page, snap) => {
+      const projectId = await newProject(page, ctx, `Skip ${stamp}`)
+      await startInterview(page, ctx, projectId)
+      await card(page).getByRole('heading', { name: 'Why does the company exist?' }).waitFor()
+      // The reason for asking is on the card, closed until asked for.
+      assert.equal(await card(page).getByTestId('why').isVisible(), false, 'the reason is open before it was asked for')
+      await card(page).getByText('Why do we ask this?').click()
+      await card(page).getByTestId('why').waitFor({ state: 'visible' })
+      assert.match(await card(page).getByTestId('why').innerText(), /The purpose is what every later decision is checked against\./)
+      await snap('1-why-open')
+      // Skip writes nothing and moves on.
+      await card(page).getByRole('button', { name: 'Skip' }).click()
+      await card(page).getByRole('heading', { name: 'What will the company refuse?' }).waitFor()
+      assert.equal(await page.getByTestId('progress').innerText(), '0 of 36 questions answered, 1 skipped.')
+      assert.equal(await page.getByTestId('decision').count(), 0, 'a skip wrote a decision')
+      await snap('2-skipped')
+      const book = await page.request.get(`${ctx.url}/api/projects/${projectId}/brand.md`)
+      assert.ok(!/- D\d+ /.test(await book.text()), 'the brand book holds a decision after a skip')
+    }, { as: 'owner' })
+  }
+}
+
+// The owner hands the Audience section to the collaborator of the project "Bike shop", who answers it; the owner waits,
+// then goes on. Needs `projects` to have run on this instance.
+journeys.delegation = {
+  feature: 'delegation',
+  entry: 'browser: /brand "Hand over", the collaborator\'s /interview, the owner\'s /interview',
+  async run(ctx) {
+    needPerson('owner')
+    needPerson('collaborator')
+    await inBrowser(ctx, async (page, snap, t) => {
+      await page.goto(ctx.url + '/projects')
+      await page.getByRole('link', { name: 'Bike shop' }).click()
+      await page.getByRole('link', { name: 'Open the brand book' }).click()
+      await page.getByLabel('Hand Audience to').selectOption({ label: 'Cas Collaborator' })
+      await page.getByTestId('section-audience').getByRole('button', { name: 'Hand over' }).click()
+      await page.getByTestId('section-audience').getByTestId('assignee').getByText('Handed to Cas Collaborator.').waitFor()
+      await snap('1-handed-over')
+      const interviewUrl = page.url().replace(/\/brand$/, '/interview')
+
+      // The collaborator sees only that section: four questions, then nothing is left.
+      const cas = await t.device('collaborator')
+      await cas.page.getByRole('link', { name: 'Bike shop' }).click()
+      assert.equal(await cas.page.getByTestId('progress').innerText(), '0 of 4 questions answered, 0 skipped.')
+      await cas.page.getByRole('link', { name: 'Start the interview' }).click()
+      await cas.page.getByRole('button', { name: 'Start the interview' }).click()
+      for (const title of ['Who buys?', 'How do they decide?', 'Who is it not for?', 'Where do they first meet you?']) {
+        await card(cas.page).getByRole('heading', { name: title }).waitFor()
+        await card(cas.page).getByRole('button', { name: 'Accept recommendation' }).click()
+      }
+      await cas.page.getByTestId('phase').getByText('Every question is answered').waitFor()
+      await snap('2-collaborator-done', cas.page)
+      // Only the project's own interview is open to them, and a project they do not belong to does not exist for them.
+      assert.equal((await cas.page.request.post(`${ctx.url}/api/projects/none/interview`, { data: {} })).status(), 404)
+
+      // The owner was not blocked by the hand-over: the owner's own sections stay open.
+      await page.goto(interviewUrl)
+      assert.equal(await page.getByTestId('phase').count(), 0)
+      await page.getByRole('button', { name: 'Start the interview' }).click()
+      await card(page).getByRole('heading', { name: 'Why does the company exist?' }).waitFor()
+      await snap('3-owner-continues')
+      await page.goto(interviewUrl.replace(/\/interview$/, '/brand'))
+      await page.getByTestId('section-audience').getByTestId('decision').first().waitFor()
+      assert.equal(await page.getByTestId('section-audience').getByTestId('decision').count(), 4)
+      await snap('4-audience-in-the-book')
+    }, { as: 'owner' })
+  }
+}
+
+journeys['brand-book'] = {
+  feature: 'brand-book',
+  entry: 'browser: a project\'s /brand, "Export brand.md" and "Import the file"',
+  async run(ctx) {
+    needPerson('owner')
+    await inBrowser(ctx, async (page, snap) => {
+      const projectId = await newProject(page, ctx, `Book ${stamp}`)
+      await startInterview(page, ctx, projectId)
+      for (const title of ['Why does the company exist?', 'What will the company refuse?']) {
+        await card(page).getByRole('heading', { name: title }).waitFor()
+        await card(page).getByRole('button', { name: 'Accept recommendation' }).click()
+      }
+      await card(page).getByRole('heading', { name: 'Which number shows it works?' }).waitFor()
+      await page.goto(`${ctx.url}/projects/${projectId}/brand`)
+      await page.getByTestId('section-purpose').getByTestId('decision').nth(1).waitFor()
+      assert.equal(await page.getByTestId('book-facts').innerText(), 'Status draft, version 1, language en.')
+      await snap('1-book')
+
+      const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name: 'Export brand.md' }).click()])
+      assert.equal(download.suggestedFilename(), 'brand.md')
+      const exported = fs.readFileSync(await download.path(), 'utf8')
+      assert.match(exported, new RegExp(`^---\\nformat: 1\\nstatus: draft\\nversion: 1\\nlanguage: en\\nname: Book ${stamp}\\n`))
+      assert.match(exported, /## Purpose\n- D1 \[draft\] /)
+      assert.ok(exported.includes('\n- D2 [draft] '))
+      fs.writeFileSync(path.join(ctx.out, 'brand.md'), exported)
+      ctx.artifacts.push('brand.md')
+
+      // Back in: nothing is lost.
+      const file = page.getByLabel('Choose a brand.md file')
+      await file.setInputFiles({ name: 'brand.md', mimeType: 'text/markdown', buffer: Buffer.from(exported) })
+      await page.getByLabel('Replace the decisions in this book').check()
+      await page.getByRole('button', { name: 'Import the file' }).click()
+      await page.getByTestId('imported').waitFor()
+      const [again] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name: 'Export brand.md' }).click()])
+      assert.equal(fs.readFileSync(await again.path(), 'utf8'), exported, 'export after import differs from the file that went in')
+      await snap('2-imported')
+
+      // A file the checker refuses is named with its lines, and nothing changes.
+      const broken = exported.replace('- D2 [draft]', '- D1 [draft]')
+      await file.setInputFiles({ name: 'brand.md', mimeType: 'text/markdown', buffer: Buffer.from(broken) })
+      await page.getByRole('button', { name: 'Import the file' }).click()
+      await page.getByTestId('import-issues').waitFor()
+      const issues = await page.getByTestId('import-issues').innerText()
+      assert.match(issues, /decision D1 appears twice/)
+      assert.match(issues, /Line \d+/)
+      assert.equal(await page.getByTestId('imported').count(), 0)
+      await snap('3-refused')
+      const [last] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name: 'Export brand.md' }).click()])
+      assert.equal(fs.readFileSync(await last.path(), 'utf8'), exported, 'a refused import changed the book')
+    }, { as: 'owner' })
+  }
 }
 
 // The session cookie of a person who signed in with their passkey in a browser, for a client that speaks HTTP.
@@ -247,48 +391,69 @@ async function sessionCookie(ctx, who) {
   }
 }
 
+// The contract of the interview stream: what any AG-UI client would send and get.
 journeys['agent-stream'] = {
   feature: 'agent-stream',
-  entry: 'HTTP: POST /api/agent, with the session of a signed-in owner',
+  entry: 'HTTP: POST /api/projects/<id>/interview, with the session of a signed-in owner',
   async run(ctx) {
     needPerson('owner')
     const cookie = await sessionCookie(ctx, 'owner')
     assert.ok(cookie.startsWith('blazonry_session='), 'signing in gave no session cookie')
-    const refused = await fetch(ctx.url + '/api/agent', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })
+    const headers = { 'content-type': 'application/json', 'accept': 'text/event-stream', cookie, 'origin': ctx.url }
+    const made = await fetch(ctx.url + '/api/projects', { method: 'POST', headers, body: JSON.stringify({ name: `Stream ${stamp}`, language: 'en' }) })
+    assert.equal(made.status, 200)
+    const { id: projectId } = await made.json()
+    const route = `${ctx.url}/api/projects/${projectId}/interview`
+
+    const refused = await fetch(route, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })
     fs.writeFileSync(path.join(ctx.out, 'run-0-not-signed-in.txt'), `HTTP ${refused.status}\n\n${await refused.text()}`)
     ctx.artifacts.push('run-0-not-signed-in.txt')
     assert.equal(refused.status, 401, 'a visitor who is not signed in must be refused')
     const post = async (name, payload) => {
-      const res = await fetch(ctx.url + '/api/agent', { method: 'POST', headers: { 'content-type': 'application/json', 'accept': 'text/event-stream', cookie, 'origin': ctx.url }, body: JSON.stringify(payload) })
+      const res = await fetch(route, { method: 'POST', headers, body: JSON.stringify(payload) })
       const text = await res.text()
       fs.writeFileSync(path.join(ctx.out, `${name}.txt`), `HTTP ${res.status} ${res.headers.get('content-type')}\n\n${text}`)
       ctx.artifacts.push(`${name}.txt`)
       return { res, text }
     }
     const base = { threadId: 'verify', tools: [askQuestion], context: [], state: {}, forwardedProps: {} }
-    const user = { id: 'm1', role: 'user', content: 'Start the interview.' }
+    const user = { id: 'm1', role: 'user', content: 'Continue the interview.' }
 
     const one = await post('run-1-question', { ...base, runId: 'run-1', messages: [user] })
     assert.equal(one.res.status, 200)
     assert.match(one.res.headers.get('content-type'), /text\/event-stream/)
     const e1 = frames(one.text)
     assert.deepEqual([e1[0].type, e1.at(-1).type], ['RUN_STARTED', 'RUN_FINISHED'])
-    const call = e1.find(e => e.type === 'TOOL_CALL_START')
+    const call = e1.findLast(e => e.type === 'TOOL_CALL_START')
     assert.equal(call.toolCallName, 'ask_question')
-    const args = JSON.parse(e1.filter(e => e.type === 'TOOL_CALL_ARGS').map(e => e.delta).join(''))
+    const args = JSON.parse(e1.filter(e => e.type === 'TOOL_CALL_ARGS' && e.toolCallId === call.toolCallId).map(e => e.delta).join(''))
+    assert.equal(args.id, 'purpose.problem')
     assert.equal(args.recommendation, RECOMMENDATION)
+    assert.ok(args.why, 'the card carries the reason for asking')
 
+    // The thread as the browser sends it back: the server's own look-up is in it, then the owner's answer.
+    const lookUp = e1.find(e => e.type === 'TOOL_CALL_START' && e.toolCallName === 'get_interview_state')
+    const lookUpResult = e1.find(e => e.type === 'TOOL_CALL_RESULT' && e.toolCallId === lookUp.toolCallId)
     const two = await post('run-2-answer', { ...base, runId: 'run-2', messages: [
       user,
-      { id: 'm2', role: 'assistant', toolCalls: [{ id: call.toolCallId, type: 'function', function: { name: 'ask_question', arguments: JSON.stringify(args) } }] },
-      { id: 'm3', role: 'tool', toolCallId: call.toolCallId, content: JSON.stringify({ answer: 'Verified over HTTP.' }) }
+      { id: 'm2', role: 'assistant', toolCalls: [
+        { id: lookUp.toolCallId, type: 'function', function: { name: 'get_interview_state', arguments: '{}' } },
+        { id: call.toolCallId, type: 'function', function: { name: 'ask_question', arguments: JSON.stringify(args) } }
+      ] },
+      { id: 'm3', role: 'tool', toolCallId: lookUp.toolCallId, content: lookUpResult.content },
+      { id: 'm4', role: 'tool', toolCallId: call.toolCallId, content: JSON.stringify({ answer: 'Verified over HTTP.' }) }
     ] })
     const e2 = frames(two.text)
-    const written = JSON.parse(e2.find(e => e.type === 'TOOL_CALL_RESULT').content)
-    assert.match(written.id, /^D\d+$/)
+    const written = e2.filter(e => e.type === 'TOOL_CALL_RESULT').map(e => JSON.parse(e.content)).find(r => /^D\d+$/.test(r.id ?? ''))
+    assert.ok(written, 'the second run wrote no decision')
     assert.equal(written.status, 'draft')
     assert.equal(e2.filter(e => e.type === 'TEXT_MESSAGE_CHUNK').map(e => e.delta).join(''), 'Written down as a draft decision.')
     assert.equal(e2.at(-1).type, 'RUN_FINISHED')
+
+    // The state a page shows is the same the stream wrote.
+    const state = await fetch(route, { headers: { cookie } })
+    assert.equal(state.status, 200)
+    assert.equal((await state.json()).mine.answered, 1)
 
     const bad = await post('run-3-invalid', { runId: 'run-3', messages: [] })
     assert.equal(bad.res.status, 400)
@@ -296,7 +461,6 @@ journeys['agent-stream'] = {
 }
 
 const KEY = 'sk-verify-9f3c0d6a-NEVER-SHOW-THIS-KEY'
-const stamp = Date.now().toString(36)
 const mail = who => `${who}-${stamp}@example.org`
 const link = async (page) => {
   const url = await page.getByTestId('invitation-link').getByRole('textbox').inputValue()
@@ -353,7 +517,8 @@ journeys.onboarding = {
       await snap('6-link-spent', stranger.page)
 
       // Signing out ends the session, signing in again needs the passkey.
-      await owner.page.getByRole('button', { name: 'Sign out' }).click()
+      // Wait for the logout to finish: a page that navigates away drops the answer, and its cookie change can come late.
+      await Promise.all([owner.page.waitForResponse('**/api/logout'), owner.page.getByRole('button', { name: 'Sign out' }).click()])
       await owner.page.goto(ctx.url + '/projects')
       await owner.page.waitForURL(u => u.pathname === '/login' && u.searchParams.get('next') === '/projects')
       await owner.page.getByRole('button', { name: 'Sign in with a passkey' }).click()

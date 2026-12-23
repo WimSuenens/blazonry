@@ -12,7 +12,7 @@ Licence: [AGPL-3.0](LICENSE).
 
 ```
 pnpm install
-pnpm dev                # http://localhost:3000, the interview spike is at /spike
+pnpm dev                # http://localhost:3000, the interview is on each project page
 pnpm test               # unit tests (Vitest)
 pnpm test:e2e           # builds the server and drives it in a browser (Playwright)
 pnpm lint && pnpm typecheck
@@ -34,6 +34,14 @@ Everyone signs in with a passkey; there are no passwords. A new installation has
 - A model key set for a user is stored encrypted (AES-256-GCM, bound to that user) and is never sent to a browser. The key of the installation (`BLAZONRY_MODEL` and its provider variable) serves users without a key of their own, unless the administrator switches that off.
 
 Data lives in `BLAZONRY_DATA_DIR` (`blazonry.db`, `secret.key`). Back up the whole folder. Blazonry needs Node 24, whose built-in `node:sqlite` it uses.
+
+### The interview and the brand book
+
+Each project has a brand book. The owner answers 36 questions of strategy and identity, one card at a time, in the order of the [branding plugin](https://github.com/WimSuenens/agent-plugins): Purpose, Audience, Positioning, Personality and tone, Core message, Rules, Naming, Colour, Type and Imagery. Every card has a recommended answer and a note, "Why do we ask this?". An answer becomes a numbered draft decision; a skipped question writes nothing and comes back last. The Logo comes later.
+
+- The book is `brand.md` in format 1 of the plugin: export it from the brand page, or import one. An import is checked like the plugin checks it and refused with its line numbers when it is not valid. Export, import and export again gives the same file.
+- The owner can hand a section to a collaborator. That person interviews only that section; the owner interviews the rest.
+- Approving decisions is not built yet. Every decision stays a draft.
 
 ### Running a built server
 

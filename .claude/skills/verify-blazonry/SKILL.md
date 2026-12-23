@@ -5,7 +5,7 @@ description: Launch the built Blazonry app (Nuxt 4 server with the Mastra interv
 
 # Verify Blazonry
 
-Blazonry is a Nuxt 4 app: pages in `app/`, one streaming route `POST /api/agent` in `server/` that runs a Mastra agent and speaks AG-UI over server-sent events. Verification drives the **built** server (`.output/`), not `pnpm dev`: a traced build once failed on the first agent call while dev and the unit tests passed.
+Blazonry is a Nuxt 4 app: pages in `app/`, one streaming route per project, `POST /api/projects/<id>/interview`, in `server/` that runs a Mastra agent and speaks AG-UI over server-sent events. Verification drives the **built** server (`.output/`), not `pnpm dev`: a traced build once failed on the first agent call while dev and the unit tests passed.
 
 Every command runs from the repo root. Each launch is its own instance (free port, own state under `.verify/`), so two runs never share anything and you never drive a server you did not start.
 
@@ -17,7 +17,7 @@ Every command runs from the repo root. Each launch is its own instance (free por
 
 It starts `node .output/server/index.mjs` on a free port with `BLAZONRY_MODEL` empty (the scripted model: no provider key, no cost, fixed answers), its own empty data directory (`.verify/runs/<run-id>/data`) and its own setup token (kept in `state.json`). The URL uses `localhost`, because a passkey needs a domain name. It returns only when the session route answers, `/login` answers and the agent route refuses a visitor who is not signed in, and prints `RUN_ID=`, `URL=` and `STATE=`. A run of the agent itself needs a signed-in user, so the journeys prove it. Keep the `RUN_ID`: every other step takes it. A failed launch prints the server log and stops what it started.
 
-Accounts, projects and keys live in the instance's own SQLite database; the decisions of the interview spike still live in server memory, per user (`D1`, `D2`, ... count up per user within one instance). A fresh launch starts empty.
+Accounts, projects and keys live in the instance's own SQLite database; so do the brand books (one structured document per project), the answered and skipped questions and the section hand-overs. A fresh launch starts empty.
 
 ## Doctor
 
@@ -25,7 +25,7 @@ Accounts, projects and keys live in the instance's own SQLite database; the deci
 .claude/skills/verify-blazonry/scripts/doctor.sh "$RUN_ID"
 ```
 
-Read-only. Passes when the recorded process is alive and is our server, the port belongs to that pid, `/`, `/nl`, `/fr`, `/login` and `/setup` answer 200, the session route answers, the agent route and the project list refuse a visitor who is not signed in, the data directory holds a database and a secret file of mode 600, and the build is not older than `app/`, `server/`, `i18n/`, `public/`, `scripts/`, `branding/brand.tokens.json`, `nuxt.config.ts`, `package.json` or the lockfile. Run it first whenever anything looks off. A stale build fails it: rebuild before you believe any proof.
+Read-only. Passes when the recorded process is alive and is our server, the port belongs to that pid, `/`, `/nl`, `/fr`, `/login` and `/setup` answer 200, the session route answers, the interview route and the project list refuse a visitor who is not signed in, the data directory holds a database and a secret file of mode 600, and the build is not older than `app/`, `server/`, `i18n/`, `public/`, `scripts/`, `branding/brand.tokens.json`, `nuxt.config.ts`, `package.json` or the lockfile. Run it first whenever anything looks off. A stale build fails it: rebuild before you believe any proof.
 
 ## Drive
 
@@ -41,17 +41,20 @@ node .claude/skills/verify-blazonry/scripts/drive.mjs "$RUN_ID" <journey>
 | `account` | [accounts](features/accounts.md) | browser `/account`, recovery link |
 | `home` | [home](features/home.md) | browser `/`, header button as a visitor |
 | `marketing-locales` | [marketing](features/marketing.md) | browser `/`, `/nl`, `/fr`, header language links |
-| `interview-accept` | [interview](features/interview.md) | signed-in owner, browser `/spike`, "Accept recommendation" |
-| `interview-edit` | [interview](features/interview.md) | signed-in owner, browser `/spike`, "Edit", "Use my answer" |
-| `agent-stream` | [agent-stream](features/agent-stream.md) | HTTP `POST /api/agent`, with and without a session |
+| `interview-accept` | [interview](features/interview.md) | owner, a new project's `/interview`, "Accept recommendation" |
+| `interview-edit` | [interview](features/interview.md) | owner, a new project's `/interview`, "Edit", "Use my answer" |
+| `interview-skip-why` | [interview](features/interview.md) | owner, "Why do we ask this?", "Skip" |
+| `delegation` | [delegation](features/delegation.md) | owner hands Audience to the collaborator on `/brand`; the collaborator answers; the owner goes on (once per instance, after `projects`) |
+| `brand-book` | [brand-book](features/brand-book.md) | owner, `/brand`, "Export brand.md", "Import the file" |
+| `agent-stream` | [agent-stream](features/agent-stream.md) | HTTP `POST /api/projects/<id>/interview`, with and without a session |
 
-Read [features/README.md](features/README.md) before driving: it holds the baseline and conventions, and each feature file says what proves it. Selectors are ARIA roles and accessible names, plus the `data-testid` values `question-card`, `agent-said`, `decision`, `invitation-link`, `person`, `project`, `grant-state` and `read-only`. Each browser has a virtual passkey device; the passkeys of the people each journey makes are kept in `.verify/runs/<run-id>/people.json`, so run the journeys in the order of the table (`onboarding` first). Exit code 0 means every assertion held.
+Read [features/README.md](features/README.md) before driving: it holds the baseline and conventions, and each feature file says what proves it. Selectors are ARIA roles and accessible names, plus the `data-testid` values `question-card`, `why`, `agent-said`, `decision`, `progress`, `phase`, `book-facts`, `section-<key>`, `assignee`, `imported`, `import-issues`, `invitation-link`, `person`, `project`, `grant-state` and `read-only`. Each browser has a virtual passkey device; the passkeys of the people each journey makes are kept in `.verify/runs/<run-id>/people.json`, so run the journeys in the order of the table (`onboarding` first). Exit code 0 means every assertion held.
 
 `pnpm test:e2e` and `pnpm vitest run` are the repo's own tests. They start their own server on port 3100, with their own data directory (`.data-e2e`) and setup token, and stay green independently; they are not proof for a verification run.
 
 ## Evidence
 
-Each journey writes to `.verify/artifacts/<run-id>/<journey>/`: an ARIA snapshot (with the URL) and a full-page screenshot per step, every `/api/agent` response as `agent-run-<n>.sse`, and `result.json` with the feature ID, the entry point and the verdict.
+Each journey writes to `.verify/artifacts/<run-id>/<journey>/`: an ARIA snapshot (with the URL) and a full-page screenshot per step, every interview run's response as `agent-run-<n>.sse`, and `result.json` with the feature ID, the entry point and the verdict.
 
 - Exercise the user path: click the buttons, send the HTTP request. Never call internals, and never seed state through anything but the UI or the route.
 - Capture the action and the result: the question card before the answer, the decision after it.

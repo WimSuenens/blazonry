@@ -2,9 +2,10 @@ import { Agent } from '@mastra/core/agent'
 import { createTool } from '@mastra/core/tools'
 import { MastraAgent } from '@ag-ui/mastra'
 import { z } from 'zod'
+import { INSTRUCTIONS } from '../interview/instructions'
+import { interviewState, measureContrast, setColours, setFonts, setName, writeDecision } from '../interview/session'
+import type { Ctx } from '../interview/session'
 import { scriptedModel } from './scripted-model'
-
-export interface Decision { id: string, section: string, text: string, status: 'draft' }
 
 type Model = ConstructorParameters<typeof Agent>[0]['model']
 
@@ -13,25 +14,60 @@ export function resolveModel(id = process.env.BLAZONRY_MODEL): Model {
   return (id && id.length > 0 ? id : scriptedModel()) as Model
 }
 
-export function createInterviewer(options: { model?: Model, decisions?: Decision[] } = {}) {
-  const decisions = options.decisions ?? []
-  const writeDecision = createTool({
-    id: 'write_decision',
-    description: 'Write one counted decision into the brand book. It starts as a draft.',
-    inputSchema: z.object({ section: z.string(), text: z.string() }),
-    outputSchema: z.object({ id: z.string(), status: z.literal('draft') }),
-    execute: async ({ section, text }) => {
-      const id = `D${decisions.length + 1}`
-      decisions.push({ id, section, text, status: 'draft' })
-      return { id, status: 'draft' as const }
-    }
-  })
-  const agent = new Agent({
-    id: 'interviewer',
-    name: 'Interviewer',
-    instructions: 'You interview the owner of a company about its brand. Show each question with the ask_question tool and a recommended answer. When the owner answers, write the answer down with write_decision.',
-    model: options.model ?? resolveModel(),
-    tools: { write_decision: writeDecision }
-  })
-  return { agent: new MastraAgent({ agent, resourceId: 'spike', streamServerToolCalls: true }), decisions }
+const colour = z.object({ role: z.string().min(1), name: z.string().min(1), hex: z.string().regex(/^#[0-9A-Fa-f]{6}$/) })
+const font = z.object({ role: z.string().min(1), family: z.string().min(1), licence: z.enum(['open', 'licensed', 'system']), file: z.string().optional(), fallback: z.enum(['serif', 'sans-serif', 'monospace', 'system-ui', 'cursive', 'fantasy']).optional() })
+
+// One interviewer for one person on one project. Its tools act on that project's brand book through the same rules
+// as everything else (session.ts); the question card is a tool the browser owns.
+export function createInterviewer(ctx: Ctx, options: { model?: Model } = {}) {
+  const withState = <T extends object>(result: T) => ({ ...result, state: interviewState(ctx) })
+  const tools = {
+    get_interview_state: createTool({
+      id: 'get_interview_state',
+      description: 'The state of the interview for this person: the phase, the next question with the reason we ask it, the decisions so far and the progress. Call it first, and whenever you need to know what is next.',
+      inputSchema: z.object({}),
+      execute: async () => interviewState(ctx)
+    }),
+    write_decision: createTool({
+      id: 'write_decision',
+      description: 'Write the owner\'s answer to a question as one counted decision. It starts as a draft. Returns the new state, including the next question.',
+      inputSchema: z.object({ question: z.string(), text: z.string() }),
+      execute: async input => withState(writeDecision(ctx, input))
+    }),
+    set_name: createTool({
+      id: 'set_name',
+      description: 'Set the name of the brand, after the owner chose one in Naming.',
+      inputSchema: z.object({ name: z.string().min(1).max(100) }),
+      execute: async ({ name }) => {
+        setName(ctx, name)
+        return withState({ ok: true })
+      }
+    }),
+    set_colours: createTool({
+      id: 'set_colours',
+      description: 'Set the palette of the brand: every colour with its role, name and hex value. Replaces the list. It needs a background and a text role.',
+      inputSchema: z.object({ colours: z.array(colour).min(2).max(8) }),
+      execute: async ({ colours }) => {
+        setColours(ctx, colours)
+        return withState({ ok: true })
+      }
+    }),
+    set_fonts: createTool({
+      id: 'set_fonts',
+      description: 'Set the fonts of the brand: each with role, family, licence and, when known, a generic fallback family. Replaces the list.',
+      inputSchema: z.object({ fonts: z.array(font).min(1).max(4) }),
+      execute: async ({ fonts }) => {
+        setFonts(ctx, fonts)
+        return withState({ ok: true })
+      }
+    }),
+    measure_contrast: createTool({
+      id: 'measure_contrast',
+      description: 'Measure the contrast ratio of every pair of a palette and say what each pair may be used for. Call it before writing any Colour decision.',
+      inputSchema: z.object({ colours: z.array(z.object({ role: z.string(), hex: z.string().regex(/^#[0-9A-Fa-f]{6}$/) })).min(2) }),
+      execute: async ({ colours }) => ({ pairs: measureContrast(colours) })
+    })
+  }
+  const agent = new Agent({ id: 'interviewer', name: 'Interviewer', instructions: INSTRUCTIONS, model: options.model ?? resolveModel(), tools })
+  return { agent: new MastraAgent({ agent, resourceId: `${ctx.projectId}:${ctx.user.id}`, streamServerToolCalls: true }) }
 }

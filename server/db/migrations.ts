@@ -96,5 +96,38 @@ export const migrations: Migration[] = [
         value TEXT NOT NULL
       );
     `
+  },
+  {
+    id: 2,
+    name: 'brand books, interview progress and delegation',
+    sql: `
+      -- The brand book of a project, as the structure of branding/brand.md (see server/interview/brand.ts).
+      -- next_decision is the highest decision number ever given: a number is never reused.
+      CREATE TABLE brand_docs (
+        project_id TEXT PRIMARY KEY REFERENCES projects (id) ON DELETE CASCADE,
+        doc TEXT NOT NULL,
+        next_decision INTEGER NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+
+      -- A question is open until it has a row: answered with a decision, or skipped and put aside.
+      CREATE TABLE question_states (
+        project_id TEXT NOT NULL REFERENCES projects (id) ON DELETE CASCADE,
+        question_id TEXT NOT NULL,
+        state TEXT NOT NULL CHECK (state IN ('answered', 'skipped')),
+        user_id TEXT NOT NULL REFERENCES users (id),
+        updated_at TEXT NOT NULL,
+        PRIMARY KEY (project_id, question_id)
+      );
+
+      -- A section the owner handed to a collaborator: one person per section.
+      CREATE TABLE section_assignments (
+        project_id TEXT NOT NULL REFERENCES projects (id) ON DELETE CASCADE,
+        section TEXT NOT NULL,
+        user_id TEXT NOT NULL REFERENCES users (id),
+        assigned_at TEXT NOT NULL,
+        PRIMARY KEY (project_id, section)
+      );
+    `
   }
 ]

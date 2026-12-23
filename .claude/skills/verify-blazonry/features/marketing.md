@@ -29,5 +29,5 @@ Preconditions:
 - The journey reads its expected text from the locale files, so it proves the page shows them; it cannot prove the Dutch and French are good. A native speaker has not read them.
 - The hero title "Say it once. Precisely." stays English in every language: the core line is brand text (D16) and no translation is decided.
 - The picture files are committed. After changing a demo component, `i18n` demo text or the tokens, run `pnpm screenshots` and then build again, or the page shows old pictures.
-- The "Try the interview" button leads to the spike, not to a real interview, and a visitor who is not signed in meets the sign-in page first.
+- The "Try the interview" button leads to the project list (`/projects`), and a visitor who is not signed in meets the sign-in page first.
 - Light theme only; dark mode needs its own brand decisions.

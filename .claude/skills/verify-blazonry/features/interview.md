@@ -1,33 +1,36 @@
 # Interview
 
-The owner starts the interview, gets one question card with a recommended answer, accepts or edits it, and sees the answer written down as a draft decision.
+The owner of a project answers 36 questions of strategy and identity, one card at a time. Each answer becomes a numbered draft decision in the project's brand book. A card carries a recommended answer and a closed note, "Why do we ask this?".
 
 ## Sub-features
 
 - `interview-start` starts a run and shows the question card (title, body, recommended answer).
 - `interview-accept` takes the recommendation as the answer.
 - `interview-edit` replaces the answer with the owner's own text first.
-- `interview-skip` skips the card (see Gotchas).
-- `interview-decision` lists the written decision with its number, status `draft`, section and text.
+- `interview-why` opens the note that says why the question is asked.
+- `interview-skip` skips the card: nothing is written, the question counts as skipped and comes back only when nothing else is open.
+- `interview-progress` shows `<n> of 36 questions answered, <m> skipped.` and the decisions written so far.
+- `interview-order` follows the order of the branding plugin; Naming, Colour and Type wait for Audience, Personality and tone and Core message, Imagery waits for Colour.
 
 ## How to get to it (user POV)
 
-- Sign in with a passkey (owner), open `/spike` and choose the button `Start the interview`. A visitor who is not signed in is sent to `/login` first.
+- Sign in with a passkey (owner), open `/projects`, open a project and follow `Start the interview`, then press `Start the interview` on `/projects/<id>/interview`. A visitor who is not signed in is sent to `/login` first. An administrator without a grant has no access; one with a grant can read but not interview.
 
 ## Driving it with drive.mjs
 
 Preconditions:
 
 - A launched instance; `doctor.sh` passes.
-- The owner exists with a passkey: `onboarding` ran on this instance. The journey signs in with that passkey before it opens `/spike`.
-- The page `/spike` has not been used on this instance in the same browser session (each journey opens a fresh browser).
+- The owner exists with a passkey: `onboarding` ran on this instance. Each journey makes a project of its own, so the first card is always `Why does the company exist?`.
 
-- **Accept.** `node .claude/skills/verify-blazonry/scripts/drive.mjs "$RUN_ID" interview-accept`. The card named `Why does the company exist?` appears; after `Accept recommendation` the status line reads `Written down as a draft decision.` and one `decision` shows the recommended text and `draft`; the card is gone.
+- **Accept.** `node .claude/skills/verify-blazonry/scripts/drive.mjs "$RUN_ID" interview-accept`. After `Accept recommendation` the status line reads `Written down as a draft decision.`, one `decision` shows the recommended text and `draft`, the progress reads `1 of 36 questions answered, 0 skipped.` and the next card is `What will the company refuse?`.
 - **Edit.** `... "$RUN_ID" interview-edit`. After `Edit`, a textbox named `Your answer` appears; after `Use my answer` the decision shows `We fix bikes within two working days.`
-- **Proof.** `.verify/artifacts/<run-id>/<journey>/1-question-card.png`, `2-decision-written.png` (with `.aria.txt`) and `agent-run-1.sse`, `agent-run-2.sse`. The second transcript holds the `TOOL_CALL_RESULT` with the decision id and `draft`.
+- **Why and skip.** `... "$RUN_ID" interview-skip-why`. The note is closed until `Why do we ask this?` is pressed, then `why` shows the reason. `Skip` writes no decision (the exported `brand.md` holds none), the progress reads `0 of 36 questions answered, 1 skipped.` and the next card is shown.
+- **Proof.** `.verify/artifacts/<run-id>/<journey>/1-question-card.png`, `2-decision-written.png` (with `.aria.txt`) and `agent-run-1.sse`, `agent-run-2.sse`. The second transcript holds the `TOOL_CALL_RESULT` of `write_decision` with the decision id and `draft`.
 
 ## Gotchas
 
-- The scripted model asks the same question every time, so nothing here proves question variety. Only a real-model run would.
-- `Skip` is wired in the page, but the scripted model turns a skip into a decision whose text is the JSON `{"skipped":true}`. That is a limit of the script, not the intended behaviour, so there is no skip journey. Add one when skip semantics are built (slice 5), and do not report skip as verified before.
-- Decisions are in server memory: a restart empties them, and numbers keep counting within one instance.
+- The scripted model walks the real question bank but gives fixed answers, so nothing here proves the quality of a real model's recommendations, its follow-up questions or its translation of the "why" notes. Only a run with a real model and a key in a slot would.
+- Skip is applied by the server before the model runs, so it holds with any model. The journey proves the server side with the scripted model.
+- Approved decisions cannot be changed here: approval is slice 6.
+- The Logo section is not part of the interview yet (slice 7).

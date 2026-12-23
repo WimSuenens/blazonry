@@ -155,13 +155,6 @@
       }
     }
   },
-  "spike": {
-    "title": "Interview spike",
-    "text": "One question card, answered by the owner, written down as a draft decision.",
-    "start": "Start the interview",
-    "stopped": "The interview stopped",
-    "decisions": "Decisions"
-  },
   "roles": {
     "admin": "beheerder",
     "owner": "eigenaar",
@@ -253,6 +246,66 @@
     "grantOn": "De beheerder kan dit project lezen.",
     "grantOff": "De beheerder kan dit project niet lezen.",
     "grant": "De beheerder laten lezen",
-    "revokeGrant": "De toegang intrekken"
+    "revokeGrant": "De toegang intrekken",
+    "language": "Taal van het merkboek",
+    "brand": "Merkboek",
+    "bookLink": "Het merkboek openen",
+    "interview": "Interview"
+  },
+  "sections": {
+    "purpose": "Doel",
+    "audience": "Doelgroep",
+    "positioning": "Positionering",
+    "personality": "Persoonlijkheid en toon",
+    "core": "Kernboodschap",
+    "rules": "Regels",
+    "naming": "Naam",
+    "logo": "Logo",
+    "colour": "Kleur",
+    "type": "Lettertype",
+    "imagery": "Beeld"
+  },
+  "interview": {
+    "title": "Interview",
+    "back": "Terug naar het project",
+    "start": "Het interview starten",
+    "continue": "Het interview voortzetten",
+    "stop": "Nu stoppen",
+    "working": "De volgende vraag wordt klaargemaakt.",
+    "written": "Opgeschreven in deze sessie",
+    "stopped": "Het interview is gestopt",
+    "noAccess": "Je kunt dit project niet interviewen.",
+    "progress": "{answered} van {total} vragen beantwoord, {skipped} overgeslagen.",
+    "waiting": "Wat overblijft hangt af van secties die iemand anders beantwoordt: {sections}. Kom terug als ze klaar zijn.",
+    "done": "Elke vraag is beantwoord. De beslissingen blijven concept tot de eigenaars ze goedkeuren.",
+    "nothing": "Je hebt geen sectie gekregen. Vraag het aan de eigenaar."
+  },
+  "book": {
+    "title": "Merkboek van {name}",
+    "facts": "Status {status}, versie {version}, taal {language}.",
+    "export": "brand.md exporteren",
+    "exportText": "Het bestand volgt het brand.md-formaat van de branding-plugin. Importeer het terug en er gaat niets verloren.",
+    "colours": "Kleuren",
+    "fonts": "Lettertypes",
+    "changes": "Wijzigingen",
+    "noDecisions": "Nog geen beslissing.",
+    "sectionProgress": "{answered} van {total} vragen beantwoord, {skipped} overgeslagen.",
+    "edit": "Bewerken",
+    "save": "Bewaren",
+    "cancel": "Annuleren",
+    "remove": "Verwijderen",
+    "heldBy": "Toegewezen aan {name}.",
+    "takeBack": "Terugnemen",
+    "handBack": "Teruggeven",
+    "handTo": "{section} toewijzen aan",
+    "hand": "Toewijzen",
+    "import": "Een brand.md importeren",
+    "importText": "Kies een brand.md-bestand. Het wordt eerst gecontroleerd en met zijn fouten geweigerd als het niet geldig is.",
+    "importFile": "Kies een brand.md-bestand",
+    "importReplace": "De beslissingen in dit boek vervangen",
+    "importButton": "Het bestand importeren",
+    "imported": "Het merkboek is vervangen.",
+    "importFailed": "Het bestand is niet geïmporteerd.",
+    "line": "Regel {line}"
   }
 }
