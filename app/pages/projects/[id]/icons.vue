@@ -215,8 +215,14 @@ const remove = () => act('remove', async () => {
           </div>
         </li>
       </ul>
-      <p class="mt-8 max-w-[66ch] text-sm text-muted">
-        {{ t('icons.own') }}
+      <p class="mt-8 text-sm">
+        <NuxtLink
+          :to="localePath(`/projects/${id}/own-icons`)"
+          class="text-primary underline underline-offset-4"
+          data-testid="own-icons-link"
+        >
+          {{ t('ownIcons.link') }}
+        </NuxtLink>
       </p>
     </template>
   </UContainer>

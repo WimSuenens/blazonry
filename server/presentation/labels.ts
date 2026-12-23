@@ -30,7 +30,7 @@ export const WORDS = {
     colours: 'Colours', contrast: 'Contrast of every pair', pair: 'Pair', ratio: 'Ratio', allowed: 'Allowed use',
     any: 'Text at any size', large: 'Large text (24 px or more) and interface parts only', never: 'Never text, decoration only',
     embedded: 'Embedded in this file: {families}.', type: 'Type', specimen: 'Aa Bb Cc 0123456789', licence: 'Licence', notEmbedded: 'The fonts are not embedded in this file. A device without {families} shows a system font of the same kind.',
-    icons: 'Icons: {set}, {licence}, {source}', example: 'Example sentences and mock-ups join the style guide, once the brand is approved. They are outside this approval.',
+    icons: 'Icons: {set}, {licence}, {source}', ownIcons: 'Own icons: a concept drawn from the brand book. A designer should finish them.', example: 'Example sentences and mock-ups join the style guide, once the brand is approved. They are outside this approval.',
     section: 'Section', status: 'Status', statusDraft: 'draft', statusApproved: 'approved',
     how: 'Approving happens in Blazonry, by the owners. To propose a change, use “{give}” in this page, download the file and send it back to the owner. The file approves nothing by itself.',
     prev: 'Previous slide', next: 'Next slide', slides: 'Slides', progress: 'Progress'
@@ -47,7 +47,7 @@ export const WORDS = {
     colours: 'Kleuren', contrast: 'Contrast van elk paar', pair: 'Paar', ratio: 'Verhouding', allowed: 'Toegestaan gebruik',
     any: 'Tekst in elke grootte', large: 'Alleen grote tekst (24 px of meer) en onderdelen van de interface', never: 'Nooit tekst, alleen decoratie',
     embedded: 'In dit bestand ingesloten: {families}.', type: 'Letter', specimen: 'Aa Bb Cc 0123456789', licence: 'Licentie', notEmbedded: 'De lettertypen zitten niet in dit bestand. Een toestel zonder {families} toont een systeemlettertype van dezelfde soort.',
-    icons: 'Icons: {set}, {licence}, {source}', example: 'Voorbeeldzinnen en mock-ups komen in de stijlgids, zodra het merk is goedgekeurd. Ze vallen buiten deze goedkeuring.',
+    icons: 'Icons: {set}, {licence}, {source}', ownIcons: 'Eigen iconen: een concept, getekend uit het merkboek. Een ontwerper moet ze afwerken.', example: 'Voorbeeldzinnen en mock-ups komen in de stijlgids, zodra het merk is goedgekeurd. Ze vallen buiten deze goedkeuring.',
     section: 'Onderdeel', status: 'Status', statusDraft: 'concept', statusApproved: 'goedgekeurd',
     how: 'Goedkeuren gebeurt in Blazonry, door de eigenaars. Wil je iets wijzigen, gebruik dan “{give}” in deze pagina, download het bestand en stuur het terug naar de eigenaar. Het bestand keurt zelf niets goed.',
     prev: 'Vorige slide', next: 'Volgende slide', slides: 'Slides', progress: 'Voortgang'
@@ -64,7 +64,7 @@ export const WORDS = {
     colours: 'Couleurs', contrast: 'Contraste de chaque paire', pair: 'Paire', ratio: 'Rapport', allowed: 'Usage permis',
     any: 'Texte de toute taille', large: 'Grand texte (24 px ou plus) et éléments d’interface seulement', never: 'Jamais du texte, décoration seulement',
     embedded: 'Intégrées à ce fichier : {families}.', type: 'Typographie', specimen: 'Aa Bb Cc 0123456789', licence: 'Licence', notEmbedded: 'Les polices ne sont pas intégrées à ce fichier. Un appareil sans {families} affiche une police système du même genre.',
-    icons: 'Icons: {set}, {licence}, {source}', example: 'Les phrases d’exemple et les maquettes rejoignent le guide de style, une fois la marque approuvée. Elles sont hors de cette approbation.',
+    icons: 'Icons: {set}, {licence}, {source}', ownIcons: 'Icônes propres : un concept dessiné à partir du livre de marque. Un designer doit les terminer.', example: 'Les phrases d’exemple et les maquettes rejoignent le guide de style, une fois la marque approuvée. Elles sont hors de cette approbation.',
     section: 'Rubrique', status: 'Statut', statusDraft: 'brouillon', statusApproved: 'approuvé',
     how: 'L’approbation se fait dans Blazonry, par les propriétaires. Pour proposer un changement, utilisez « {give} » dans cette page, téléchargez le fichier et renvoyez-le au propriétaire. Le fichier n’approuve rien par lui-même.',
     prev: 'Diapositive précédente', next: 'Diapositive suivante', slides: 'Diapositives', progress: 'Progression'

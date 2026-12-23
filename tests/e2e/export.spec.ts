@@ -168,3 +168,45 @@ test('an icon set is measured, and one that draws another stroke than the decisi
   // Only offered sets are read: nothing a person types becomes an address.
   expect((await page.request.post(`/api/projects/${other}/icons/measure`, { data: { prefix: '../../etc' } })).ok()).toBe(true)
 })
+
+test('own icons are drawn in three directions on the decided stroke, one is kept for each concept, and they reach the pages and the folder', async ({ page }) => {
+  // The previous test chose Heroicons (1.5 px) for this project; no model is set, so the drawings are placeholders.
+  await page.goto(`/projects/${projectId}/icons`)
+  await page.getByTestId('own-icons-link').click()
+  await expect(page.getByTestId('own-rules')).toContainText('24 px grid with a 1.5 px stroke, as measured for the library set')
+  await page.getByTestId('own-concepts').fill('Repair\nWheel\nWarranty')
+  await page.getByTestId('own-draw').click()
+  await expect(page.getByTestId('own-error')).toContainText('Name 4 to 8 concepts')
+
+  await page.getByTestId('own-concepts').fill('Repair\nWheel\nWarranty\nWorkshop')
+  await page.getByTestId('own-draw').click()
+  await expect(page.getByTestId('own-row')).toHaveCount(4)
+  await expect(page.getByTestId('own-placeholder')).toBeVisible()
+  await expect(page.getByTestId('own-cell')).toHaveCount(12)
+  for (const img of await page.getByTestId('own-cell').locator('img').all()) expect(await img.evaluate(i => (i as HTMLImageElement).complete && (i as HTMLImageElement).naturalWidth > 0)).toBe(true)
+
+  // Two directions merged: the set is one hand, so it is kept.
+  await page.getByLabel('wheel, direction B').check()
+  await page.getByTestId('own-save').click()
+  await expect(page.getByTestId('own-icon')).toHaveCount(4)
+  await expect(page.getByTestId('own-kept')).toContainText('A concept. A designer should finish the set')
+  const book = await (await page.request.get(`/api/projects/${projectId}/brand.md`)).text()
+  expect(book).toMatch(/- set: Export shop icons\n {4}source: custom\n {4}path: assets\/icons\n {4}size: 24\n {4}stroke: 1.5/)
+  expect(book).toContain('- set: Heroicons')
+  for (const html of ['presentation.html', 'guide.html']) {
+    const text = await (await page.request.get(`/api/projects/${projectId}/${html}`)).text()
+    expect(text.match(/data-icon-set="Export shop icons"/g)).toHaveLength(4)
+  }
+  const zip = names(Buffer.from(await (await page.request.get(`/api/projects/${projectId}/bundle.zip`)).body()))
+  expect(zip).toEqual(expect.arrayContaining(['branding/assets/icons/repair.svg', 'branding/assets/icons/workshop.svg', 'branding/assets/icons/icons.svg', 'branding/assets/icons/sheet.html']))
+
+  // A drawing that is not an icon of this set is refused when it is kept: nothing outside the drawn concepts is kept.
+  const refused = await page.request.post(`/api/projects/${projectId}/icons/own/save`, { data: { picks: { repair: 'A', wheel: 'Z' } } })
+  expect(refused.status()).toBe(400)
+  const unknown = await page.request.get(`/api/projects/${projectId}/icons/own/icon/..%2F..%2Fx.svg`)
+  expect(unknown.status()).toBe(404)
+
+  await page.getByRole('button', { name: 'Remove the set' }).click()
+  await expect(page.getByTestId('own-none')).toBeVisible()
+  expect(await (await page.request.get(`/api/projects/${projectId}/brand.md`)).text()).not.toContain('source: custom')
+})

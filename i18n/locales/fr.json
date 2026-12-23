@@ -494,7 +494,40 @@
     "currentLine": "{set}, grille de {size} px, trait de {stroke} px.",
     "specimens": "{count} icônes figurent dans la présentation et le guide, avec le texte de licence.",
     "noSpecimens": "Le texte de licence n’a pas pu être copié, donc aucune icône n’est copiée dans les fichiers. Les pages nomment seulement le jeu. Choisissez-le à nouveau une fois en ligne.",
-    "none": "Aucun jeu n’est encore choisi.",
-    "own": "Les icônes propres à cette marque sont dessinées à une étape ultérieure."
+    "none": "Aucun jeu n’est encore choisi."
+  },
+  "ownIcons": {
+    "back": "Retour aux icônes",
+    "title": "Icônes propres",
+    "intro": "Les icônes de bibliothèque couvrent les besoins courants. Ici le modèle dessine les quelques icônes que seule cette marque a : nommez quatre à huit concepts, comparez trois directions de style et gardez un dessin par concept.",
+    "rules": "Dessinées sur une grille de {size} px avec un trait de {stroke} px, {from}.",
+    "from": {
+      "library": "tel que mesuré pour le jeu de bibliothèque",
+      "own": "comme dans votre propre jeu",
+      "decision": "comme le disent les décisions Imagery"
+    },
+    "noRules": "La grille et le trait sont des décisions du livre de marque. Choisissez d’abord un jeu de bibliothèque, ou indiquez le trait dans une décision Imagery.",
+    "concepts": "Concepts, un par ligne",
+    "conceptsHelp": "Quatre à huit, une idée chacun, comme ce que la marque fait ou promet. Le modèle ne dessine que ce que disent vos décisions.",
+    "draw": "Dessiner les concepts",
+    "drawing": "Dessin en cours. Cela prend jusqu’à une minute.",
+    "again": "Dessiner à nouveau remplace les dessins ci-dessous.",
+    "placeholder": "Aucun modèle n’est réglé ici : ce sont donc des formes de remplacement. Elles montrent les contrôles et la mise en page, pas vos concepts.",
+    "direction": {
+      "A": "A · géométrique",
+      "B": "B · organique",
+      "C": "C · anguleux"
+    },
+    "dropped": "Écarté : il n’a pas passé les contrôles.",
+    "failed": "{direction} {name} a été écarté : {why}.",
+    "pick": "{name}, direction {direction}",
+    "save": "Garder ce jeu",
+    "saved": "Enregistré.",
+    "current": "Jeu gardé",
+    "none": "Aucune icône propre n’est encore gardée.",
+    "remove": "Retirer le jeu",
+    "status": "Un concept. Un designer doit terminer le jeu, et aucune forme n’a été comparée à des marques connues.",
+    "alt": "{name}, direction {direction}",
+    "link": "Dessiner des icônes que seule cette marque a"
   }
 }

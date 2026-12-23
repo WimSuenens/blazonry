@@ -494,7 +494,40 @@
     "currentLine": "{set}, raster van {size} px, lijndikte {stroke} px.",
     "specimens": "{count} iconen staan in de presentatie en de gids, met de licentietekst.",
     "noSpecimens": "De licentietekst kon niet gekopieerd worden, dus geen enkel icoon wordt in de bestanden gekopieerd. De pagina’s noemen alleen de set. Kies ze opnieuw als je online bent.",
-    "none": "Er is nog geen set gekozen.",
-    "own": "Iconen die alleen dit merk heeft, komen in een latere stap."
+    "none": "Er is nog geen set gekozen."
+  },
+  "ownIcons": {
+    "back": "Terug naar de iconen",
+    "title": "Eigen iconen",
+    "intro": "Bibliotheekiconen dekken de alledaagse behoeften. Hier tekent het model de paar iconen die alleen dit merk heeft: noem vier tot acht concepten, vergelijk drie stijlrichtingen en houd per concept één tekening.",
+    "rules": "Getekend op een raster van {size} px met een lijndikte van {stroke} px, {from}.",
+    "from": {
+      "library": "zoals gemeten voor de bibliotheekset",
+      "own": "zoals in je eigen set",
+      "decision": "zoals de beslissingen onder Imagery zeggen"
+    },
+    "noRules": "Het raster en de lijndikte zijn beslissingen van het merkboek. Kies eerst een bibliotheekset, of noem de lijndikte in een Imagery-beslissing.",
+    "concepts": "Concepten, één per regel",
+    "conceptsHelp": "Vier tot acht, elk één idee, zoals iets wat het merk doet of belooft. Het model tekent alleen wat je beslissingen zeggen.",
+    "draw": "Teken de concepten",
+    "drawing": "Aan het tekenen. Dit duurt tot een minuut.",
+    "again": "Opnieuw tekenen vervangt de tekeningen hieronder.",
+    "placeholder": "Hier is geen model ingesteld, dus dit zijn plaatsvervangende vormen. Ze tonen de controles en de indeling, niet je concepten.",
+    "direction": {
+      "A": "A · geometrisch",
+      "B": "B · organisch",
+      "C": "C · hoekig"
+    },
+    "dropped": "Weggelaten: het haalde de controles niet.",
+    "failed": "{direction} {name} is weggelaten: {why}.",
+    "pick": "{name}, richting {direction}",
+    "save": "Bewaar deze set",
+    "saved": "Bewaard.",
+    "current": "Bewaarde set",
+    "none": "Er zijn nog geen eigen iconen bewaard.",
+    "remove": "Verwijder de set",
+    "status": "Een concept. Een ontwerper moet de set afwerken, en geen enkele vorm is vergeleken met bekende merken.",
+    "alt": "{name}, richting {direction}",
+    "link": "Teken iconen die alleen dit merk heeft"
   }
 }

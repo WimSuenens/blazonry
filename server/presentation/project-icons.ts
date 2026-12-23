@@ -3,11 +3,12 @@ import type { Doc } from '../interview/brand'
 import { SETS, licenceFile, specimenSvg } from '../icons/library'
 import type { Measured, Specimen } from '../icons/library'
 import type { Store } from '../utils/store'
+import type { OwnAssets } from './project-own-icons'
 
 // What the pages and the folder hold of a library icon set: the specimens that were copied, with the licence text the set
 // came with. Both are kept at the moment the owner chooses the set, so a later change of the set upstream changes nothing here.
 export interface IconAssets { set: string, spdx: string | null, specimens: Specimen[], licenceName: string, licenceText: string }
-export interface Assets { logo?: string, icons?: IconAssets }
+export interface Assets { logo?: string, icons?: IconAssets, own?: OwnAssets }
 
 export const setNamed = (name: string) => SETS.find(s => s.name.toLowerCase() === name.trim().toLowerCase())
 

@@ -3,6 +3,7 @@ import { decisionsOf, facts } from '../interview/brand'
 import type { Doc } from '../interview/brand'
 import type { Assets } from './project-icons'
 import { specimenRow } from './project-icons'
+import { ownRow } from './project-own-icons'
 import { BASE_CSS, esc, fontLines, fontStack, langOf, sectionNameIn, theme, wordmarkOf } from './render'
 import type { EmbeddedFonts } from './render'
 import { GUIDE } from './guide-labels'
@@ -79,9 +80,10 @@ export function renderGuide(doc: Doc, fonts: EmbeddedFonts = { css: '', notes: [
     ? `<table><caption class="small">${esc(g.contrast)}</caption><thead><tr><th>${esc(g.pair)}</th><th>${esc(g.ratio)}</th><th>${esc(g.grade)}</th></tr></thead><tbody>${pairs.map(p => `<tr><td>${esc(p.a)} / ${esc(p.b)}</td><td>${shownRatio(p.ratio)}</td><td>${esc(grade(p.ratio))}</td></tr>`).join('')}</tbody></table>`
     : ''
   const specimens = f.fonts.map(x => `<div class="spec"><p class="small" style="margin:0">${esc(x.role)} · ${esc(x.family)} · ${esc(g.licence)}: ${esc(x.licence)}</p><span class="a" style="font-family:${esc(fontStack([x], /./, 'system-ui, sans-serif'))}">${esc(g.specimen)}</span></div>`).join('')
-  const icon = f.icons[0]
+  const icon = f.icons.find(i => i.source !== 'custom') ?? f.icons[0]
+  const library = icon && icon.source !== 'custom'
   const icons = icon
-    ? `<h3>${esc(g.iconsTitle)}</h3>${assets.icons ? specimenRow(assets.icons, icon.set) : ''}<p>${esc(icon.set)}. ${icon.size ? esc(fill(g.iconGrid, { size: icon.size })) : ''} ${icon.stroke ? esc(fill(g.iconStroke, { stroke: icon.stroke })) : ''}</p><p>${esc(g.iconNever)}</p><p class="small">${esc(fill(g.iconLine, { set: icon.set, licence: assets.icons?.spdx ?? icon.licence, source: icon.source }))}</p>`
+    ? `<h3>${esc(g.iconsTitle)}</h3>${assets.icons && library ? specimenRow(assets.icons, icon.set) : ''}${assets.own ? ownRow(assets.own, assets.own.set) : ''}<p>${esc(icon.set)}. ${icon.size ? esc(fill(g.iconGrid, { size: icon.size })) : ''} ${icon.stroke ? esc(fill(g.iconStroke, { stroke: icon.stroke })) : ''}</p><p>${esc(g.iconNever)}</p>${library ? `<p class="small">${esc(fill(g.iconLine, { set: icon.set, licence: assets.icons?.spdx ?? icon.licence, source: icon.source }))}</p>` : ''}${assets.own ? `<p class="small">${esc(assets.own.set)}. ${esc(g.ownIcons)}</p>` : ''}`
     : ''
   const checks = decisions.map(d => `<li data-decision="D${d.n}"><label><input type="checkbox"><span>${esc((g.q as Record<string, string>)[d.section]!.replace('{d}', `D${d.n}`))}</span></label><span class="small">D${d.n} · ${esc(d.text)}</span></li>`).join('')
   const changes = doc.sections.find(s => s.heading === 'Changes')?.lines.flatMap(l => ('x' in l && l.x.startsWith('- v') ? [l.x.replace(/^- /, '')] : [])) ?? []

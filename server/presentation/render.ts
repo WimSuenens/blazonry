@@ -3,6 +3,7 @@ import { decisionsOf, facts } from '../interview/brand'
 import type { Doc } from '../interview/brand'
 import { inlineLogo } from '../drawing/logo'
 import { specimenRow } from './project-icons'
+import { ownRow } from './project-own-icons'
 import type { Assets } from './project-icons'
 import en from '../../i18n/locales/en.json'
 import nl from '../../i18n/locales/nl.json'
@@ -205,7 +206,8 @@ export function renderPresentation(doc: Doc, fonts: EmbeddedFonts = { css: '', n
   const fontsFacts = f.fonts.length
     ? `<div class="panel spec" aria-label="${esc(w.type)}">${f.fonts.map(x => `<p style="margin:0 0 1rem"><span class="small">${esc(x.role)} · ${esc(x.family)} · ${esc(w.licence)}: ${esc(x.licence)}</span><br><span class="a" style="font-family:${esc(fontStack([x], /./, 'system-ui, sans-serif'))}">${esc(w.specimen)}</span></p>`).join('')}${fontLines(f.fonts.map(x => x.family), fonts, lang)}</div>`
     : ''
-  const iconLine = f.icons[0] ? `${assets.icons ? specimenRow(assets.icons, f.icons[0].set) : ''}<p class="small">${esc(fill(w.icons, { set: f.icons[0].set, licence: assets.icons?.spdx ?? f.icons[0].licence, source: f.icons[0].source }))}</p>` : ''
+  const library = f.icons.find(i => i.source !== 'custom')
+  const iconLine = `${assets.icons && library ? specimenRow(assets.icons, library.set) : ''}${assets.own ? ownRow(assets.own, assets.own.set) : ''}${library ? `<p class="small">${esc(fill(w.icons, { set: library.set, licence: assets.icons?.spdx ?? library.licence, source: library.source }))}</p>` : ''}${assets.own ? `<p class="small">${esc(assets.own.set)}. ${esc(w.ownIcons)}</p>` : ''}`
 
   const hasLogo = f.logo.length > 0
   const wordmark = hasLogo ? wordmarkOf(f, lang, assets.logo) : ''
