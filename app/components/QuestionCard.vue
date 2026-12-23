@@ -1,0 +1,92 @@
+<script setup lang="ts">
+interface Why { principle: string, grade: string, text: string }
+
+const props = defineProps<{ title: string, body: string, recommendation: string, why?: Why, busy?: boolean, whyOpen?: boolean }>()
+const emit = defineEmits<{ answer: [payload: { answer: string } | { skipped: true }] }>()
+
+const { t } = useI18n()
+const edited = ref(props.recommendation)
+const editing = ref(false)
+
+watch(() => props.recommendation, (value) => {
+  edited.value = value
+  editing.value = false
+})
+</script>
+
+<template>
+  <UCard data-testid="question-card">
+    <template #header>
+      <h2 class="font-serif text-h3">
+        {{ title }}
+      </h2>
+    </template>
+    <p>{{ body }}</p>
+    <p class="mt-4 text-sm text-muted">
+      {{ t('card.recommended') }}
+    </p>
+    <p class="font-medium">
+      {{ recommendation }}
+    </p>
+    <UFormField
+      v-if="editing"
+      :label="t('card.yourAnswer')"
+      class="mt-4"
+    >
+      <UTextarea
+        v-model="edited"
+        class="w-full"
+      />
+    </UFormField>
+    <details
+      v-if="why"
+      class="mt-4 border-t border-default pt-3 text-sm"
+      :open="whyOpen"
+    >
+      <summary class="cursor-pointer font-medium">
+        {{ t('card.why') }}
+      </summary>
+      <p class="mt-2">
+        <span class="text-muted">{{ t('card.principle') }}:</span> {{ why.principle }}.
+        <span class="text-muted">{{ t('card.grade') }}:</span> {{ t(`grades.${why.grade}`) }}.
+      </p>
+      <p class="mt-1">
+        {{ why.text }}
+      </p>
+    </details>
+    <template #footer>
+      <div class="flex flex-wrap gap-2">
+        <UButton
+          v-if="!editing"
+          :loading="busy"
+          @click="emit('answer', { answer: recommendation })"
+        >
+          {{ t('card.accept') }}
+        </UButton>
+        <UButton
+          v-if="!editing"
+          color="neutral"
+          variant="outline"
+          @click="editing = true"
+        >
+          {{ t('card.edit') }}
+        </UButton>
+        <UButton
+          v-if="editing"
+          :loading="busy"
+          :disabled="!edited.trim()"
+          @click="emit('answer', { answer: edited.trim() })"
+        >
+          {{ t('card.use') }}
+        </UButton>
+        <UButton
+          color="neutral"
+          variant="ghost"
+          @click="emit('answer', { skipped: true })"
+        >
+          {{ t('card.skip') }}
+        </UButton>
+      </div>
+    </template>
+  </UCard>
+</template>

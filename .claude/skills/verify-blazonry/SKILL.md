@@ -25,7 +25,7 @@ The decisions live in server memory today. A fresh launch starts empty, and deci
 .claude/skills/verify-blazonry/scripts/doctor.sh "$RUN_ID"
 ```
 
-Read-only. Passes when the recorded process is alive and is our server, the port belongs to that pid, `/spike` answers 200, the agent route starts a run, and the build is not older than `app/`, `server/`, `nuxt.config.ts`, `package.json` or the lockfile. Run it first whenever anything looks off. A stale build fails it: rebuild before you believe any proof.
+Read-only. Passes when the recorded process is alive and is our server, the port belongs to that pid, `/`, `/nl`, `/fr` and `/spike` answer 200, the agent route starts a run, and the build is not older than `app/`, `server/`, `i18n/`, `public/`, `scripts/`, `branding/tokens.json`, `nuxt.config.ts`, `package.json` or the lockfile. Run it first whenever anything looks off. A stale build fails it: rebuild before you believe any proof.
 
 ## Drive
 
@@ -36,6 +36,7 @@ node .claude/skills/verify-blazonry/scripts/drive.mjs "$RUN_ID" <journey>
 | Journey | Feature | Entry point |
 |---|---|---|
 | `home` | [home](features/home.md) | browser `/` |
+| `marketing-locales` | [marketing](features/marketing.md) | browser `/`, `/nl`, `/fr`, header language links |
 | `interview-accept` | [interview](features/interview.md) | browser `/spike`, "Accept recommendation" |
 | `interview-edit` | [interview](features/interview.md) | browser `/spike`, "Edit", "Use my answer" |
 | `agent-stream` | [agent-stream](features/agent-stream.md) | HTTP `POST /api/agent` |

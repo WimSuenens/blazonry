@@ -16,7 +16,11 @@ pnpm dev                # http://localhost:3000, the interview spike is at /spik
 pnpm test               # unit tests (Vitest)
 pnpm test:e2e           # builds the server and drives it in a browser (Playwright)
 pnpm lint && pnpm typecheck
+pnpm tokens            # app/assets/css/tokens.css from branding/tokens.json (build does it too)
+pnpm screenshots       # photographs the demo components for the marketing page into public/screens/
 ```
+
+The marketing page is in English (`/`), Dutch (`/nl`) and French (`/fr`); its texts are in `i18n/locales/`. It is styled from the brand: `branding/brand.md` holds the decisions and `branding/tokens.json` the colours and fonts. The pictures on the page are the app's own components in demo mode (`/demo/<name>`); run `pnpm screenshots` after changing one, then build again.
 
 Without `BLAZONRY_MODEL` the interviewer runs on a scripted model (see `.env.example`).
 

@@ -34,7 +34,7 @@ curl -sf "$url/spike" > /dev/null 2>&1 || { echo "server never answered on $url"
 first="$(curl -s -m 20 -X POST "$url/api/agent" -H 'content-type: application/json' -H 'accept: text/event-stream' -d "$smoke" | head -c 400 || true)"
 grep -q RUN_STARTED <<< "$first" || { echo "the agent route did not start a run:" >&2; echo "$first" >&2; tail -20 "$run_dir/server.log" >&2; stop; exit 1; }
 
-dirty=false; [[ -n "$(git status --porcelain -- app server nuxt.config.ts package.json 2>/dev/null)" ]] && dirty=true
+dirty=false; [[ -n "$(git status --porcelain -- app server i18n public scripts nuxt.config.ts package.json 2>/dev/null)" ]] && dirty=true
 printf '{"runId":"%s","pid":%s,"port":%s,"url":"%s","model":"scripted","gitSha":"%s","dirty":%s,"startedAt":"%s"}\n' \
   "$run_id" "$pid" "$port" "$url" "$(git rev-parse --short HEAD 2>/dev/null || echo none)" "$dirty" "$(date -u +%FT%TZ)" > "$run_dir/state.json"
 echo "RUN_ID=$run_id"
