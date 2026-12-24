@@ -7,13 +7,15 @@ Everyone signs in with a passkey. A new installation has no administrator: the f
 - `setup-admin` a visitor to an installation with no administrator is sent to `/setup`; a wrong setup token is refused; the right one creates the one administrator with a passkey and signs in.
 - `setup-closed` a second administrator is refused (HTTP 409), whatever the token.
 - `invite-owner` the administrator makes a link for an email address; the invited person joins with a name and a passkey, as owner.
+- `invite-arrives` a person who joins with one project lands in its workshop, at the next step if there is one; without a project, on the list.
 - `invite-once` the link works once; afterwards it says it is not valid any more.
-- `sign-in-out` signing out ends the session; signing in again needs the passkey; a device without the passkey is refused.
+- `sign-in-out` signing out ends the session; signing in again needs the passkey; a device without the passkey is refused, in a plain sentence and not in the browser's own words.
 - `passkeys` the owner adds a passkey on a second device and removes it; the last passkey cannot be removed.
-- `recovery` the administrator makes a recovery link for someone; a new device creates a new passkey from it and is signed in; the link works once.
+- `recovery` the administrator makes a recovery link for someone; a new device creates a new passkey from it and is signed in; the link works once. The link shows under the person it is for, and `Copy` says that it copied.
 
 ## How to get to it (user POV)
 
+- Setting up, an invitation and signing in share one layout (`door`): the shield is empty on a new installation, hatched for an invitation, full for signing in.
 - Open any app page: `/setup` on a new installation, `/login` otherwise. The invitation and recovery links are `/invite/<token>`. Passkeys are on `/account`, recovery links on `/admin`.
 
 ## Driving it with drive.mjs

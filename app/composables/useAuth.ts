@@ -22,7 +22,19 @@ export async function api<T>(url: string, options: { method?: 'GET' | 'POST' | '
   }
 }
 
+// The browser's own words about a passkey are English, technical and end in a link. The person gets a sentence.
+async function withPasskey<T>(ask: () => Promise<T>, say: (key: string) => string): Promise<T> {
+  try {
+    return await ask()
+  } catch (error) {
+    const known = { NotAllowedError: 'passkey.notAllowed', InvalidStateError: 'passkey.already' }[(error as Error).name]
+    throw new Error(say(known ?? 'passkey.other'), { cause: error })
+  }
+}
+
 export function useAuth() {
+  const { $i18n } = useNuxtApp()
+  const say = (key: string) => $i18n.t(key)
   const state = useState<SessionState>('session', () => ({ loaded: false, setupNeeded: false, user: null }))
   const localePath = useLocalePath()
 
@@ -46,13 +58,13 @@ export function useAuth() {
   // Create a passkey on this device: ask the server for options, let the browser make the credential, send it back.
   async function register<T>(optionsUrl: string, optionsBody: unknown, verifyUrl: string, verifyBody: Record<string, unknown> = {}): Promise<T> {
     const optionsJSON = await api<never>(optionsUrl, { method: 'POST', body: optionsBody })
-    const response = await startRegistration({ optionsJSON })
+    const response = await withPasskey(() => startRegistration({ optionsJSON }), say)
     return api<T>(verifyUrl, { method: 'POST', body: { response, ...verifyBody } })
   }
 
   async function signIn(): Promise<SessionUser> {
     const optionsJSON = await api<never>('/api/login/options', { method: 'POST', body: {} })
-    const response = await startAuthentication({ optionsJSON })
+    const response = await withPasskey(() => startAuthentication({ optionsJSON }), say)
     const user = await api<SessionUser>('/api/login/verify', { method: 'POST', body: { response } })
     state.value = { loaded: true, setupNeeded: false, user }
     return user

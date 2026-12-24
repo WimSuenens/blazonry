@@ -1,5 +1,5 @@
 <script setup lang="ts">
-definePageMeta({ auth: 'public' })
+definePageMeta({ auth: 'public', layout: 'door', door: 'approved' })
 const { t } = useI18n()
 const { signIn, arrival, state } = useAuth()
 const route = useRoute()
@@ -23,7 +23,7 @@ async function submit() {
 </script>
 
 <template>
-  <UContainer class="max-w-xl py-16">
+  <div>
     <h1 class="font-serif text-h2">
       {{ t('login.title') }}
     </h1>
@@ -58,5 +58,5 @@ async function submit() {
         {{ t('login.setupLink') }}
       </NuxtLink>
     </p>
-  </UContainer>
+  </div>
 </template>

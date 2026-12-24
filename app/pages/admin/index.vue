@@ -6,13 +6,15 @@ const { user } = useAuth()
 interface Person { id: string, email: string, name: string, role: string, disabled: boolean, passkeys: number, hasKey: boolean }
 interface Invitation { id: string, kind: string, email: string, status: string, expiresAt: string }
 interface Link { email: string, link: string }
+// Where the link shows: under the invitation form, or under the person it lets back in.
 
 const people = ref<Person[]>([])
 const invitations = ref<Invitation[]>([])
 const fallback = ref(true)
 const keys = reactive<Record<string, string>>({})
 const email = ref('')
-const link = ref<Link | null>(null)
+const link = ref<Link & { person: string | null } | null>(null)
+const editing = ref<string | null>(null)
 const error = ref('')
 
 async function load() {
@@ -34,21 +36,28 @@ async function act(work: () => Promise<unknown>) {
 }
 
 const invite = () => act(async () => {
-  link.value = await api<Link>('/api/invitations', { method: 'POST', body: { email: email.value } })
+  link.value = { ...await api<Link>('/api/invitations', { method: 'POST', body: { email: email.value } }), person: null }
   email.value = ''
 })
 const recover = (id: string) => act(async () => {
-  link.value = await api<Link>(`/api/admin/users/${id}/recovery`, { method: 'POST', body: {} })
+  link.value = { ...await api<Link>(`/api/admin/users/${id}/recovery`, { method: 'POST', body: {} }), person: id }
 })
 const revoke = (id: string) => act(() => api(`/api/invitations/${id}`, { method: 'DELETE' }))
 const disable = (person: Person) => act(() => api(`/api/admin/users/${person.id}/disabled`, { method: 'PUT', body: { disabled: !person.disabled } }))
 const setKey = (person: Person) => act(async () => {
   await api(`/api/admin/users/${person.id}/key`, { method: 'PUT', body: { key: keys[person.id] } })
   keys[person.id] = ''
+  editing.value = null
 })
 const removeKey = (person: Person) => act(() => api(`/api/admin/users/${person.id}/key`, { method: 'DELETE' }))
 const toggleFallback = (value: boolean) => act(() => api('/api/admin/settings', { method: 'PUT', body: { fallbackToInstallationKey: value } }))
-const copy = (text: string) => navigator.clipboard?.writeText(text)
+const open = computed(() => invitations.value.filter(i => i.status === 'open'))
+const closed = computed(() => invitations.value.filter(i => i.status !== 'open'))
+const kind = (i: Invitation) => i.kind === 'recovery' ? t('admin.recoveryKind') : t('admin.inviteKind')
+function edit(person: Person) {
+  editing.value = editing.value === person.id ? null : person.id
+  keys[person.id] = ''
+}
 </script>
 
 <template>
@@ -56,6 +65,9 @@ const copy = (text: string) => navigator.clipboard?.writeText(text)
     <h1 class="font-serif text-h2">
       {{ t('admin.title') }}
     </h1>
+    <p class="mt-2 max-w-[60ch]">
+      {{ t('admin.text') }}
+    </p>
     <UAlert
       v-if="error"
       class="mt-4"
@@ -64,165 +76,198 @@ const copy = (text: string) => navigator.clipboard?.writeText(text)
       :title="error"
     />
 
-    <section class="mt-10">
-      <h2 class="font-serif text-h3">
-        {{ t('admin.invite') }}
-      </h2>
-      <form
-        class="mt-3 flex flex-wrap items-end gap-3"
-        @submit.prevent="invite"
-      >
-        <UFormField :label="t('admin.email')">
-          <UInput
-            v-model="email"
-            type="email"
-            required
-          />
-        </UFormField>
-        <UButton type="submit">
-          {{ t('admin.createLink') }}
-        </UButton>
-      </form>
-      <div
-        v-if="link"
-        class="mt-4 border border-default p-4"
-        data-testid="invitation-link"
-      >
-        <p class="font-medium">
-          {{ t('admin.linkTitle', { email: link.email }) }}
-        </p>
-        <p class="text-sm text-muted">
-          {{ t('admin.linkText') }}
-        </p>
-        <div class="mt-2 flex gap-2">
-          <UInput
-            :model-value="link.link"
-            readonly
-            class="flex-1"
-            :aria-label="t('admin.linkTitle', { email: link.email })"
-          />
-          <UButton
-            color="neutral"
-            variant="outline"
-            @click="copy(link.link)"
+    <div class="mt-10 grid items-start gap-12 lg:grid-cols-[1fr_20rem]">
+      <!-- First on a phone and for a screen reader: on a new installation, inviting is the one thing to do. -->
+      <div class="grid gap-10 lg:order-2">
+        <section>
+          <h2 class="font-serif text-h3">
+            {{ t('admin.invite') }}
+          </h2>
+          <form
+            class="mt-3 grid gap-3"
+            @submit.prevent="invite"
           >
-            {{ t('admin.copy') }}
-          </UButton>
-        </div>
-      </div>
-    </section>
-
-    <section class="mt-10">
-      <h2 class="font-serif text-h3">
-        {{ t('admin.people') }}
-      </h2>
-      <ul class="mt-3 space-y-4">
-        <li
-          v-for="person in people"
-          :key="person.id"
-          class="border-t border-default pt-3"
-          data-testid="person"
-        >
-          <p>
-            <span class="font-medium">{{ person.name }}</span> · {{ person.email }} · {{ t(`roles.${person.role}`) }}
-            <UBadge
-              v-if="person.disabled"
-              class="ml-2"
-              color="neutral"
-              variant="outline"
-            >
-              {{ t('admin.disabled') }}
-            </UBadge>
-          </p>
-          <p class="text-sm text-muted">
-            {{ t('admin.passkeys', { n: person.passkeys }, person.passkeys) }} · {{ person.hasKey ? t('admin.keySet') : t('admin.keyNone') }}
-          </p>
-          <div class="mt-2 flex flex-wrap items-end gap-2">
-            <UFormField :label="t('admin.keyLabel', { name: person.name })">
+            <UFormField :label="t('admin.email')">
               <UInput
-                v-model="keys[person.id]"
-                type="password"
-                autocomplete="off"
+                v-model="email"
+                type="email"
+                class="w-full"
+                required
               />
             </UFormField>
             <UButton
-              size="sm"
-              :disabled="!keys[person.id]"
-              @click="setKey(person)"
+              type="submit"
+              class="justify-self-start"
             >
-              {{ t('admin.setKey') }}
+              {{ t('admin.createLink') }}
             </UButton>
-            <UButton
-              v-if="person.hasKey"
-              size="sm"
-              color="neutral"
-              variant="outline"
-              @click="removeKey(person)"
-            >
-              {{ t('admin.removeKey') }}
-            </UButton>
-            <UButton
-              size="sm"
-              color="neutral"
-              variant="outline"
-              @click="recover(person.id)"
-            >
-              {{ t('admin.recovery') }}
-            </UButton>
-            <UButton
-              v-if="person.id !== user?.id"
-              size="sm"
-              color="neutral"
-              variant="outline"
-              @click="disable(person)"
-            >
-              {{ person.disabled ? t('admin.enable') : t('admin.disable') }}
-            </UButton>
-          </div>
-        </li>
-      </ul>
-      <p class="mt-3 max-w-[66ch] text-sm text-muted">
-        {{ t('admin.keyText') }}
-      </p>
-    </section>
-
-    <section class="mt-10">
-      <h2 class="font-serif text-h3">
-        {{ t('admin.fallbackTitle') }}
-      </h2>
-      <p class="mt-2 max-w-[66ch]">
-        {{ t('admin.fallbackText') }}
-      </p>
-      <USwitch
-        class="mt-3"
-        :model-value="fallback"
-        :label="t('admin.fallbackToggle')"
-        @update:model-value="toggleFallback"
-      />
-    </section>
-
-    <section class="mt-10">
-      <h2 class="font-serif text-h3">
-        {{ t('admin.invitations') }}
-      </h2>
-      <ul class="mt-3 space-y-2">
-        <li
-          v-for="invitation in invitations"
-          :key="invitation.id"
-          class="flex flex-wrap items-center justify-between gap-2 border-t border-default pt-2"
-        >
-          <span>{{ invitation.email }} · {{ invitation.kind === 'recovery' ? t('admin.recoveryKind') : t('admin.inviteKind') }} · {{ t(`status.${invitation.status}`) }}</span>
-          <UButton
-            v-if="invitation.status === 'open'"
-            size="sm"
-            color="neutral"
-            variant="outline"
-            @click="revoke(invitation.id)"
+          </form>
+          <OneTimeLink
+            v-if="link && !link.person"
+            :email="link.email"
+            :link="link.link"
+          />
+          <ul
+            v-if="open.length"
+            class="mt-5 border-b border-default"
+            :aria-label="t('admin.invitations')"
           >
-            {{ t('admin.revoke') }}
-          </UButton>
-        </li>
-      </ul>
-    </section>
+            <li
+              v-for="invitation in open"
+              :key="invitation.id"
+              class="flex items-center justify-between gap-3 border-t border-default py-2 text-sm"
+              data-testid="open-invitation"
+            >
+              <span class="min-w-0 break-words">{{ invitation.email }}<span class="block text-muted">{{ kind(invitation) }}, {{ t(`status.${invitation.status}`) }}</span></span>
+              <UButton
+                size="sm"
+                color="neutral"
+                variant="outline"
+                @click="revoke(invitation.id)"
+              >
+                {{ t('admin.revoke') }}
+              </UButton>
+            </li>
+          </ul>
+          <details
+            v-if="closed.length"
+            class="mt-4 text-sm"
+          >
+            <summary class="cursor-pointer">
+              {{ t('admin.closed', { n: closed.length }) }}
+            </summary>
+            <ul class="mt-2 space-y-1 text-muted">
+              <li
+                v-for="invitation in closed"
+                :key="invitation.id"
+                class="break-words"
+              >
+                {{ invitation.email }}, {{ kind(invitation) }}, {{ t(`status.${invitation.status}`) }}
+              </li>
+            </ul>
+          </details>
+        </section>
+
+        <section>
+          <h2 class="font-serif text-h3">
+            {{ t('admin.fallbackTitle') }}
+          </h2>
+          <p class="mt-2 text-sm">
+            {{ t('admin.fallbackText') }}
+          </p>
+          <USwitch
+            class="mt-3"
+            :model-value="fallback"
+            :label="t('admin.fallbackToggle')"
+            @update:model-value="toggleFallback"
+          />
+        </section>
+      </div>
+
+      <section>
+        <h2 class="font-serif text-h3">
+          {{ t('admin.people') }}
+        </h2>
+        <ul class="mt-3 border-b border-default">
+          <li
+            v-for="person in people"
+            :key="person.id"
+            class="border-t border-default py-5"
+            data-testid="person"
+          >
+            <div class="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+              <div class="min-w-0">
+                <h3 class="font-serif text-lg font-semibold">
+                  {{ person.name }}
+                  <UBadge
+                    v-if="person.disabled"
+                    class="ml-2 font-sans"
+                    color="neutral"
+                    variant="outline"
+                  >
+                    {{ t('admin.disabled') }}
+                  </UBadge>
+                </h3>
+                <p class="break-words">
+                  {{ person.email }}
+                </p>
+                <p class="text-sm text-muted">
+                  {{ t(`roles.${person.role}`) }} · {{ t('admin.passkeys', { n: person.passkeys }, person.passkeys) }} · {{ person.hasKey ? t('admin.keySet') : t('admin.keyNone') }}
+                </p>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <UButton
+                  size="sm"
+                  color="neutral"
+                  variant="outline"
+                  :aria-expanded="editing === person.id"
+                  @click="edit(person)"
+                >
+                  {{ person.hasKey ? t('admin.changeKey') : t('admin.addKey') }}
+                </UButton>
+                <UButton
+                  size="sm"
+                  color="neutral"
+                  variant="outline"
+                  @click="recover(person.id)"
+                >
+                  {{ t('admin.recovery') }}
+                </UButton>
+                <UButton
+                  v-if="person.id !== user?.id"
+                  size="sm"
+                  color="neutral"
+                  variant="ghost"
+                  @click="disable(person)"
+                >
+                  {{ person.disabled ? t('admin.enable') : t('admin.disable') }}
+                </UButton>
+              </div>
+            </div>
+            <form
+              v-if="editing === person.id"
+              class="mt-4 rounded-sm border border-default p-4"
+              data-testid="key-form"
+              @submit.prevent="setKey(person)"
+            >
+              <UFormField :label="t('admin.keyLabel', { name: person.name })">
+                <UInput
+                  v-model="keys[person.id]"
+                  type="password"
+                  class="w-full max-w-md"
+                  autocomplete="off"
+                />
+              </UFormField>
+              <p class="mt-2 max-w-[60ch] text-sm text-muted">
+                {{ t('admin.keyText') }}
+              </p>
+              <div class="mt-3 flex flex-wrap gap-2">
+                <UButton
+                  type="submit"
+                  size="sm"
+                  :disabled="!keys[person.id]"
+                >
+                  {{ t('admin.setKey') }}
+                </UButton>
+                <UButton
+                  v-if="person.hasKey"
+                  size="sm"
+                  color="neutral"
+                  variant="outline"
+                  @click="removeKey(person)"
+                >
+                  {{ t('admin.removeKey') }}
+                </UButton>
+              </div>
+            </form>
+            <OneTimeLink
+              v-if="link?.person === person.id"
+              :email="link.email"
+              :link="link.link"
+            />
+          </li>
+        </ul>
+      </section>
+    </div>
   </UContainer>
 </template>

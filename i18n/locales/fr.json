@@ -256,7 +256,8 @@
     "button": "Créer le compte avec une passkey",
     "recoveryButton": "Créer la nouvelle passkey",
     "invalid": "Ce lien n'est plus valable. Demandez-en un nouveau.",
-    "failed": "L'invitation a échoué"
+    "failed": "L'invitation a échoué",
+    "invalidTitle": "Ce lien ne fonctionne pas"
   },
   "account": {
     "title": "Votre compte",
@@ -264,7 +265,10 @@
     "unnamed": "Passkey",
     "remove": "Supprimer",
     "label": "Nom de la nouvelle passkey",
-    "add": "Ajouter une passkey"
+    "add": "Ajouter une passkey",
+    "text": "Une passkey vous connecte sur l’appareil qui la contient.",
+    "onlyOne": "Vous avez une seule passkey. Ajoutez-en une sur un deuxième appareil, pour garder l’accès en cas de perte.",
+    "made": "Ajoutée le {date}"
   },
   "admin": {
     "title": "Administration",
@@ -292,7 +296,13 @@
     "invitations": "Invitations",
     "inviteKind": "invitation",
     "recoveryKind": "récupération",
-    "revoke": "Révoquer"
+    "revoke": "Révoquer",
+    "text": "Les personnes de cette installation et les clés qui paient leur modèle.",
+    "copied": "Le lien est copié.",
+    "notCopied": "Le navigateur n’a pas permis la copie. Sélectionnez le lien.",
+    "closed": "Afficher les invitations closes ({n})",
+    "addKey": "Ajouter une clé du modèle",
+    "changeKey": "Modifier la clé du modèle"
   },
   "projects": {
     "title": "Projets",
@@ -728,5 +738,10 @@
     "back": "Afficher la fiche de marque",
     "openBook": "Ouvrir la charte de marque",
     "approveOne": "Approuver {number}"
+  },
+  "passkey": {
+    "notAllowed": "Aucune passkey n’a été utilisée. Cet appareil n’en a pas pour Blazonry, ou la demande a été fermée.",
+    "already": "Cet appareil contient déjà une passkey pour ce compte.",
+    "other": "Ce navigateur n’a pas pu utiliser de passkey. Essayez un autre navigateur ou appareil."
   }
 }
