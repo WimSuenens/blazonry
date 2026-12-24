@@ -61,6 +61,17 @@
       "fourth": "The fourth is yours.",
       "show": "Show the three shields"
     },
+    "outcome": {
+      "below": "See {name} in each step below",
+      "shield": "The shield of {name}: all eleven parts approved",
+      "question": "The palette question of {name}, with your answer",
+      "decisions": "The decisions of {name}",
+      "palette": "The palette of {name}, measured",
+      "body": "A palette has five colours, each with a fixed role. Choose one.",
+      "principle": "“Colours have a fixed meaning”",
+      "why": "A hue has no fixed meaning. So we choose colour on contrast and distinctiveness, not on supposed meaning.",
+      "download": "Download the CSS variables of {name}"
+    },
     "brands": {
       "spokes": {
         "sector": "Bike repair",

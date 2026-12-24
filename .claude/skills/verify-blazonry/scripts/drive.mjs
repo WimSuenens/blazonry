@@ -202,6 +202,18 @@ journeys['hero-demo'] = {
           assert.equal(await stage.locator('[data-status="approved"]').count(), 11, `${locale} ${slug}: not every field is approved`)
           assert.equal(await page.getByTestId('example-caption').innerText(), s.after)
           assert.equal(await sideways(), 0, `${locale} ${slug}: horizontal scroll`)
+          // The sections below take the brand over: no picture of the page itself is left.
+          assert.equal(await page.locator('main img').count(), 0, `${locale} ${slug}: a section still shows its own example`)
+          assert.equal(await page.getByTestId('figure-shield').locator('[data-status="approved"]').count(), 11)
+          const shown = await page.locator('main').innerText()
+          for (const key of ['shield', 'question', 'decisions', 'palette']) {
+            const caption = s.outcome[key].replace('{name}', await page.getByTestId(`example-${slug}`).locator('.font-semibold').innerText())
+            assert.ok(shown.includes(caption), `${locale} ${slug}: the page lacks "${caption}"`)
+          }
+          const saved = page.waitForEvent('download')
+          await page.getByTestId('example-download').click()
+          const css = fs.readFileSync(await (await saved).path(), 'utf8')
+          assert.equal(css.match(/--brand-/g)?.length, 7, `${locale} ${slug}: the CSS file is not complete`)
           await snap(`${locale}-${n + 1}-${slug}-approved`)
           if (!n) {
             // Only the typefaces of the brand that is open are loaded.

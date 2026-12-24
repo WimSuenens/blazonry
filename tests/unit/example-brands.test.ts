@@ -1,6 +1,6 @@
 import fs from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { EXAMPLES, decided, digits, exampleOf, newPick } from '../../app/examples/brands'
+import { EXAMPLES, cssOf, decided, digits, exampleOf, newPick } from '../../app/examples/brands'
 import { GLYPHS, lettersOf } from '../../app/examples/stars'
 import { contrastRatio } from '../../app/utils/contrast'
 
@@ -38,6 +38,14 @@ describe('the example brands of the marketing page', () => {
 
   it('carry the one: eight, nine, ten and eleven on the rods', () => {
     expect([8, 9, 10, 11].map(digits)).toEqual([[0, 0, 0, 8], [0, 0, 0, 9], [0, 0, 1, 0], [0, 0, 1, 1]])
+  })
+
+  it('leave as CSS variables, five colours and two typefaces', () => {
+    const { name, palettes, types } = exampleOf('nightjar')!
+    const css = cssOf(name, palettes[1]!.colours, types[0]!)
+    expect(css.match(/--brand-[\w-]+: [^;]+;/g)).toHaveLength(7)
+    expect(css).toContain('--brand-background: #10231c;')
+    expect(css).toContain('--brand-font-heading: "Gloock";')
   })
 
   it('count what is decided, the first option too', () => {

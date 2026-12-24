@@ -1,29 +1,15 @@
 <script setup lang="ts">
 import '~/assets/css/example-fonts.css'
-import type { Shield } from '~~/server/interview/shield'
-import type { ExampleBrand, Pick } from '~/examples/brands'
-import { EXAMPLES, ROLES, exampleOf, newPick } from '~/examples/brands'
+import type { ExampleBrand } from '~/examples/brands'
+import { EXAMPLES, ROLES, newPick } from '~/examples/brands'
 
 // The top of the marketing page: the visitor decides the last three parts of an example brand and sees its files follow.
 // Three brands, each with its own options. All of it runs in the browser: nothing is sent, and a reload forgets it.
 const { t } = useI18n()
-const route = useRoute()
 const install = useInstallUrl()
 const sourceUrl = useSourceUrl()
 
-const READY = ['Purpose', 'Audience', 'Positioning', 'Personality and tone', 'Rules', 'Naming', 'Logo', 'Imagery']
-const QUESTIONS = [
-  { key: 'line', section: 'Core message' },
-  { key: 'palette', section: 'Colour' },
-  { key: 'type', section: 'Type' }
-] as const
-
-// The first brand differs per visit; /?brand=<slug> fixes it. The server chooses, and the browser takes that over.
-const slug = useState('example-brand', () => (exampleOf(route.query.brand) ?? EXAMPLES[Math.floor(Math.random() * EXAMPLES.length)]!).slug)
-// Kept outside this component, so that another language does not lose the choices.
-const picks = useState<Record<string, Pick>>('example-picks', () => Object.fromEntries(EXAMPLES.map(b => [b.slug, newPick()])))
-const brand = computed(() => exampleOf(slug.value)!)
-const pick = computed(() => picks.value[slug.value]!)
+const { slug, picks, brand, pick, shieldOf, words, lineOf, pairOf: pair, outcome } = useExample()
 
 const opening = ref(true)
 const busy = ref(false)
@@ -35,30 +21,13 @@ const fresh = ref(false)
 const sealing = ref<string[] | null>(null)
 const copied = ref<'yes' | 'no' | null>(null)
 
-const question = computed(() => QUESTIONS[pick.value.step]!)
+const question = computed(() => EXAMPLE_QUESTIONS[pick.value.step]!)
 const chosen = computed(() => pick.value[question.value.key])
 const left = computed(() => EXAMPLES.filter(b => !picks.value[b.slug]!.approved))
-const EMPTY: Shield = { fields: [...READY, ...QUESTIONS.map(q => q.section)].map(section => ({ section, status: 'empty', share: 1 })), palette: null }
-function shieldOf(b: ExampleBrand, filling: string[] | null = null): Shield {
-  const p = picks.value[b.slug]!
-  return {
-    fields: [
-      ...READY.map(section => ({ section, status: 'approved' as const, share: 1 })),
-      ...QUESTIONS.map(q => ({ section: q.section, status: p.approved && (!filling || filling.includes(q.section)) ? 'approved' as const : p[q.key] === null ? 'empty' as const : 'draft' as const, share: 1 }))
-    ],
-    palette: p.approved ? b.palettes[p.palette!]!.colours : null
-  }
-}
-const shield = computed(() => folding.value ? EMPTY : shieldOf(brand.value, sealing.value))
+const shield = computed(() => folding.value ? EMPTY_SHIELD : shieldOf(brand.value, sealing.value))
 const approvedParts = (b: ExampleBrand) => shieldOf(b).fields.filter(f => f.status === 'approved').length
 
-const words = (key: string) => t(`stage.brands.${brand.value.key}.${key}`)
-const lineOf = (i: number) => `${words(`lines.l${i + 1}.a`)} ${words(`lines.l${i + 1}.b`)}`
-const pair = (i: number) => t('stage.pair', { head: brand.value.types[i]!.head, body: brand.value.types[i]!.body })
 const contrast = (i: number) => shownRatio(contrastRatio(brand.value.palettes[i]!.colours.text, brand.value.palettes[i]!.colours.background))
-const decisions = computed(() => pick.value.approved
-  ? [lineOf(pick.value.line!), t('stage.decided.palette', { name: words(`palettes.${brand.value.palettes[pick.value.palette!]!.key}`) }), t('stage.decided.type', { pair: pair(pick.value.type!) })]
-  : [])
 
 const timers = new Set<ReturnType<typeof setTimeout>>()
 function later(ms: number, run: () => void) {
@@ -87,8 +56,14 @@ const share = () => {
   history.replaceState(history.state, '', url)
 }
 
+// A brand that is chosen while another one still unfolds: it comes right after.
+let waiting: ExampleBrand | null = null
 async function show(next: ExampleBrand, focus = false) {
-  if (busy.value || (next.slug === slug.value && !ended.value)) return
+  if (busy.value) {
+    waiting = next
+    return
+  }
+  if (next.slug === slug.value && !ended.value) return
   clearTimeout(ending)
   opening.value = false
   fresh.value = false
@@ -109,6 +84,9 @@ async function show(next: ExampleBrand, focus = false) {
     folding.value = false
     later(650, () => {
       busy.value = false
+      const then = waiting
+      waiting = null
+      if (then) void show(then)
     })
   }
   share()
@@ -131,7 +109,7 @@ function approve() {
   fresh.value = false
   sealing.value = []
   pick.value.approved = true
-  QUESTIONS.forEach((q, i) => later(i * 160, () => {
+  EXAMPLE_QUESTIONS.forEach((q, i) => later(i * 160, () => {
     if (sealing.value) sealing.value = [...sealing.value, q.section]
   }))
   // After the last brand there is time to see its files. Then the three shields stand together.
@@ -231,7 +209,7 @@ async function copy() {
             aria-hidden="true"
             class="mx-auto mt-8 w-[38%]"
           >
-            <BrandShield :shield="EMPTY" />
+            <BrandShield :shield="EMPTY_SHIELD" />
           </div>
           <p class="mt-4 text-center font-serif text-h3 font-semibold lg:text-h2">
             {{ t('stage.together.fourth') }}
@@ -378,14 +356,23 @@ async function copy() {
               data-testid="hero-decided"
             >
               <li
-                v-for="(text, i) in decisions"
-                :key="i"
+                v-for="d in outcome?.decisions"
+                :key="d.id"
                 class="flex gap-3 border-b border-default py-2"
               >
-                <span class="font-serif font-semibold">D{{ 34 + i }}</span>
-                {{ text }}
+                <span class="font-serif font-semibold">{{ d.id }}</span>
+                {{ d.text }}
               </li>
             </ul>
+            <p
+              v-if="outcome"
+              class="mt-3"
+            >
+              <a
+                href="#how"
+                class="text-primary underline underline-offset-4"
+              >{{ t('stage.outcome.below', { name: outcome.name }) }}</a>
+            </p>
             <div class="mt-4 flex flex-wrap gap-2">
               <UButton
                 v-if="left[0]"

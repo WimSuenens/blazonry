@@ -61,6 +61,17 @@
       "fourth": "Le quatrième est à vous.",
       "show": "Afficher les trois écus"
     },
+    "outcome": {
+      "below": "Voir {name} à chaque étape ci-dessous",
+      "shield": "L’écu de {name} : les onze parties approuvées",
+      "question": "La question de la palette de {name}, avec votre réponse",
+      "decisions": "Les décisions de {name}",
+      "palette": "La palette de {name}, mesurée",
+      "body": "Une palette a cinq couleurs, chacune avec un rôle fixe. Choisissez-en une.",
+      "principle": "« Les couleurs ont un sens fixe »",
+      "why": "Une teinte n’a pas de sens fixe. Nous choisissons donc la couleur sur le contraste et la distinction, pas sur un sens supposé.",
+      "download": "Télécharger les variables CSS de {name}"
+    },
     "brands": {
       "spokes": {
         "sector": "Atelier vélo",

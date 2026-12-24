@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import screens from '~/assets/screens.json'
 import type { Shield } from '~~/server/interview/shield'
+import { cssOf } from '~/examples/brands'
 
 // Shown only when the installation asks for it (NUXT_PUBLIC_MARKETING, see auth.global.ts).
 definePageMeta({ layout: 'marketing', auth: 'public', marketing: true })
@@ -11,10 +11,6 @@ const install = useInstallUrl()
 
 useSeoMeta({ title: () => t('meta.title'), description: () => t('meta.description'), ogTitle: () => t('meta.title'), ogDescription: () => t('meta.description') })
 useHead({ htmlAttrs: { lang: locale } })
-
-type Size = { width: number, height: number }
-const sizes = screens as Record<string, Record<string, Size | undefined> | undefined>
-const screen = (name: string) => ({ src: `/screens/${locale.value}/${name}.png`, ...sizes[locale.value]?.[name] })
 
 const steps = ['strategy', 'identity', 'expression'] as const
 const fileItems = computed(() => (tm('files.items') as unknown[]).map(item => rt(item as never)))
@@ -30,6 +26,16 @@ const IDENTITY = ['Naming', 'Logo', 'Colour', 'Type', 'Imagery']
 const halfway: Shield = {
   fields: [...STRATEGY.map(section => ({ section, status: 'approved' as const, share: 1 })), ...IDENTITY.map(section => ({ section, status: 'draft' as const, share: 1 }))],
   palette: null
+}
+
+// Once the example brand in the hero is approved, the first four sections show what the visitor decided.
+const { outcome } = useExample()
+function download() {
+  if (!outcome.value) return
+  const { slug, name, colours, type } = outcome.value
+  const url = URL.createObjectURL(new Blob([cssOf(name, colours, type)], { type: 'text/css' }))
+  Object.assign(document.createElement('a'), { href: url, download: `${slug}-tokens.css` }).click()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 </script>
 
@@ -67,10 +73,16 @@ const halfway: Shield = {
             </li>
           </ol>
         </div>
-        <figure class="mx-auto w-full max-w-80">
-          <BrandShield :shield="halfway" />
+        <figure
+          class="mx-auto w-full max-w-80"
+          data-testid="figure-shield"
+        >
+          <BrandShield
+            :shield="outcome?.shield ?? halfway"
+            quiet
+          />
           <figcaption class="mt-4 text-sm text-muted">
-            {{ t('how.caption') }}
+            {{ outcome ? t('stage.outcome.shield', { name: outcome.name }) : t('how.caption') }}
           </figcaption>
         </figure>
       </UContainer>
@@ -89,33 +101,38 @@ const halfway: Shield = {
             {{ t('why.text') }}
           </p>
         </div>
-        <figure>
-          <img
-            v-bind="screen('question-card')"
-            :alt="t('why.caption')"
-            loading="lazy"
-            class="h-auto w-full border border-default"
-          >
-          <figcaption class="mt-2 text-sm text-muted">
-            {{ t('why.caption') }}
-          </figcaption>
-        </figure>
+        <ExampleFigure
+          name="question-card"
+          :caption="t('why.caption')"
+          outcome="question"
+        >
+          <QuestionCard
+            v-if="outcome"
+            :title="t('stage.questions.palette')"
+            :body="t('stage.outcome.body')"
+            :recommendation="outcome.recommended"
+            :answer="outcome.answer"
+            :why="{ principle: t('stage.outcome.principle'), grade: 'folklore', text: t('stage.outcome.why') }"
+            why-open
+          />
+        </ExampleFigure>
       </UContainer>
     </section>
 
     <section class="border-t border-default py-16">
       <UContainer class="grid items-center gap-10 md:grid-cols-2">
-        <figure class="order-2 md:order-1">
-          <img
-            v-bind="screen('decision-list')"
-            :alt="t('decisions.caption')"
-            loading="lazy"
-            class="h-auto w-full border border-default"
-          >
-          <figcaption class="mt-2 text-sm text-muted">
-            {{ t('decisions.caption') }}
-          </figcaption>
-        </figure>
+        <ExampleFigure
+          name="decision-list"
+          :caption="t('decisions.caption')"
+          outcome="decisions"
+          class="order-2 md:order-1"
+        >
+          <DecisionList
+            v-if="outcome"
+            :decisions="outcome.decisions"
+            :label="t('stage.outcome.decisions', { name: outcome.name })"
+          />
+        </ExampleFigure>
         <div class="order-1 md:order-2">
           <h2 class="max-w-[22ch] font-serif text-h2">
             {{ t('decisions.title') }}
@@ -147,18 +164,28 @@ const halfway: Shield = {
               {{ item }}
             </li>
           </ul>
-        </div>
-        <figure>
-          <img
-            v-bind="screen('palette-card')"
-            :alt="t('files.caption')"
-            loading="lazy"
-            class="h-auto w-full border border-default"
+          <UButton
+            v-if="outcome"
+            size="lg"
+            color="neutral"
+            variant="outline"
+            class="mt-6"
+            data-testid="example-download"
+            @click="download"
           >
-          <figcaption class="mt-2 text-sm text-muted">
-            {{ t('files.caption') }}
-          </figcaption>
-        </figure>
+            {{ t('stage.outcome.download', { name: outcome.name }) }}
+          </UButton>
+        </div>
+        <ExampleFigure
+          name="palette-card"
+          :caption="t('files.caption')"
+          outcome="palette"
+        >
+          <PaletteCard
+            v-if="outcome"
+            :colours="outcome.colours"
+          />
+        </ExampleFigure>
       </UContainer>
     </section>
 

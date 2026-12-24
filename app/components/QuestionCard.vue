@@ -1,8 +1,9 @@
 <script setup lang="ts">
 interface Why { principle: string, grade: string, text: string }
 
+// `answer`: the question is answered, so the card only shows it and has no buttons.
 // `why` is a reason in plain words, or, in the marketing demo, a principle with its evidence grade.
-const props = defineProps<{ title: string, body: string, recommendation: string, why?: Why | string, section?: string, busy?: boolean, whyOpen?: boolean }>()
+const props = defineProps<{ title: string, body: string, recommendation: string, why?: Why | string, section?: string, busy?: boolean, whyOpen?: boolean, answer?: string }>()
 const emit = defineEmits<{ answer: [payload: { answer: string } | { skipped: true }] }>()
 
 const { t } = useI18n()
@@ -38,8 +39,19 @@ watch(() => props.recommendation, (value) => {
         {{ recommendation }}
       </p>
     </template>
+    <template v-if="answer">
+      <p class="mt-4 text-sm text-muted">
+        {{ t('card.yourAnswer') }}
+      </p>
+      <p
+        class="font-medium"
+        data-testid="given-answer"
+      >
+        {{ answer }}
+      </p>
+    </template>
     <UFormField
-      v-if="editing"
+      v-else-if="editing"
       :label="t('card.yourAnswer')"
       class="mt-4"
     >
@@ -77,7 +89,10 @@ watch(() => props.recommendation, (value) => {
         </p>
       </template>
     </details>
-    <template #footer>
+    <template
+      v-if="!answer"
+      #footer
+    >
       <div class="flex flex-wrap gap-2">
         <UButton
           v-if="!editing && recommendation"
