@@ -1,6 +1,6 @@
 <script setup lang="ts">
+definePageMeta({ layout: 'workshop' })
 const { t } = useI18n()
-const localePath = useLocalePath()
 const id = String(useRoute().params.id)
 
 interface Book { name: string, status: string, version: number, sections: { decisions: { n: number, status: string }[] }[] }
@@ -29,12 +29,6 @@ const files = computed(() => [
 
 <template>
   <UContainer class="max-w-4xl py-10">
-    <NuxtLink
-      :to="localePath(`/projects/${id}`)"
-      class="text-sm text-primary underline underline-offset-4"
-    >
-      {{ t('projects.back') }}
-    </NuxtLink>
     <UAlert
       v-if="missing"
       class="mt-6"
@@ -43,7 +37,7 @@ const files = computed(() => [
       :title="t('projects.notFound')"
     />
     <template v-else-if="book">
-      <h1 class="mt-4 font-serif text-h2">
+      <h1 class="font-serif text-h2">
         {{ t('export.title', { name: book.name }) }}
       </h1>
       <p
@@ -102,46 +96,6 @@ const files = computed(() => [
           </p>
         </li>
       </ul>
-      <p class="mt-4 text-sm">
-        <NuxtLink
-          :to="localePath(`/projects/${id}/fonts`)"
-          class="text-primary underline underline-offset-4"
-        >
-          {{ t('export.fontsLink') }}
-        </NuxtLink>
-        ·
-        <NuxtLink
-          :to="localePath(`/projects/${id}/logo`)"
-          class="text-primary underline underline-offset-4"
-          data-testid="logo-link"
-        >
-          {{ t('export.logoLink') }}
-        </NuxtLink>
-        ·
-        <NuxtLink
-          :to="localePath(`/projects/${id}/icons`)"
-          class="text-primary underline underline-offset-4"
-          data-testid="icons-link"
-        >
-          {{ t('export.iconsLink') }}
-        </NuxtLink>
-        ·
-        <NuxtLink
-          :to="localePath(`/projects/${id}/templates`)"
-          class="text-primary underline underline-offset-4"
-          data-testid="templates-link"
-        >
-          {{ t('export.templatesLink') }}
-        </NuxtLink>
-        ·
-        <NuxtLink
-          :to="localePath(`/projects/${id}/review`)"
-          class="text-primary underline underline-offset-4"
-          data-testid="review-link"
-        >
-          {{ t('export.reviewLink') }}
-        </NuxtLink>
-      </p>
 
       <template v-if="approved">
         <h2 class="mt-10 font-serif text-h3">

@@ -12,7 +12,9 @@ function inLanguage(said: string): string {
 // A call to this installation's own API. A failure carries the server's sentence, which the page shows.
 export async function api<T>(url: string, options: { method?: 'GET' | 'POST' | 'PUT' | 'DELETE', body?: unknown } = {}): Promise<T> {
   try {
-    return await $fetch<T>(url, { method: options.method ?? 'GET', body: options.body as never, headers: useRequestHeaders(['cookie']) })
+    const answer = await $fetch<T>(url, { method: options.method ?? 'GET', body: options.body as never, headers: useRequestHeaders(['cookie']) }) as T
+    if (options.method && options.method !== 'GET' && url.startsWith('/api/projects/')) projectChanged()
+    return answer
   } catch (error) {
     const e = error as { data?: { statusMessage?: string }, statusMessage?: string }
     const said = e.data?.statusMessage ?? e.statusMessage ?? 'Something went wrong. Try again.'
@@ -30,6 +32,16 @@ export function useAuth() {
   }
 
   const homeFor = (user: SessionUser) => localePath(user.role === 'admin' ? '/admin' : '/projects')
+
+  // Where a person arrives after signing in: with one project, straight at its next step.
+  async function arrival(user: SessionUser): Promise<string> {
+    if (user.role === 'admin') return homeFor(user)
+    const projects = await api<{ id: string }[]>('/api/projects').catch(() => [])
+    if (projects.length !== 1) return homeFor(user)
+    const id = projects[0]!.id
+    const { next } = await api<{ next: Journey['next'] }>(`/api/projects/${id}/journey`).catch(() => ({ next: null }))
+    return localePath(next ? stepPath(id, next) : `/projects/${id}`)
+  }
 
   // Create a passkey on this device: ask the server for options, let the browser make the credential, send it back.
   async function register<T>(optionsUrl: string, optionsBody: unknown, verifyUrl: string, verifyBody: Record<string, unknown> = {}): Promise<T> {
@@ -56,5 +68,5 @@ export function useAuth() {
     state.value = { loaded: true, setupNeeded: false, user }
   }
 
-  return { state, user: computed(() => state.value.user), refresh, register, signIn, signOut, signedIn, homeFor }
+  return { state, user: computed(() => state.value.user), refresh, register, signIn, signOut, signedIn, homeFor, arrival }
 }

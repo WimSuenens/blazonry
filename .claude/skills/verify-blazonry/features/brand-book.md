@@ -12,7 +12,7 @@ Every project holds a brand book: a structured document that exports as `brand.m
 
 ## How to get to it (user POV)
 
-- Owner: open a project, follow `Open the brand book`. Collaborators and an administrator with a grant can read the book; only the owner can import or hand sections over.
+- Owner: open a project, follow `Approve` in the route. Collaborators and an administrator with a grant can read the book; only the owner can import or hand sections over.
 
 ## Driving it with drive.mjs
 

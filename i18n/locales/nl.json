@@ -249,11 +249,7 @@
     "revokeGrant": "De toegang intrekken",
     "language": "Taal van het merkboek",
     "brand": "Merkboek",
-    "bookLink": "Het merkboek openen",
-    "interview": "Interview",
-    "contextLink": "Context toevoegen",
-    "presentation": "Presentatie",
-    "export": "Exporteren"
+    "presentation": "Presentatie"
   },
   "sections": {
     "purpose": "Doel",
@@ -270,7 +266,6 @@
   },
   "interview": {
     "title": "Interview",
-    "back": "Terug naar het project",
     "start": "Het interview starten",
     "continue": "Het interview voortzetten",
     "stop": "Nu stoppen",
@@ -321,7 +316,6 @@
   },
   "context": {
     "title": "Context",
-    "back": "Terug naar het project",
     "intro": "Vertel Blazonry wat je al over het bedrijf weet. Het interview doet aanbevelingen op basis hiervan en van je eerdere beslissingen, en op niets anders.",
     "privacy": "Wat je hier toevoegt gaat naar de modelaanbieder die het interview uitvoert.",
     "notDecision": "Niets hiervan wordt een beslissing tot je een antwoord aanvaardt.",
@@ -344,7 +338,6 @@
     "full": "Een project heeft hoogstens 12 bronnen."
   },
   "presentation": {
-    "back": "Terug naar het merkboek",
     "title": "Presentatie van {name}",
     "facts": "Status {status}, versie {version}. De presentatie toont elk besluit, woord voor woord.",
     "download": "Download de presentatie",
@@ -383,7 +376,6 @@
     "bundleText": "Eén zip met de bestanden hieronder, in de mapindeling van de branding-plugin, zodat een repository ze zo kan gebruiken. Wat ontbreekt staat in README.txt.",
     "download": "Downloaden",
     "needsApproval": "Alleen gemaakt uit een goedgekeurd merkboek. Nog concept: {drafts}.",
-    "fontsLink": "Voeg lettertypebestanden toe",
     "guidePreview": "De stijlgids",
     "guideFrame": "Stijlgids van het merk",
     "what": {
@@ -392,14 +384,9 @@
       "guide": "Het naslagwerk voor iedereen die het merk toepast.",
       "tokensJson": "Kleuren en lettertypen als designtokens, voor een build.",
       "tokensCss": "Dezelfde waarden als CSS-variabelen."
-    },
-    "logoLink": "Voeg het logo toe",
-    "iconsLink": "Kies de iconenset",
-    "templatesLink": "Kies de templates",
-    "reviewLink": "Een stuk toetsen aan het merkboek"
+    }
   },
   "fonts": {
-    "back": "Terug naar de export",
     "title": "Lettertypebestanden",
     "intro": "Voeg het bestand van elk open lettertype toe, met de licentietekst die erbij hoort. Beide gaan dan mee in de presentatie, de stijlgids en de map die je downloadt.",
     "none": "Het merkboek heeft nog geen lettertypen. Ze komen uit de vragen over Type in het interview.",
@@ -430,7 +417,6 @@
     }
   },
   "logo": {
-    "back": "Terug naar de export",
     "title": "Logo",
     "intro": "Voeg de logobestanden toe die je hebt, of vraag drie concepten die uit dit merkboek getekend worden. Een concept blijft een concept tot een ontwerper het heeft afgewerkt.",
     "current": "Jouw logo",
@@ -467,7 +453,6 @@
     "conceptAlt": "Concept: {direction}"
   },
   "icons": {
-    "back": "Terug naar de export",
     "title": "Iconen",
     "intro": "Kies de bibliotheekset die het merk voor alledaagse iconen gebruikt. Elke set wordt eerst gemeten: lijndikte en licentie moeten bij het merkboek passen.",
     "decided": "De beslissingen onder Imagery noemen een lijndikte van {stroke} px.",
@@ -499,7 +484,6 @@
     "none": "Er is nog geen set gekozen."
   },
   "ownIcons": {
-    "back": "Terug naar de iconen",
     "title": "Eigen iconen",
     "intro": "Bibliotheekiconen dekken de alledaagse behoeften. Hier tekent het model de paar iconen die alleen dit merk heeft: noem vier tot acht concepten, vergelijk drie stijlrichtingen en houd per concept één tekening.",
     "rules": "Getekend op een raster van {size} px met een lijndikte van {stroke} px, {from}.",
@@ -533,7 +517,6 @@
     "link": "Teken iconen die alleen dit merk heeft"
   },
   "templates": {
-    "back": "Terug naar de export",
     "title": "Templates",
     "intro": "Kies per template een indeling en voeg een opmerking toe. Elke template wordt gebouwd uit je merkboek: kleuren, lettertypes en logo.",
     "draft": "Het merkboek is nog een concept, dus de bestanden krijgen “-draft” in hun naam.",
@@ -567,7 +550,6 @@
     }
   },
   "review": {
-    "back": "Terug naar de export",
     "title": "Een stuk toetsen",
     "intro": "Plak een tekst of voeg een HTML-, SVG- of CSS-bestand toe. Elk besluit van het merkboek krijgt een antwoord: geslaagd, gefaald of niet testbaar. Kleuren, lettertypes, de naam, de kernzin en getelde regels worden gemeten. De rest leest het model, als er een is.",
     "name": "Naam van het stuk",
@@ -596,6 +578,73 @@
       "major": "zwaar",
       "minor": "licht",
       "polish": "verfijning"
+    }
+  },
+  "journey": {
+    "label": "Je route",
+    "step": {
+      "tell": "Vertel",
+      "decide": "Beslis",
+      "draw": "Teken",
+      "approve": "Keur goed",
+      "use": "Gebruik"
+    },
+    "files": "Bestanden",
+    "review": "Toetsen",
+    "hint": {
+      "tell": {
+        "none": "Nog niets verteld",
+        "some": "{count} bron | {count} bronnen"
+      },
+      "decide": {
+        "none": "Geen vragen voor jou",
+        "some": "{answered} van {total} vragen beantwoord"
+      },
+      "draw": {
+        "done": "Je logo staat klaar",
+        "open": "Het logo is nog open",
+        "needs": "Het logo heeft eerst je kleuren en lettertypes nodig"
+      },
+      "approve": {
+        "done": "Elk onderdeel is goedgekeurd",
+        "drafts": "{count} concept wacht | {count} concepten wachten",
+        "undecided": "{count} onderdeel heeft geen beslissing | {count} onderdelen hebben geen beslissing",
+        "none": "Nog niets om goed te keuren"
+      },
+      "use": {
+        "done": "Je bestanden staan klaar",
+        "open": "Bestanden zeggen nu nog “niet goedgekeurd”"
+      }
+    },
+    "nextLabel": "Volgende stap",
+    "onward": "Volgende stap:",
+    "nothing": "Er wacht geen vraag op jou.",
+    "next": {
+      "tell": {
+        "title": "Vertel wat je over het bedrijf weet.",
+        "text": "Het interview beveelt antwoorden aan op basis hiervan en van je beslissingen. Het verzint niets.",
+        "action": "Context toevoegen"
+      },
+      "decide": {
+        "title": "Beantwoord de vragen.",
+        "text": "Bij elke vraag staat waarom we ze stellen. Elk antwoord wordt een genummerde conceptbeslissing.",
+        "action": "Naar het interview gaan"
+      },
+      "draw": {
+        "title": "Voeg je logo toe.",
+        "text": "Blazonry tekent drie concepten op basis van je beslissingen. Je kunt ook je eigen bestanden toevoegen.",
+        "action": "Naar het logo gaan"
+      },
+      "approve": {
+        "title": "Keur je beslissingen goed.",
+        "text": "Lees ze nog eens na. Niets wordt goedgekeurd zonder jou.",
+        "action": "De beslissingen lezen"
+      },
+      "use": {
+        "title": "Gebruik je bestanden.",
+        "text": "Elk bestand noemt de merkversie waaruit het komt.",
+        "action": "De bestanden openen"
+      }
     }
   }
 }

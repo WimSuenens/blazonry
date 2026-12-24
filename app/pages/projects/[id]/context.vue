@@ -1,8 +1,8 @@
 <script setup lang="ts">
+definePageMeta({ layout: 'workshop' })
 interface Source { id: string, kind: 'text' | 'url', title: string, url: string | null, extract: string, updatedAt: string }
 
 const { t } = useI18n()
-const localePath = useLocalePath()
 const id = String(useRoute().params.id)
 
 const sources = ref<Source[]>([])
@@ -71,13 +71,7 @@ async function remove(source: Source) {
 
 <template>
   <UContainer class="max-w-3xl py-10">
-    <NuxtLink
-      :to="localePath(`/projects/${id}`)"
-      class="text-sm text-primary underline underline-offset-4"
-    >
-      {{ t('context.back') }}
-    </NuxtLink>
-    <h1 class="mt-4 font-serif text-h2">
+    <h1 class="font-serif text-h2">
       {{ t('context.title') }}
     </h1>
     <UAlert

@@ -12,7 +12,7 @@ The page `/projects/<id>/logo` holds the logo of a project: up to three files (`
 
 ## How to get to it (user POV)
 
-- Owner: `Export`, then `Add the logo`. Collaborators see the files, not the buttons.
+- Owner: `Draw` in the route, then `Logo`. Collaborators see the files, not the buttons.
 
 ## Driving it with drive.mjs
 

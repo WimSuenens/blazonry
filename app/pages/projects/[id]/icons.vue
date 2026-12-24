@@ -1,4 +1,5 @@
 <script setup lang="ts">
+definePageMeta({ layout: 'workshop' })
 const { t } = useI18n()
 const localePath = useLocalePath()
 const id = String(useRoute().params.id)
@@ -60,12 +61,6 @@ const remove = () => act('remove', async () => {
 
 <template>
   <UContainer class="max-w-4xl py-10">
-    <NuxtLink
-      :to="localePath(`/projects/${id}/export`)"
-      class="text-sm text-primary underline underline-offset-4"
-    >
-      {{ t('icons.back') }}
-    </NuxtLink>
     <UAlert
       v-if="missing"
       class="mt-6"
@@ -74,7 +69,7 @@ const remove = () => act('remove', async () => {
       :title="t('projects.notFound')"
     />
     <template v-else-if="overview">
-      <h1 class="mt-4 font-serif text-h2">
+      <h1 class="font-serif text-h2">
         {{ t('icons.title') }}
       </h1>
       <p class="mt-2 max-w-[66ch]">

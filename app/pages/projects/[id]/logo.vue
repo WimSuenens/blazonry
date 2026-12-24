@@ -1,6 +1,6 @@
 <script setup lang="ts">
+definePageMeta({ layout: 'workshop' })
 const { t } = useI18n()
-const localePath = useLocalePath()
 const id = String(useRoute().params.id)
 
 interface Overview { canEdit: boolean, status: string | null, variants: string[], files: { variant: string, origin: string }[], concepts: { direction: string, idea: string }[] }
@@ -64,12 +64,6 @@ const src = (kind: string, ref: string) => `/api/projects/${id}/logo/${kind}/${r
 
 <template>
   <UContainer class="max-w-4xl py-10">
-    <NuxtLink
-      :to="localePath(`/projects/${id}/export`)"
-      class="text-sm text-primary underline underline-offset-4"
-    >
-      {{ t('logo.back') }}
-    </NuxtLink>
     <UAlert
       v-if="missing"
       class="mt-6"
@@ -78,7 +72,7 @@ const src = (kind: string, ref: string) => `/api/projects/${id}/logo/${kind}/${r
       :title="t('projects.notFound')"
     />
     <template v-else-if="overview">
-      <h1 class="mt-4 font-serif text-h2">
+      <h1 class="font-serif text-h2">
         {{ t('logo.title') }}
       </h1>
       <p class="mt-2 max-w-[66ch]">

@@ -1,6 +1,6 @@
 # Icons: the library set
 
-The page `/projects/<id>/icons` (from `Export`, then `Choose the icon set`) offers three open outline sets: Heroicons, Lucide and Tabler. Each is measured before it can be chosen. Phosphor and Material Symbols are not offered: they are filled shapes, and a stroke width cannot describe them.
+The page `/projects/<id>/icons` (`Draw` in the route, then `Icons`) offers three open outline sets: Heroicons, Lucide and Tabler. Each is measured before it can be chosen. Phosphor and Material Symbols are not offered: they are filled shapes, and a stroke width cannot describe them.
 
 ## Sub-features
 

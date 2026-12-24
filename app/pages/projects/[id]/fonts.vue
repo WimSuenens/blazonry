@@ -1,6 +1,6 @@
 <script setup lang="ts">
+definePageMeta({ layout: 'workshop' })
 const { t } = useI18n()
-const localePath = useLocalePath()
 const id = String(useRoute().params.id)
 
 interface FontRow { role: string, family: string, licence: string, file: { name: string, size: number } | null, hasLicenceText: boolean, embedded: boolean, code: string | null, large: boolean }
@@ -59,12 +59,6 @@ const kb = (bytes: number) => Math.max(1, Math.round(bytes / 1000))
 
 <template>
   <UContainer class="max-w-4xl py-10">
-    <NuxtLink
-      :to="localePath(`/projects/${id}/export`)"
-      class="text-sm text-primary underline underline-offset-4"
-    >
-      {{ t('fonts.back') }}
-    </NuxtLink>
     <UAlert
       v-if="missing"
       class="mt-6"
@@ -73,7 +67,7 @@ const kb = (bytes: number) => Math.max(1, Math.round(bytes / 1000))
       :title="t('projects.notFound')"
     />
     <template v-else-if="loaded">
-      <h1 class="mt-4 font-serif text-h2">
+      <h1 class="font-serif text-h2">
         {{ t('fonts.title') }}
       </h1>
       <p class="mt-2 max-w-[66ch]">

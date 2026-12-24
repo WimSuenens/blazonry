@@ -249,11 +249,7 @@
     "revokeGrant": "Retirer l'accès",
     "language": "Langue de la charte",
     "brand": "Charte de marque",
-    "bookLink": "Ouvrir la charte de marque",
-    "interview": "Entretien",
-    "contextLink": "Ajouter du contexte",
-    "presentation": "Présentation",
-    "export": "Exporter"
+    "presentation": "Présentation"
   },
   "sections": {
     "purpose": "Raison d'être",
@@ -270,7 +266,6 @@
   },
   "interview": {
     "title": "Entretien",
-    "back": "Retour au projet",
     "start": "Commencer l'entretien",
     "continue": "Poursuivre l'entretien",
     "stop": "Arrêter pour l'instant",
@@ -321,7 +316,6 @@
   },
   "context": {
     "title": "Contexte",
-    "back": "Retour au projet",
     "intro": "Dites à Blazonry ce que vous savez déjà de l'entreprise. L'entretien recommande des réponses à partir de cela et de vos décisions précédentes, et de rien d'autre.",
     "privacy": "Ce que vous ajoutez ici part chez le fournisseur du modèle qui mène l'entretien.",
     "notDecision": "Rien de tout cela ne devient une décision tant que vous n'acceptez pas une réponse.",
@@ -344,7 +338,6 @@
     "full": "Un projet compte au plus 12 sources."
   },
   "presentation": {
-    "back": "Retour au livre de marque",
     "title": "Présentation de {name}",
     "facts": "Statut {status}, version {version}. La présentation montre chaque décision, mot pour mot.",
     "download": "Télécharger la présentation",
@@ -383,7 +376,6 @@
     "bundleText": "Un zip avec les fichiers ci-dessous, dans la disposition de dossier du plugin branding. Un dépôt peut l’utiliser tel quel. Ce qui manque est nommé dans README.txt.",
     "download": "Télécharger",
     "needsApproval": "Fait seulement à partir d’un livre de marque approuvé. Encore en brouillon : {drafts}.",
-    "fontsLink": "Ajouter des fichiers de polices",
     "guidePreview": "Le guide de style",
     "guideFrame": "Guide de style de la marque",
     "what": {
@@ -392,14 +384,9 @@
       "guide": "La référence pour tous ceux qui appliquent la marque.",
       "tokensJson": "Couleurs et polices comme jetons de design, pour un build.",
       "tokensCss": "Les mêmes valeurs en propriétés CSS personnalisées."
-    },
-    "logoLink": "Ajouter le logo",
-    "iconsLink": "Choisir le jeu d’icônes",
-    "templatesLink": "Choisir les modèles",
-    "reviewLink": "Vérifier une pièce selon la charte"
+    }
   },
   "fonts": {
-    "back": "Retour à l’export",
     "title": "Fichiers de polices",
     "intro": "Ajoutez le fichier de chaque police libre, avec le texte de licence qui l’accompagne. Les deux voyagent alors dans la présentation, le guide de style et le dossier que vous téléchargez.",
     "none": "Le livre de marque n’a pas encore de polices. Elles viennent des questions Typographie de l’entretien.",
@@ -430,7 +417,6 @@
     }
   },
   "logo": {
-    "back": "Retour à l’export",
     "title": "Logo",
     "intro": "Ajoutez les fichiers de logo que vous avez, ou demandez trois concepts dessinés à partir de ce livre de marque. Un concept reste un concept tant qu’un designer ne l’a pas terminé.",
     "current": "Votre logo",
@@ -467,7 +453,6 @@
     "conceptAlt": "Concept : {direction}"
   },
   "icons": {
-    "back": "Retour à l’export",
     "title": "Icônes",
     "intro": "Choisissez le jeu de bibliothèque que la marque utilise pour les icônes courantes. Chacun est d’abord mesuré : son trait et sa licence doivent convenir au livre de marque.",
     "decided": "Les décisions Imagery indiquent un trait de {stroke} px.",
@@ -499,7 +484,6 @@
     "none": "Aucun jeu n’est encore choisi."
   },
   "ownIcons": {
-    "back": "Retour aux icônes",
     "title": "Icônes propres",
     "intro": "Les icônes de bibliothèque couvrent les besoins courants. Ici le modèle dessine les quelques icônes que seule cette marque a : nommez quatre à huit concepts, comparez trois directions de style et gardez un dessin par concept.",
     "rules": "Dessinées sur une grille de {size} px avec un trait de {stroke} px, {from}.",
@@ -533,7 +517,6 @@
     "link": "Dessiner des icônes que seule cette marque a"
   },
   "templates": {
-    "back": "Retour à l’export",
     "title": "Modèles",
     "intro": "Choisissez une mise en page pour chaque modèle et ajoutez un commentaire. Chacun est construit à partir de votre charte : couleurs, polices et logo.",
     "draft": "La charte est encore un brouillon : les fichiers portent donc « -draft » dans leur nom.",
@@ -567,7 +550,6 @@
     }
   },
   "review": {
-    "back": "Retour à l’export",
     "title": "Vérifier une pièce",
     "intro": "Collez un texte ou ajoutez un fichier HTML, SVG ou CSS. Chaque décision de la charte reçoit une réponse : conforme, non conforme ou non testable. Les couleurs, les polices, le nom, la ligne clé et les règles chiffrées sont mesurés. Le reste est lu par le modèle, s’il y en a un.",
     "name": "Nom de la pièce",
@@ -596,6 +578,73 @@
       "major": "majeur",
       "minor": "mineur",
       "polish": "finition"
+    }
+  },
+  "journey": {
+    "label": "Votre parcours",
+    "step": {
+      "tell": "Raconter",
+      "decide": "Décider",
+      "draw": "Dessiner",
+      "approve": "Approuver",
+      "use": "Utiliser"
+    },
+    "files": "Fichiers",
+    "review": "Vérifier",
+    "hint": {
+      "tell": {
+        "none": "Rien de raconté pour l’instant",
+        "some": "{count} source | {count} sources"
+      },
+      "decide": {
+        "none": "Aucune question pour vous",
+        "some": "{answered} questions sur {total} répondues"
+      },
+      "draw": {
+        "done": "Votre logo est en place",
+        "open": "Le logo est encore ouvert",
+        "needs": "Le logo a d’abord besoin de vos couleurs et polices"
+      },
+      "approve": {
+        "done": "Chaque partie est approuvée",
+        "drafts": "{count} brouillon attend | {count} brouillons attendent",
+        "undecided": "{count} partie sans décision | {count} parties sans décision",
+        "none": "Rien à approuver pour l’instant"
+      },
+      "use": {
+        "done": "Vos fichiers sont prêts",
+        "open": "Les fichiers indiquent encore « pas encore approuvé »"
+      }
+    },
+    "nextLabel": "Étape suivante",
+    "onward": "Étape suivante :",
+    "nothing": "Aucune question ne vous attend.",
+    "next": {
+      "tell": {
+        "title": "Racontez ce que vous savez de l’entreprise.",
+        "text": "L’entretien recommande des réponses à partir de cela et de vos décisions. Il n’invente rien.",
+        "action": "Ajouter du contexte"
+      },
+      "decide": {
+        "title": "Répondez aux questions.",
+        "text": "Chaque question dit pourquoi nous la posons. Chaque réponse devient une décision numérotée, en brouillon.",
+        "action": "Aller à l’entretien"
+      },
+      "draw": {
+        "title": "Ajoutez votre logo.",
+        "text": "Blazonry dessine trois concepts à partir de vos décisions. Vous pouvez aussi ajouter vos fichiers.",
+        "action": "Aller au logo"
+      },
+      "approve": {
+        "title": "Approuvez vos décisions.",
+        "text": "Relisez-les une dernière fois. Rien n’est approuvé sans vous.",
+        "action": "Lire les décisions"
+      },
+      "use": {
+        "title": "Utilisez vos fichiers.",
+        "text": "Chaque fichier indique la version de la marque dont il provient.",
+        "action": "Ouvrir les fichiers"
+      }
     }
   }
 }

@@ -1,6 +1,6 @@
 # Templates: layouts with lo-fi mockups
 
-The page `/projects/<id>/templates` (from `Export`, then `Choose the templates`) offers four templates: a square social post, a one-pager, an email signature and slides. Each has two or three fixed layouts, shown as grey lo-fi mockups. The owner chooses a layout and adds a comment; the app builds the HTML file from the brand book.
+The page `/projects/<id>/templates` (`Use` in the route, then `Templates`) offers four templates: a square social post, a one-pager, an email signature and slides. Each has two or three fixed layouts, shown as grey lo-fi mockups. The owner chooses a layout and adds a comment; the app builds the HTML file from the brand book.
 
 ## Sub-features
 

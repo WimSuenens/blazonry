@@ -40,3 +40,12 @@ test('the demo routes show a component with fixed data, and an unknown one is no
   const missing = await page.goto('/demo/nothing')
   expect(missing?.status()).toBe(404)
 })
+
+test('the marketing page and the app do not look alike: the app has no marketing links', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByRole('banner').getByRole('link', { name: 'How it works' })).toBeVisible()
+  await page.goto('/login')
+  await expect(page.getByRole('banner')).toBeVisible()
+  await expect(page.getByRole('link', { name: 'How it works' })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Source code' })).toBeVisible()
+})

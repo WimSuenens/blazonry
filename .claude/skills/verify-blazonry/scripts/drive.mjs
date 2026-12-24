@@ -56,10 +56,13 @@ async function openDevice(browser, who) {
   return device
 }
 
-async function signInOn(page, ctx, destination = /\/(projects|admin)$/) {
+// Signing in leads to the list, to the administration or, with one project, straight to its next step. A journey that
+// names no destination starts from the list.
+async function signInOn(page, ctx, destination = null) {
   await page.goto(ctx.url + '/login')
   await page.getByRole('button', { name: 'Sign in with a passkey' }).click()
-  await page.waitForURL(url => destination.test(url.pathname))
+  await page.waitForURL(url => (destination ?? /\/(projects|admin)(\/|$)/).test(url.pathname))
+  if (!destination && /\/projects\//.test(new URL(page.url()).pathname)) await page.goto(ctx.url + '/projects')
 }
 
 // Runs a browser journey and keeps every interview run's response as a transcript next to the screenshots. With `as`, the
@@ -325,7 +328,7 @@ journeys.delegation = {
       await page.getByRole('link', { name: 'Bike shop' }).click()
       await page.waitForURL(u => /^\/projects\/[\w-]+$/.test(u.pathname))
       await addContext(page, ctx, new URL(page.url()).pathname.split('/').pop())
-      await page.getByRole('link', { name: 'Open the brand book' }).click()
+      await page.getByRole('navigation', { name: 'Your route' }).getByRole('link', { name: 'Approve' }).click()
       await page.getByLabel('Hand Audience to').selectOption({ label: 'Cas Collaborator' })
       await page.getByTestId('section-audience').getByRole('button', { name: 'Hand over' }).click()
       await page.getByTestId('section-audience').getByTestId('assignee').getByText('Handed to Cas Collaborator.').waitFor()
@@ -671,7 +674,7 @@ journeys.logo = {
       await page.getByTestId('imported').waitFor()
 
       await page.goto(`${ctx.url}/projects/${projectId}/export`)
-      await page.getByTestId('logo-link').click()
+      await page.getByTestId('step-draw').getByRole('link', { name: 'Draw' }).click()
       await page.getByTestId('logo-none').waitFor()
       await snap('1-no-logo')
 
@@ -753,7 +756,8 @@ journeys.icons = {
       await page.getByText('Status approved, version 1, language en.').waitFor()
 
       await page.goto(`${ctx.url}/projects/${projectId}/export`)
-      await page.getByTestId('icons-link').click()
+      await page.getByTestId('step-draw').getByRole('link', { name: 'Draw' }).click()
+      await page.getByTestId('page-icons').click()
       await page.getByTestId('icons-none').waitFor()
       assert.match(await page.getByTestId('icons-decided').innerText(), /stroke of 2 px/)
 
@@ -906,7 +910,7 @@ journeys.templates = {
       await page.getByText('Status approved, version 1, language en.').waitFor()
 
       await page.goto(`${ctx.url}/projects/${projectId}/export`)
-      await page.getByTestId('templates-link').click()
+      await page.getByTestId('page-templates').click()
       await page.getByTestId('template-type').first().waitFor()
       assert.equal(await page.getByTestId('template-type').count(), 4)
       for (const img of await page.locator('[data-testid="template-type"] img').all()) assert.ok(await img.evaluate(i => i.complete && i.naturalWidth > 0), 'a mockup does not render')
@@ -983,7 +987,7 @@ journeys.review = {
       const name = brand.match(/^name: "?([^"\n]+)"?$/m)[1]
 
       await page.goto(`${ctx.url}/projects/${projectId}/export`)
-      await page.getByTestId('review-link').click()
+      await page.getByTestId('page-review').click()
       await page.getByTestId('review-title').waitFor()
       await snap('1-empty')
 
@@ -1278,6 +1282,71 @@ journeys.projects = {
       await admin.page.reload()
       await admin.page.getByText('This project does not exist, or you have no access to it.').waitFor()
       await snap('7-grant-withdrawn', admin.page)
+    }, { as: 'owner' })
+  }
+}
+
+journeys.workshop = {
+  feature: 'workshop',
+  entry: 'browser: a new project, the route in the rail, the next step, a phone',
+  async run(ctx) {
+    needPerson('owner')
+    await inBrowser(ctx, async (page, snap) => {
+      const step = id => page.getByTestId(`step-${id}`)
+      const states = async (want) => {
+        for (const [id, value] of Object.entries(want)) await page.locator(`[data-testid="step-${id}"][data-state="${value}"]`).waitFor()
+      }
+      const projectId = await newProject(page, ctx, `Workshop ${stamp}`)
+      const at = path => page.waitForURL(u => u.pathname === `/projects/${projectId}/${path}`)
+
+      // A new project: nothing told, one next step, and no marketing links anywhere.
+      await states({ tell: 'empty', decide: 'empty', draw: 'empty', approve: 'empty', use: 'empty' })
+      await page.getByTestId('next-step').getByRole('heading', { name: 'Tell what you know about the company.' }).waitFor()
+      assert.equal(await page.getByRole('link', { name: 'How it works' }).count(), 0, 'the workshop shows a marketing link')
+      await snap('1-new-project')
+
+      // Telling moves the route on without a reload, and offers the way on.
+      await page.getByTestId('next-step').getByRole('link', { name: 'Add context' }).click()
+      await at('context')
+      await page.getByLabel('Your description').fill(BIKE_CONTEXT)
+      await page.getByRole('button', { name: 'Add the description' }).click()
+      await states({ tell: 'done' })
+      assert.equal(await page.getByTestId('hint-tell').innerText(), '1 source')
+      await snap('2-told')
+      await page.getByTestId('journey-onward').click()
+      await at('interview')
+
+      // One answer: the step is started, and a draft waits.
+      await page.getByRole('button', { name: 'Start the interview' }).click()
+      await card(page).getByRole('button', { name: 'Accept recommendation' }).click()
+      await states({ decide: 'started', approve: 'started' })
+      assert.equal(await page.getByTestId('hint-decide').innerText(), '1 of 36 questions answered')
+      assert.equal(await page.getByTestId('hint-approve').innerText(), '1 draft waits')
+      await snap('3-deciding')
+
+      // No step is locked, and every page of a step can be reached.
+      for (const [id, name, pages] of [['draw', 'Draw', ['logo', 'fonts', 'icons', 'own-icons']], ['approve', 'Approve', ['brand', 'presentation']], ['use', 'Use', ['export', 'templates', 'review']]]) {
+        await step(id).getByRole('link', { name, exact: true }).click()
+        for (const path of pages) {
+          await page.getByTestId(`page-${path}`).click()
+          await at(path)
+          await page.getByRole('heading', { level: 1 }).waitFor()
+          assert.equal(await step(id).getByRole('link', { name, exact: true }).getAttribute('aria-current'), 'step')
+        }
+      }
+      assert.equal(await page.getByTestId('hint-use').innerText(), 'Files say “not yet approved” for now')
+
+      // A phone: the route is a bar on top, and nothing scrolls sideways.
+      await page.setViewportSize({ width: 390, height: 844 })
+      for (const path of ['', '/context', '/interview', '/logo', '/brand', '/export']) {
+        await page.goto(`${ctx.url}/projects/${projectId}${path}`)
+        await page.getByRole('heading', { level: 1 }).waitFor()
+        const extra = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
+        assert.ok(extra <= 0, `${path || 'the project page'} is ${extra} px too wide on a phone`)
+        if (['', '/interview', '/logo'].includes(path)) await snap(`4-phone${path.replace('/', '-')}`)
+      }
+      await page.getByRole('navigation', { name: 'Your route' }).getByRole('link', { name: 'Tell', exact: true }).click()
+      await at('context')
     }, { as: 'owner' })
   }
 }

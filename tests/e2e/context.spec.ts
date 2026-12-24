@@ -42,7 +42,7 @@ test('without context the first question is open: no recommendation, an answer b
 test('the owner adds a description and a website, edits what is read, and removes a source', async ({ page }) => {
   await page.goto('/projects')
   await page.getByRole('link', { name: 'Context shop' }).click()
-  await page.getByRole('link', { name: 'Add context' }).click()
+  await page.getByRole('navigation', { name: 'Your route' }).getByRole('link', { name: 'Tell' }).click()
   await expect(page.getByTestId('context-empty')).toBeVisible()
 
   await page.getByLabel('Your description').fill('We repair bicycles in Ghent for people who ride daily.')
@@ -69,7 +69,7 @@ test('the owner adds a description and a website, edits what is read, and remove
 test('a bad address is refused in plain words and nothing is added', async ({ page }) => {
   await page.goto('/projects')
   await page.getByRole('link', { name: 'Context shop' }).click()
-  await page.getByRole('link', { name: 'Add context' }).click()
+  await page.getByRole('navigation', { name: 'Your route' }).getByRole('link', { name: 'Tell' }).click()
   await page.getByLabel('Web address').fill('ftp://example.org/')
   await page.getByRole('button', { name: 'Read the website' }).click()
   await expect(page.getByRole('alert')).toContainText('That is not a web address.')

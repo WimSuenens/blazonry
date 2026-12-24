@@ -1,4 +1,5 @@
 <script setup lang="ts">
+definePageMeta({ layout: 'workshop' })
 const { t } = useI18n()
 const localePath = useLocalePath()
 const id = String(useRoute().params.id)
@@ -25,13 +26,7 @@ const hasProgress = computed(() => (state.value?.mine.answered ?? 0) + (state.va
 
 <template>
   <UContainer class="max-w-3xl py-10">
-    <NuxtLink
-      :to="localePath(`/projects/${id}`)"
-      class="text-sm text-primary underline underline-offset-4"
-    >
-      {{ t('interview.back') }}
-    </NuxtLink>
-    <h1 class="mt-4 font-serif text-h2">
+    <h1 class="font-serif text-h2">
       {{ t('interview.title') }}
     </h1>
     <UAlert

@@ -99,7 +99,7 @@ test('a font file embeds only with its licence text, and a file that is not a fo
 test('a logo file is checked, a concept can be drawn and chosen, and the logo reaches the pages and the folder', async ({ page }) => {
   const svg = (fill: string, extra = '') => `<svg viewBox="0 0 220 60" role="img" aria-label="Export shop"><title>Export shop</title><text x="10" y="42" textLength="190" lengthAdjust="spacingAndGlyphs" font-family="Georgia, serif" font-size="34" fill="${fill}">Export shop</text>${extra}</svg>`
   await page.goto(`/projects/${projectId}/export`)
-  await page.getByTestId('logo-link').click()
+  await page.getByTestId('step-draw').getByRole('link', { name: 'Draw' }).click()
   await expect(page.getByTestId('logo-none')).toBeVisible()
   const primary = page.locator('[data-testid=logo-variant][data-variant=primary]')
   const upload = primary.getByLabel('SVG file for the Primary logo')
@@ -133,7 +133,8 @@ test('a logo file is checked, a concept can be drawn and chosen, and the logo re
 test('an icon set is measured, and one that draws another stroke than the decision is not written into the book', async ({ page }) => {
   // Lookups are switched off in this server (BLAZONRY_NO_LOOKUPS): the installed Heroicons is measured, Lucide is not.
   await page.goto(`/projects/${projectId}/export`)
-  await page.getByTestId('icons-link').click()
+  await page.getByTestId('step-draw').getByRole('link', { name: 'Draw' }).click()
+  await page.getByTestId('page-icons').click()
   await expect(page.getByTestId('icons-none')).toBeVisible()
   await expect(page.getByTestId('icons-decided')).toContainText('name no stroke')
   const lucide = page.locator('[data-testid=icon-set][data-prefix=lucide]')
@@ -213,7 +214,7 @@ test('own icons are drawn in three directions on the decided stroke, one is kept
 
 test('a layout is chosen for each template with a comment, and the templates reach the guide and the folder', async ({ page }) => {
   await page.goto(`/projects/${projectId}/export`)
-  await page.getByTestId('templates-link').click()
+  await page.getByTestId('page-templates').click()
   await expect(page.getByTestId('template-type')).toHaveCount(4)
   for (const img of await page.getByTestId('template-type').first().locator('img').all()) expect(await img.evaluate(i => (i as HTMLImageElement).complete && (i as HTMLImageElement).naturalWidth > 0)).toBe(true)
 
@@ -254,7 +255,7 @@ test('a layout is chosen for each template with a comment, and the templates rea
 
 test('a piece is reviewed against the book: measured findings, what could not be tested, and the report in the folder', async ({ page }) => {
   await page.goto(`/projects/${projectId}/export`)
-  await page.getByTestId('review-link').click()
+  await page.getByTestId('page-review').click()
   await expect(page.getByTestId('review-run')).toBeDisabled()
 
   await page.getByTestId('review-title').fill('Spring flyer')
