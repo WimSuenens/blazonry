@@ -129,8 +129,15 @@ const hasProgress = computed(() => (state.value?.mine.answered ?? 0) + (state.va
     />
     <p
       v-else-if="busy"
-      class="mt-6 text-muted"
+      class="mt-6 flex items-center gap-2 text-muted"
+      role="status"
+      data-testid="interview-working"
     >
+      <UIcon
+        name="i-heroicons-arrow-path"
+        class="size-5 shrink-0 animate-spin motion-reduce:animate-none"
+        aria-hidden="true"
+      />
       {{ t('interview.working') }}
     </p>
 

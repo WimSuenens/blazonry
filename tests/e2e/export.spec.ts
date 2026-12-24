@@ -326,3 +326,9 @@ test('the server says it is healthy, every response carries the security headers
   await page.goto('/login')
   await expect(page.getByRole('link', { name: 'Source code' })).toHaveAttribute('href', 'https://github.com/WimSuenens/blazonry')
 })
+
+test('a made-up forwarded address does not get a client a new allowance', async ({ page }) => {
+  const statuses = []
+  for (let i = 0; i < 14; i++) statuses.push((await page.request.post('/api/setup/options', { data: {}, headers: { 'x-forwarded-for': `198.51.100.${i}` } })).status())
+  expect(statuses.at(-1)).toBe(429)
+})

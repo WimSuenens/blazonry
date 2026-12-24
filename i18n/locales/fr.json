@@ -23,7 +23,7 @@
     "lead": "Dites-le une fois, avec précision. Blazonry vous guide de rien à une marque approuvée. Chaque choix devient une décision numérotée. Viennent ensuite les fichiers que vous utilisez chaque jour.",
     "interview": "Essayer l’entretien",
     "source": "Lire le code source",
-    "status": "Statut : précoce. L’entretien est un aperçu et les fichiers sont encore en construction."
+    "status": "Statut : première version. Elle fonctionne de la première question au dernier fichier et ne tourne encore nulle part en production."
   },
   "how": {
     "title": "De rien à une marque approuvée",
@@ -229,7 +229,7 @@
   "projects": {
     "title": "Projets",
     "empty": "Vous n'avez pas encore de projet.",
-    "emptyAdmin": "Aucun propriétaire ne vous a donné accès à un projet. Vous ne voyez un projet que si son propriétaire le permet.",
+    "emptyAdmin": "Aucun propriétaire ne vous a donné accès à un projet. Vous ne voyez un projet que si son propriétaire le permet. L’administrateur ne crée pas de projets. Un propriétaire le fait.",
     "mine": "à vous",
     "name": "Nom du projet",
     "create": "Créer le projet",

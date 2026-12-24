@@ -230,8 +230,19 @@ async function interview(ctx, label, answerStep, expectedText) {
   needPerson('owner')
   const responses = await inBrowser(ctx, async (page, snap) => {
     const projectId = await newProject(page, ctx, `${label} ${stamp}`, BIKE_CONTEXT)
+    // Hold the first run back, so the wait for the first question can be seen: the line with its turning icon.
+    await page.route('**/interview', async (route) => {
+      if (route.request().method() === 'POST') await new Promise(done => setTimeout(done, 1500))
+      await route.continue()
+    })
     await startInterview(page, ctx, projectId)
+    const working = page.getByTestId('interview-working')
+    await working.waitFor()
+    assert.equal(await working.getAttribute('role'), 'status')
+    assert.equal(await working.locator('.animate-spin').count(), 1, 'the wait has no turning icon')
+    await snap('0-waiting')
     await card(page).getByRole('heading', { name: 'Why does the company exist?' }).waitFor()
+    await page.unroute('**/interview')
     assert.match(await card(page).innerText(), new RegExp(RECOMMENDATION.slice(0, 20)))
     await snap('1-question-card')
     await answerStep(card(page))
@@ -1238,6 +1249,11 @@ journeys.projects = {
       const admin = await t.device('admin')
       await admin.page.goto(ctx.url + '/projects')
       await admin.page.getByText('No owner has given you access to a project.').waitFor()
+      // The administrator is not left at a dead end: the page says who makes projects and links to the invitation.
+      await admin.page.getByTestId('projects-invite-owner').click()
+      await admin.page.getByRole('heading', { name: 'Invite an owner' }).waitFor()
+      await admin.page.goBack()
+      await admin.page.getByTestId('projects-empty').waitFor()
       assert.equal(await admin.page.getByTestId('project').count(), 0)
       assert.equal((await admin.page.request.get(`${ctx.url}/api/projects/${projectId}`)).status(), 404)
       await snap('4-admin-sees-nothing', admin.page)

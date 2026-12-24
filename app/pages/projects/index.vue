@@ -37,8 +37,21 @@ async function create() {
     <p
       v-if="loaded && !projects.length"
       class="mt-4 text-muted"
+      data-testid="projects-empty"
     >
       {{ user?.role === 'admin' ? t('projects.emptyAdmin') : t('projects.empty') }}
+    </p>
+    <p
+      v-if="loaded && !projects.length && user?.role === 'admin'"
+      class="mt-2"
+    >
+      <NuxtLink
+        :to="localePath('/admin')"
+        class="text-primary underline underline-offset-4"
+        data-testid="projects-invite-owner"
+      >
+        {{ t('admin.invite') }}
+      </NuxtLink>
     </p>
     <ul class="mt-6 space-y-2">
       <li

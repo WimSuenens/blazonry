@@ -23,7 +23,7 @@
     "lead": "Zeg het één keer, en precies. Blazonry begeleidt je van niets naar een goedgekeurd merk. Elke keuze wordt een genummerde beslissing. Daarna volgen de bestanden die je elke dag gebruikt.",
     "interview": "Probeer het interview",
     "source": "Lees de broncode",
-    "status": "Status: vroeg. Het interview is een voorproefje en de bestanden worden nog gebouwd."
+    "status": "Status: eerste versie. Het werkt van de eerste vraag tot het laatste bestand en draait nog nergens in productie."
   },
   "how": {
     "title": "Van niets naar een goedgekeurd merk",
@@ -229,7 +229,7 @@
   "projects": {
     "title": "Projecten",
     "empty": "Je hebt nog geen project.",
-    "emptyAdmin": "Geen enkele eigenaar gaf je toegang tot een project. Je ziet een project alleen als de eigenaar het toelaat.",
+    "emptyAdmin": "Geen enkele eigenaar gaf je toegang tot een project. Je ziet een project alleen als de eigenaar het toelaat. De beheerder maakt geen projecten. Een eigenaar doet dat.",
     "mine": "van jou",
     "name": "Naam van het project",
     "create": "Het project aanmaken",
