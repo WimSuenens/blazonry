@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import screens from '~/assets/screens.json'
+import type { Shield } from '~~/server/interview/shield'
 
-definePageMeta({ layout: 'marketing', auth: 'public' })
+// Shown only when the installation asks for it (NUXT_PUBLIC_MARKETING, see auth.global.ts).
+definePageMeta({ layout: 'marketing', auth: 'public', marketing: true })
 
 const { t, tm, rt, locale } = useI18n()
 const sourceUrl = useSourceUrl()
-const localePath = useLocalePath()
+const install = useInstallUrl()
 
 useSeoMeta({ title: () => t('meta.title'), description: () => t('meta.description'), ogTitle: () => t('meta.title'), ogDescription: () => t('meta.description') })
 useHead({ htmlAttrs: { lang: locale } })
@@ -21,69 +23,56 @@ const principles = computed(() => (tm('knowledge.items') as { term: unknown, gra
   grade: rt(item.grade as never),
   text: rt(item.text as never)
 })))
+
+// The shield half-way: the strategy is approved, the identity is a draft.
+const STRATEGY = ['Purpose', 'Audience', 'Positioning', 'Personality and tone', 'Core message', 'Rules']
+const IDENTITY = ['Naming', 'Logo', 'Colour', 'Type', 'Imagery']
+const halfway: Shield = {
+  fields: [...STRATEGY.map(section => ({ section, status: 'approved' as const, share: 1 })), ...IDENTITY.map(section => ({ section, status: 'draft' as const, share: 1 }))],
+  palette: null
+}
 </script>
 
 <template>
   <div>
-    <section class="py-16 md:py-24">
-      <UContainer>
-        <p class="inline-block border border-accented px-3 py-1 text-sm">
-          {{ t('hero.kicker') }}
-        </p>
-        <h1 class="mt-6 max-w-[18ch] font-serif text-h1">
-          {{ t('hero.title') }}
-        </h1>
-        <p class="mt-6 max-w-[60ch] text-lg">
-          {{ t('hero.lead') }}
-        </p>
-        <div class="mt-8 flex flex-wrap gap-3">
-          <UButton
-            size="xl"
-            :to="localePath('/projects')"
-          >
-            {{ t('hero.interview') }}
-          </UButton>
-          <UButton
-            size="xl"
-            color="neutral"
-            variant="outline"
-            :to="sourceUrl"
-          >
-            {{ t('hero.source') }}
-          </UButton>
-        </div>
-        <p class="mt-6 text-sm text-muted">
-          {{ t('hero.status') }}
-        </p>
-      </UContainer>
-    </section>
+    <HeroDemo />
 
     <section
       id="how"
-      class="scroll-mt-4 border-t border-default py-16"
+      class="scroll-mt-4 py-16"
     >
-      <UContainer>
-        <h2 class="max-w-[24ch] font-serif text-h2">
-          {{ t('how.title') }}
-        </h2>
-        <p class="mt-4 max-w-[60ch]">
-          {{ t('how.intro') }}
-        </p>
-        <ol class="mt-10 grid gap-8 md:grid-cols-3">
-          <li
-            v-for="(step, index) in steps"
-            :key="step"
-            class="border-t-2 border-inverted pt-4"
-          >
-            <span class="font-serif text-sm font-semibold">0{{ index + 1 }}</span>
-            <h3 class="mt-1 font-serif text-h3">
-              {{ t(`how.${step}.title`) }}
-            </h3>
-            <p class="mt-2 max-w-[40ch]">
-              {{ t(`how.${step}.text`) }}
-            </p>
-          </li>
-        </ol>
+      <UContainer class="grid items-center gap-10 md:grid-cols-[3fr_2fr]">
+        <div>
+          <h2 class="max-w-[24ch] font-serif text-h2">
+            {{ t('how.title') }}
+          </h2>
+          <p class="mt-4 max-w-[60ch]">
+            {{ t('how.intro') }}
+          </p>
+          <ol class="mt-8 grid gap-6">
+            <li
+              v-for="(step, index) in steps"
+              :key="step"
+              class="grid grid-cols-[2.5rem_1fr] border-t border-inverted pt-4"
+            >
+              <span class="font-serif text-h3 font-semibold">{{ index + 1 }}</span>
+              <div>
+                <h3 class="font-serif text-h3">
+                  {{ t(`how.${step}.title`) }}
+                </h3>
+                <p class="mt-1 max-w-[52ch]">
+                  {{ t(`how.${step}.text`) }}
+                </p>
+              </div>
+            </li>
+          </ol>
+        </div>
+        <figure class="mx-auto w-full max-w-80">
+          <BrandShield :shield="halfway" />
+          <figcaption class="mt-4 text-sm text-muted">
+            {{ t('how.caption') }}
+          </figcaption>
+        </figure>
       </UContainer>
     </section>
 
@@ -203,7 +192,8 @@ const principles = computed(() => (tm('knowledge.items') as { term: unknown, gra
 
     <section
       id="open"
-      class="scroll-mt-4 py-16"
+      data-ground="azure"
+      class="scroll-mt-4 bg-azure py-16 text-argent"
     >
       <UContainer>
         <h2 class="max-w-[24ch] font-serif text-h2">
@@ -212,15 +202,19 @@ const principles = computed(() => (tm('knowledge.items') as { term: unknown, gra
         <p class="mt-4 max-w-[60ch]">
           {{ t('open.text') }}
         </p>
-        <UButton
-          class="mt-6"
-          size="lg"
-          color="neutral"
-          variant="outline"
-          :to="sourceUrl"
-        >
-          {{ t('open.source') }}
-        </UButton>
+        <p class="mt-4 max-w-[60ch]">
+          {{ t('hero.status') }}
+        </p>
+        <div class="mt-8 flex flex-wrap items-center gap-6">
+          <a
+            :href="install"
+            class="rounded-sm bg-default px-5 py-3 font-medium text-default hover:bg-accented"
+          >{{ t('nav.install') }}</a>
+          <a
+            :href="sourceUrl"
+            class="underline underline-offset-4"
+          >{{ t('open.source') }}</a>
+        </div>
       </UContainer>
     </section>
   </div>

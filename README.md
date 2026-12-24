@@ -53,7 +53,7 @@ pnpm tokens            # app/assets/css/tokens.css from branding/brand.tokens.js
 pnpm screenshots       # photographs the demo components for the marketing page into public/screens/
 ```
 
-The marketing page is in English (`/`), Dutch (`/nl`) and French (`/fr`); its texts are in `i18n/locales/`. It is styled from the brand: `branding/brand.md` holds the decisions and `branding/brand.tokens.json` the colours and fonts. The pictures on the page are the app's own components in demo mode (`/demo/<name>`); run `pnpm screenshots` after changing one, then build again.
+The marketing page shows only with `NUXT_PUBLIC_MARKETING=true`; without it `/` opens the app or the sign-in page. It is in English (`/`), Dutch (`/nl`) and French (`/fr`); its texts are in `i18n/locales/`. It is styled from the brand: `branding/brand.md` holds the decisions and `branding/brand.tokens.json` the colours and fonts. The pictures on the page are the app's own components in demo mode (`/demo/<name>`); run `pnpm screenshots` after changing one, then build again.
 
 Without `BLAZONRY_MODEL` the interviewer runs on a scripted model (see `.env.example`).
 

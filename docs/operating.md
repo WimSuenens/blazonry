@@ -18,6 +18,7 @@ One Node 24 process. It serves the app and its API and keeps its data in one fol
 | `BLAZONRY_CONTEXT_ALLOW_PRIVATE` | `true` lets the context step read addresses inside a private network. Off by default. |
 | `BLAZONRY_NO_LOOKUPS` | `true` stops every outbound lookup other than the model: icon sets and licence texts are not fetched. |
 | `NUXT_PUBLIC_SOURCE_URL` | Where this copy's source is, shown in the footer. Set it when you build a modified copy. |
+| `NUXT_PUBLIC_MARKETING` | `true` shows Blazonry's marketing page at `/`, as blazonry.dev does. Off by default: `/` then opens the app, or the sign-in page. |
 | `PORT`, `NITRO_HOST` | Where the server listens. The image uses `3000` on `0.0.0.0`. |
 
 ## Behind a proxy

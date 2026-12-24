@@ -1,6 +1,7 @@
 <script setup lang="ts">
 const { t } = useI18n()
 const localePath = useLocalePath()
+const install = useInstallUrl()
 
 const { user, signOut, homeFor } = useAuth()
 const anchors = ['how', 'why', 'files', 'open'] as const
@@ -8,7 +9,7 @@ const anchors = ['how', 'why', 'files', 'open'] as const
 
 <template>
   <header class="border-b border-default">
-    <UContainer class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-4">
+    <UContainer class="flex max-w-none flex-wrap items-center justify-between gap-x-6 gap-y-3 px-5 py-4 lg:px-12">
       <NuxtLink
         :to="localePath('/')"
         class="block w-40"
@@ -18,7 +19,7 @@ const anchors = ['how', 'why', 'files', 'open'] as const
       </NuxtLink>
       <nav
         :aria-label="t('nav.label')"
-        class="order-3 flex w-full flex-wrap gap-x-5 gap-y-1 text-sm md:order-none md:w-auto"
+        class="hidden gap-x-5 text-sm md:flex"
       >
         <NuxtLink
           v-for="anchor in anchors"
@@ -29,7 +30,7 @@ const anchors = ['how', 'why', 'files', 'open'] as const
           {{ t(`nav.${anchor}`) }}
         </NuxtLink>
       </nav>
-      <div class="flex items-center gap-4">
+      <div class="flex flex-wrap items-center gap-2 md:gap-4">
         <LanguageLinks />
         <template v-if="user">
           <NuxtLink
@@ -55,13 +56,16 @@ const anchors = ['how', 'why', 'files', 'open'] as const
         <template v-else>
           <UButton
             color="neutral"
-            variant="outline"
+            variant="ghost"
             :to="localePath('/login')"
           >
             {{ t('nav.signIn') }}
           </UButton>
-          <UButton :to="localePath('/projects')">
-            {{ t('nav.interview') }}
+          <UButton
+            :to="install"
+            class="hidden sm:inline-flex"
+          >
+            {{ t('nav.install') }}
           </UButton>
         </template>
       </div>

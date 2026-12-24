@@ -1,7 +1,7 @@
 ---
 format: 1
 status: approved
-version: 1
+version: 2
 language: en
 name: Blazonry
 colours:
@@ -107,7 +107,7 @@ icons:
 ## Colour
 
 - D26 [approved] The palette has five roles, named after heraldic tinctures: background (Argent), text (Sable), primary (Azure), secondary (Or) and highlight (Gules). Argent and Or are the metals, Sable, Azure and Gules the colours.
-- D27 [approved] Argent or Sable fills at least 60% of every surface. Azure appears only on links, the main button and the logo, at most 15% of a surface. Or appears only as a fill, border or ornament, at most 5%. Gules appears only on warnings, errors and destructive actions, at most 2%.
+- D27 [approved] Argent or Sable fills at least 60% of every surface. Azure appears only on links, the main button and the logo, at most 15% of a surface. Or appears only as a fill, border or ornament, at most 5%. Gules appears only on warnings, errors and destructive actions, at most 2%. On the marketing page, at most three sections may be filled with Azure.
 - D28 [approved] Rule of tincture: a metal (Argent, Or) is placed on a colour (Sable, Azure, Gules) or a colour on a metal; never colour on colour, never metal on metal. Or is never text on Argent; on Azure or Sable it may be text; on Gules only for text of 24 px or larger (3.07:1). Body text is Sable on Argent or Argent on Sable. Exception: none.
 
 ## Type
@@ -119,7 +119,9 @@ icons:
 
 - D35 [approved] The main image type is flat graphic shapes in the five palette colours (shields, bands, grids, numbered cards). No photographs.
 - D36 [approved] Images never show stock photos, people at laptops, robots, glowing brains or sparkles. Exception: none.
-- D37 [approved] Image ratio 3:2, and 1:1 for social images. At most one image per section. Flat fills only, no gradients and no shadows.
+- D37 [approved] Image ratio 3:2, and 1:1 for social images. At most one image per section. Flat fills only, no gradients and no shadows. On the marketing page, one image may be a composition of several files of the example brand.
 - D38 [approved] Icons are outline icons on a 24 px grid with a 1.5 px stroke, Sable on Argent or Argent on Sable; Azure only for the active state.
 
 ## Changes
+
+- v2 (2026-12-24): D27 and D37 changed: the marketing page may fill up to three sections with Azure and show one composition of the example brand's files, so it looks different from the app.

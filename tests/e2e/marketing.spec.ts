@@ -34,6 +34,28 @@ test('the visitor switches language with the links in the header', async ({ page
   await expect(page).toHaveURL(/\/$/)
 })
 
+test('the visitor decides three parts of the example brand, approves them, and starts again', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'networkidle' })
+  const ask = page.getByTestId('hero-ask')
+  const field = (name: string) => page.getByTestId('hero-demo').locator(`[data-section="${name}"]`)
+  await expect(field('Colour')).toHaveAttribute('data-status', 'empty')
+  await expect(ask.getByRole('button', { name: 'Go to the next question' })).toBeDisabled()
+  await ask.getByRole('button', { name: /Repair first/ }).click()
+  await expect(field('Core message')).toHaveAttribute('data-status', 'draft')
+  await ask.getByRole('button', { name: 'Go to the next question' }).click()
+  await expect(ask.getByRole('heading', { name: 'Which palette?' })).toBeFocused()
+  await ask.getByRole('button', { name: /Canal/ }).click()
+  await ask.getByRole('button', { name: 'Go to the next question' }).click()
+  await ask.getByRole('button', { name: /Slab/ }).click()
+  await ask.getByRole('button', { name: 'Approve decisions' }).click()
+  await expect(page.getByTestId('hero-demo').getByRole('img', { name: /11 of 11 parts approved/ })).toBeVisible()
+  await expect(page.getByTestId('hero-decided').getByRole('listitem')).toHaveCount(3)
+  await expect(ask.getByRole('link', { name: 'Install Blazonry' })).toHaveAttribute('href', 'https://github.com/WimSuenens/blazonry#run-it-with-docker')
+  await ask.getByRole('button', { name: 'Start again' }).click()
+  await expect(ask.getByRole('heading', { name: 'Which core line?' })).toBeVisible()
+  await expect(field('Colour')).toHaveAttribute('data-status', 'empty')
+})
+
 test('the demo routes show a component with fixed data, and an unknown one is not found', async ({ page }) => {
   await page.goto('/demo/question-card')
   await expect(page.locator('[data-demo]').getByRole('heading', { name: 'How long may a line of text be?' })).toBeVisible()
