@@ -184,7 +184,7 @@ test('own icons are drawn in three directions on the decided stroke, one is kept
   await expect(page.getByTestId('own-row')).toHaveCount(4)
   await expect(page.getByTestId('own-placeholder')).toBeVisible()
   await expect(page.getByTestId('own-cell')).toHaveCount(12)
-  for (const img of await page.getByTestId('own-cell').locator('img').all()) expect(await img.evaluate(i => (i as HTMLImageElement).complete && (i as HTMLImageElement).naturalWidth > 0)).toBe(true)
+  for (const img of await page.getByTestId('own-cell').locator('img').all()) await expect.poll(() => img.evaluate(i => (i as HTMLImageElement).complete && (i as HTMLImageElement).naturalWidth > 0)).toBe(true)
 
   // Two directions merged: the set is one hand, so it is kept.
   await page.getByLabel('wheel, direction B').check()
@@ -216,7 +216,7 @@ test('a layout is chosen for each template with a comment, and the templates rea
   await page.goto(`/projects/${projectId}/export`)
   await page.getByTestId('page-templates').click()
   await expect(page.getByTestId('template-type')).toHaveCount(4)
-  for (const img of await page.getByTestId('template-type').first().locator('img').all()) expect(await img.evaluate(i => (i as HTMLImageElement).complete && (i as HTMLImageElement).naturalWidth > 0)).toBe(true)
+  for (const img of await page.getByTestId('template-type').first().locator('img').all()) await expect.poll(() => img.evaluate(i => (i as HTMLImageElement).complete && (i as HTMLImageElement).naturalWidth > 0)).toBe(true)
 
   const social = page.getByTestId('template-type').filter({ has: page.locator('[data-testid="choose-social-square"]') })
   await social.getByTestId('layout-social-square-B').check()

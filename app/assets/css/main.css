@@ -43,7 +43,14 @@
 }
 
 @layer theme {
-  :root {
+  /* [data-dress]: a part of the marketing page in the colours and typefaces of an example brand (ExampleFigure.vue). */
+  [data-dress] {
+    --font-sans: var(--brand-font-body);
+    --font-serif: var(--brand-font-heading);
+  }
+
+  :root,
+  [data-dress] {
     --ui-container: 72rem;
     --ui-radius: 0.25rem;
 

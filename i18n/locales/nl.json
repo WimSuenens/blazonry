@@ -61,6 +61,17 @@
       "fourth": "Het vierde is van jou.",
       "show": "Toon de drie schilden"
     },
+    "outcome": {
+      "below": "Bekijk {name} hieronder in elke stap",
+      "shield": "Het schild van {name}: alle elf onderdelen goedgekeurd",
+      "question": "De paletvraag van {name}, met jouw antwoord",
+      "decisions": "De beslissingen van {name}",
+      "palette": "Het palet van {name}, gemeten",
+      "body": "Een palet heeft vijf kleuren, elk met een vaste rol. Kies er een.",
+      "principle": "“Kleuren hebben een vaste betekenis”",
+      "why": "Een tint heeft geen vaste betekenis. Daarom kiezen we kleur op contrast en onderscheidend vermogen, niet op vermeende betekenis.",
+      "download": "Download de CSS-variabelen van {name}"
+    },
     "brands": {
       "spokes": {
         "sector": "Fietsenmaker",

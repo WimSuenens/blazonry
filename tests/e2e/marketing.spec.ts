@@ -73,6 +73,43 @@ test('the visitor switches between three brands, and each keeps its choices', as
   await expect(ask.getByRole('button', { name: /Lampen uit/ })).toHaveAttribute('aria-pressed', 'true')
 })
 
+test('the sections below the hero show an approved example, and only while it is the brand on screen', async ({ page }) => {
+  await page.goto('/?brand=nightjar', { waitUntil: 'networkidle' })
+  const ask = page.getByTestId('hero-ask')
+  const pictures = page.locator('main img')
+  await expect(pictures).toHaveCount(3)
+  await ask.getByTestId('option-1').click()
+  await ask.getByRole('button', { name: 'Go to the next question' }).click()
+  await ask.getByTestId('option-1').click()
+  await ask.getByRole('button', { name: 'Go to the next question' }).click()
+  await ask.getByTestId('option-0').click()
+  // A choice alone changes nothing below: the brand is not approved yet.
+  await expect(pictures).toHaveCount(3)
+  await ask.getByRole('button', { name: 'Approve decisions' }).click()
+  await expect(pictures).toHaveCount(0)
+  await expect(page.getByTestId('figure-shield').getByRole('img', { name: /11 of 11/ })).toBeVisible()
+  await expect(page.getByTestId('figure-question').getByTestId('given-answer')).toContainText('Moss')
+  // The card shows an answer, so it offers no buttons that do nothing.
+  await expect(page.getByTestId('figure-question').getByRole('button')).toHaveCount(0)
+  await expect(page.getByTestId('figure-decisions').getByTestId('decision')).toHaveCount(3)
+  await expect(page.getByTestId('figure-palette')).toContainText('#10231C')
+  const file = page.waitForEvent('download')
+  await page.getByTestId('example-download').click()
+  expect((await file).suggestedFilename()).toBe('nightjar-tokens.css')
+
+  await ask.getByRole('link', { name: 'See Nightjar in each step below' }).click()
+  await expect(page.locator('#how')).toBeInViewport()
+  await expect(pictures).toHaveCount(0)
+  // Another brand that is not finished: the page shows its own examples again.
+  await page.getByTestId('example-spokes').click()
+  await expect(pictures).toHaveCount(3)
+  await expect(page.getByTestId('example-download')).toHaveCount(0)
+  await page.getByTestId('example-nightjar').click()
+  await expect(pictures).toHaveCount(0)
+  await ask.getByRole('button', { name: 'Start again' }).click()
+  await expect(pictures).toHaveCount(3)
+})
+
 test('the demo routes show a component with fixed data, and an unknown one is not found', async ({ page }) => {
   await page.goto('/demo/question-card')
   await expect(page.locator('[data-demo]').getByRole('heading', { name: 'How long may a line of text be?' })).toBeVisible()

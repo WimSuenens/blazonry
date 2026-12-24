@@ -70,3 +70,11 @@ export const decided = (pick: Pick) => [pick.line, pick.palette, pick.type].filt
 export const exampleOf = (slug: unknown) => EXAMPLES.find(b => b.slug === slug)
 // A number on the four rods of the abacus of Carry One: thousands, hundreds, tens and ones.
 export const digits = (value: number) => [1000, 100, 10, 1].map(unit => Math.floor(value / unit) % 10)
+// The file that the visitor takes along: the decided colours and typefaces as CSS variables.
+export const cssOf = (name: string, colours: Palette, type: TypePair) => `/* ${name}, an example brand of Blazonry. The company does not exist. */
+:root {
+${ROLES.map(role => `  --brand-${role}: ${colours[role].toLowerCase()};`).join('\n')}
+  --brand-font-heading: "${type.head}";
+  --brand-font-body: "${type.body}";
+}
+`
