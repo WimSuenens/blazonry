@@ -48,7 +48,6 @@ const remove = (userId: string) => act(() => api(`/api/projects/${id}/members/${
 const grant = () => act(() => api(`/api/projects/${id}/grant`, { method: 'POST', body: {} }))
 const revokeGrant = () => act(() => api(`/api/projects/${id}/grant`, { method: 'DELETE' }))
 const revoke = (invitationId: string) => act(() => api(`/api/invitations/${invitationId}`, { method: 'DELETE' }))
-const copy = (text: string) => navigator.clipboard?.writeText(text)
 </script>
 
 <template>
@@ -174,33 +173,10 @@ const copy = (text: string) => navigator.clipboard?.writeText(text)
               {{ t('admin.createLink') }}
             </UButton>
           </form>
-          <div
+          <OneTimeLink
             v-if="link"
-            class="mt-4 border border-default p-4"
-            data-testid="invitation-link"
-          >
-            <p class="font-medium">
-              {{ t('admin.linkTitle', { email: link.email }) }}
-            </p>
-            <p class="text-sm text-muted">
-              {{ t('admin.linkText') }}
-            </p>
-            <div class="mt-2 flex gap-2">
-              <UInput
-                :model-value="link.link"
-                readonly
-                class="flex-1"
-                :aria-label="t('admin.linkTitle', { email: link.email })"
-              />
-              <UButton
-                color="neutral"
-                variant="outline"
-                @click="copy(link.link)"
-              >
-                {{ t('admin.copy') }}
-              </UButton>
-            </div>
-          </div>
+            v-bind="link"
+          />
           <ul class="mt-4 space-y-2">
             <li
               v-for="invitation in project.invitations"

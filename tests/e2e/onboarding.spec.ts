@@ -80,7 +80,7 @@ test('an owner makes a project and invites a collaborator, and the administrator
   // Signing in on a device that has no passkey for this account must fail, not open anything.
   await owner.page.goto('/login')
   await owner.page.getByRole('button', { name: 'Sign in with a passkey' }).click()
-  await expect(owner.page.getByRole('alert')).toBeVisible()
+  await expect(owner.page.getByRole('alert')).toContainText('No passkey was used.')
   await owner.context.close()
 
   const context = await browser.newContext({ storageState: OWNER_STATE })
@@ -96,7 +96,9 @@ test('an owner makes a project and invites a collaborator, and the administrator
   await page.getByRole('button', { name: 'Create a link' }).click()
   const link = await page.getByTestId('invitation-link').getByRole('textbox').inputValue()
   const helper = await acceptLink(browser, link, HELPER.name)
-  await expect(helper.page).toHaveURL(url => url.pathname === '/projects')
+  // With one project an invitation leads straight into it.
+  await expect(helper.page).toHaveURL(url => url.pathname.startsWith(projectUrl))
+  await helper.page.goto('/projects')
   await expect(helper.page.getByTestId('project')).toContainText('Bike shop')
   await helper.context.storageState({ path: COLLABORATOR_STATE })
   // A collaborator invites nobody and sees no administration.
@@ -141,11 +143,13 @@ test('the administrator saves a model key, and no response or page shows it agai
   })
   await page.goto('/admin')
   const person = page.getByTestId('person').filter({ hasText: OWNER.email })
+  await person.getByRole('button', { name: 'Add a model key' }).click()
   await person.getByLabel(`Model key for ${OWNER.name}`).fill(KEY)
   await person.getByRole('button', { name: 'Save the key' }).click()
   await expect(person.getByText('Model key set')).toBeVisible()
   await page.reload()
   await expect(person.getByText('Model key set')).toBeVisible()
+  await person.getByRole('button', { name: 'Change the model key' }).click()
   await expect(person.getByLabel(`Model key for ${OWNER.name}`)).toHaveValue('')
   expect(await page.content()).not.toContain(KEY)
   expect(seen.join('\n')).not.toContain('super-secret')
@@ -170,8 +174,7 @@ test('a user who lost every passkey gets a recovery link from the administrator 
   await device.page.goto(link)
   await expect(device.page.getByRole('heading', { name: 'Add a new passkey' })).toBeVisible()
   await device.page.getByRole('button', { name: 'Create the new passkey' }).click()
-  await expect(device.page).toHaveURL(url => url.pathname === '/projects')
-  await expect(device.page.getByRole('link', { name: 'Bike shop' })).toBeVisible()
+  await expect(device.page).toHaveURL(url => url.pathname.startsWith(projectUrl))
 
   // The new passkey signs in on its own, on this device.
   await Promise.all([device.page.waitForResponse('**/api/logout'), device.page.getByRole('button', { name: 'Sign out' }).click()])

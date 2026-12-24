@@ -1,7 +1,7 @@
 <script setup lang="ts">
-definePageMeta({ auth: 'public' })
+definePageMeta({ auth: 'public', layout: 'door', door: 'draft' })
 const { t } = useI18n()
-const { register, signedIn, homeFor } = useAuth()
+const { register, signedIn, arrival } = useAuth()
 const token = String(useRoute().params.token)
 const name = ref('')
 const error = ref('')
@@ -24,7 +24,7 @@ async function submit() {
   try {
     const user = await register<SessionUser>(`/api/invite/${token}/options`, { name: invite.value?.kind === 'invite' ? name.value : undefined }, `/api/invite/${token}/verify`)
     signedIn(user)
-    await navigateTo(homeFor(user))
+    await navigateTo(await arrival(user))
   } catch (e) {
     error.value = (e as Error).message
   } finally {
@@ -34,13 +34,18 @@ async function submit() {
 </script>
 
 <template>
-  <UContainer class="max-w-xl py-16">
-    <UAlert
-      v-if="invalid"
-      role="alert"
-      color="error"
-      :title="t('invite.invalid')"
-    />
+  <div>
+    <template v-if="invalid">
+      <h1 class="font-serif text-h2">
+        {{ t('invite.invalidTitle') }}
+      </h1>
+      <p
+        role="alert"
+        class="mt-3"
+      >
+        {{ t('invite.invalid') }}
+      </p>
+    </template>
     <template v-else-if="invite">
       <h1 class="font-serif text-h2">
         {{ invite.kind === 'recovery' ? t('invite.recoveryTitle') : t('invite.title') }}
@@ -100,5 +105,5 @@ async function submit() {
         </UButton>
       </form>
     </template>
-  </UContainer>
+  </div>
 </template>

@@ -256,7 +256,8 @@
     "button": "Create the account with a passkey",
     "recoveryButton": "Create the new passkey",
     "invalid": "This link is not valid any more. Ask for a new one.",
-    "failed": "The invitation did not work"
+    "failed": "The invitation did not work",
+    "invalidTitle": "This link does not work"
   },
   "account": {
     "title": "Your account",
@@ -264,7 +265,10 @@
     "unnamed": "Passkey",
     "remove": "Remove",
     "label": "Name of the new passkey",
-    "add": "Add a passkey"
+    "add": "Add a passkey",
+    "text": "A passkey signs you in on the device that holds it.",
+    "onlyOne": "You have one passkey. Add one on a second device, so you can still sign in when you lose the first.",
+    "made": "Added on {date}"
   },
   "admin": {
     "title": "Administration",
@@ -292,7 +296,13 @@
     "invitations": "Invitations",
     "inviteKind": "invitation",
     "recoveryKind": "recovery",
-    "revoke": "Revoke"
+    "revoke": "Revoke",
+    "text": "The people of this installation, and the keys that pay for their model.",
+    "copied": "The link is copied.",
+    "notCopied": "The browser did not allow copying. Select the link.",
+    "closed": "Show closed invitations ({n})",
+    "addKey": "Add a model key",
+    "changeKey": "Change the model key"
   },
   "projects": {
     "title": "Projects",
@@ -728,5 +738,10 @@
     "back": "Show the brand sheet",
     "openBook": "Open the brand book",
     "approveOne": "Approve {number}"
+  },
+  "passkey": {
+    "notAllowed": "No passkey was used. This device has none for Blazonry, or the request was closed.",
+    "already": "This device already holds a passkey for this account.",
+    "other": "This browser could not use a passkey. Try another browser or device."
   }
 }

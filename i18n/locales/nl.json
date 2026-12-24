@@ -256,7 +256,8 @@
     "button": "Account aanmaken met een passkey",
     "recoveryButton": "Nieuwe passkey aanmaken",
     "invalid": "Deze link is niet meer geldig. Vraag een nieuwe aan.",
-    "failed": "De uitnodiging is niet gelukt"
+    "failed": "De uitnodiging is niet gelukt",
+    "invalidTitle": "Deze link werkt niet"
   },
   "account": {
     "title": "Je account",
@@ -264,7 +265,10 @@
     "unnamed": "Passkey",
     "remove": "Verwijderen",
     "label": "Naam van de nieuwe passkey",
-    "add": "Een passkey toevoegen"
+    "add": "Een passkey toevoegen",
+    "text": "Met een passkey meld je je aan op het toestel waar hij op staat.",
+    "onlyOne": "Je hebt één passkey. Voeg er een toe op een tweede toestel, dan kun je bij verlies nog aanmelden.",
+    "made": "Toegevoegd op {date}"
   },
   "admin": {
     "title": "Beheer",
@@ -292,7 +296,13 @@
     "invitations": "Uitnodigingen",
     "inviteKind": "uitnodiging",
     "recoveryKind": "herstel",
-    "revoke": "Intrekken"
+    "revoke": "Intrekken",
+    "text": "De mensen van deze installatie en de sleutels die hun model betalen.",
+    "copied": "De link is gekopieerd.",
+    "notCopied": "De browser liet kopiëren niet toe. Selecteer de link.",
+    "closed": "Toon afgesloten uitnodigingen ({n})",
+    "addKey": "Voeg een modelsleutel toe",
+    "changeKey": "Wijzig de modelsleutel"
   },
   "projects": {
     "title": "Projecten",
@@ -728,5 +738,10 @@
     "back": "Het merkblad tonen",
     "openBook": "Het merkboek openen",
     "approveOne": "{number} goedkeuren"
+  },
+  "passkey": {
+    "notAllowed": "Er is geen passkey gebruikt. Dit toestel heeft er geen voor Blazonry, of de vraag werd gesloten.",
+    "already": "Dit toestel heeft al een passkey voor dit account.",
+    "other": "Deze browser kon geen passkey gebruiken. Probeer een andere browser of een ander toestel."
   }
 }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-definePageMeta({ auth: 'public' })
+definePageMeta({ auth: 'public', layout: 'door', door: 'empty' })
 const { t } = useI18n()
 const { register, signedIn, homeFor, state, refresh } = useAuth()
 const localePath = useLocalePath()
@@ -29,7 +29,7 @@ async function submit() {
 </script>
 
 <template>
-  <UContainer class="max-w-xl py-16">
+  <div>
     <h1 class="font-serif text-h2">
       {{ t('setup.title') }}
     </h1>
@@ -80,5 +80,5 @@ async function submit() {
         {{ t('setup.button') }}
       </UButton>
     </form>
-  </UContainer>
+  </div>
 </template>

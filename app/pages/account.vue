@@ -1,6 +1,6 @@
 <script setup lang="ts">
-const { t } = useI18n()
-const { user, register, signOut } = useAuth()
+const { t, locale } = useI18n()
+const { user, register } = useAuth()
 interface Passkey { id: string, label: string | null, createdAt: string }
 const passkeys = ref<Passkey[]>([])
 const label = ref('')
@@ -11,6 +11,7 @@ async function load() {
   passkeys.value = await api<Passkey[]>('/api/account/passkeys')
 }
 onMounted(load)
+const day = (iso: string) => new Date(iso).toLocaleDateString(locale.value, { dateStyle: 'long' })
 
 async function add() {
   error.value = ''
@@ -48,13 +49,19 @@ async function remove(id: string) {
     <h2 class="mt-8 font-serif text-h3">
       {{ t('account.passkeys') }}
     </h2>
-    <ul class="mt-3 space-y-2">
+    <p class="mt-2">
+      {{ passkeys.length === 1 ? t('account.onlyOne') : t('account.text') }}
+    </p>
+    <ul class="mt-4 border-b border-default">
       <li
         v-for="passkey in passkeys"
         :key="passkey.id"
-        class="flex items-center justify-between border-t border-default pt-2"
+        class="flex items-center justify-between gap-4 border-t border-default py-3"
       >
-        <span>{{ passkey.label || t('account.unnamed') }} <span class="text-sm text-muted">{{ passkey.createdAt.slice(0, 10) }}</span></span>
+        <span>
+          <span class="font-medium">{{ passkey.label || t('account.unnamed') }}</span>
+          <span class="block text-sm text-muted">{{ t('account.made', { date: day(passkey.createdAt) }) }}</span>
+        </span>
         <UButton
           color="neutral"
           variant="outline"
@@ -86,13 +93,5 @@ async function remove(id: string) {
       color="error"
       :title="error"
     />
-    <UButton
-      class="mt-10"
-      color="neutral"
-      variant="outline"
-      @click="signOut"
-    >
-      {{ t('nav.signOut') }}
-    </UButton>
   </UContainer>
 </template>

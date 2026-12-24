@@ -4,7 +4,7 @@ The administrator sets a model key per user. A saved key is stored encrypted, bo
 
 ## Sub-features
 
-- `key-set` the administrator saves a key for a user; the page then says `Model key set` and the field is empty again, also after a reload.
+- `key-set` the administrator opens `Add a model key` (later `Change the model key`) at a person and saves a key; the page then says `Model key set` and the field is empty again, also after a reload.
 - `key-secret` the key is in no response the server sent during the journey (the user list, the session, the page itself), and not in clear text in `blazonry.db` or its write-ahead log; `secret.key` is mode 600.
 - `key-closed` an owner gets HTTP 403 on the admin routes, including setting a key.
 - `fallback-toggle` the switch `Fall back to the installation key` starts on, and turning it off and on is stored.
