@@ -646,5 +646,19 @@
         "action": "De bestanden openen"
       }
     }
+  },
+  "shield": {
+    "title": "Je merk",
+    "label": "Het schild van het merk: {count} van 11 onderdelen goedgekeurd",
+    "count": "{count} van 11 onderdelen goedgekeurd",
+    "legend": "Omtrek: open. Lijnen: concept. Vol: goedgekeurd.",
+    "state": {
+      "empty": "open",
+      "draft": "concept",
+      "approved": "goedgekeurd"
+    },
+    "back": "Het merkblad tonen",
+    "openBook": "Het merkboek openen",
+    "approveOne": "{number} goedkeuren"
   }
 }

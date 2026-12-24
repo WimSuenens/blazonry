@@ -1351,6 +1351,92 @@ journeys.workshop = {
   }
 }
 
+journeys.shield = {
+  feature: 'shield',
+  entry: 'browser: a project\'s brand panel (the shield, the sheet, approving), the list of projects, a phone',
+  async run(ctx) {
+    needPerson('owner')
+    await inBrowser(ctx, async (page, snap) => {
+      const panel = page.getByTestId('brand-panel')
+      const field = (section, status) => panel.locator(`[data-section="${section}"][data-status="${status}"]`)
+      const enamel = section => panel.locator(`[data-section="${section}"] [data-part="enamel"]`).evaluate(e => getComputedStyle(e).fill)
+      const projectId = await newProject(page, ctx, `Shield ${stamp}`, BIKE_CONTEXT)
+      await page.reload()
+      await panel.getByTestId('shield-count').getByText('0 of 11 parts approved').waitFor()
+      assert.equal(await panel.locator('[data-section][data-status="empty"]').count(), 11)
+
+      // One answer of three: a light hatching. Approving it does not finish the field.
+      await startInterview(page, ctx, projectId)
+      await card(page).getByRole('button', { name: 'Accept recommendation' }).click()
+      await field('Purpose', 'draft').waitFor()
+      const marks = () => panel.locator('[data-section="Purpose"] [data-on]').count()
+      const light = await marks()
+      await card(page).getByRole('heading', { name: 'What will the company refuse?' }).waitFor()
+      await snap('1-one-answer')
+      for (const title of ['What will the company refuse?', 'Which number shows it works?']) {
+        await card(page).getByRole('heading', { name: title }).waitFor()
+        await card(page).getByRole('button', { name: 'Accept recommendation' }).click()
+      }
+      await card(page).getByRole('heading', { name: 'Who buys?' }).waitFor()
+      await page.waitForFunction(n => document.querySelectorAll('[data-section="Purpose"] [data-on]').length > n, light)
+
+      // A click on the field opens its decisions; approving them there fills it, in Sable, and the interview knows it.
+      await panel.getByRole('button', { name: 'Purpose: draft' }).click()
+      await panel.getByTestId('panel-decision').nth(2).waitFor()
+      assert.equal(await panel.getByTestId('panel-decision').count(), 3)
+      await panel.getByRole('button', { name: 'Approve D1', exact: true }).click()
+      await panel.getByRole('button', { name: 'Approve D1', exact: true }).waitFor({ state: 'detached' })
+      await field('Purpose', 'draft').waitFor()
+      await panel.getByTestId('panel-back').click()
+      await panel.getByRole('button', { name: 'Approve all 2 drafts' }).click()
+      await field('Purpose', 'approved').waitFor()
+      await panel.getByTestId('shield-count').getByText('1 of 11 parts approved').waitFor()
+      assert.equal(await enamel('Purpose'), 'rgb(26, 27, 34)', 'the shield is Sable until Colour is approved')
+      await page.getByTestId('decision').first().getByText('approved').waitFor()
+      await page.waitForTimeout(900)
+      await snap('2-first-field')
+
+      // A whole book: the sheet shows the brand while it is a draft, and approving it gives the shield its own colours.
+      const exported = await (await page.request.get(`${ctx.url}/api/projects/${projectId}/brand.md`)).text()
+      const made = await newProject(page, ctx, `Colours ${stamp}`)
+      const book = await (await page.request.get(`${ctx.url}/api/projects/${made}/brand.md`)).text()
+      assert.ok(exported.includes('[approved]'), 'approving in the panel did not reach the file')
+      const loaded = await page.request.post(`${ctx.url}/api/projects/${made}/brand`, { data: { text: fullBook(book), replace: true } })
+      assert.equal(loaded.status(), 200, await loaded.text())
+      await page.goto(`${ctx.url}/projects/${made}/export`)
+      await panel.locator('[data-section][data-status="draft"]').nth(10).waitFor()
+      assert.equal(await enamel('Purpose'), 'rgb(26, 27, 34)')
+      await snap('3-draft-book')
+      await panel.getByTestId('panel-approve-all').click()
+      await panel.getByTestId('shield-count').getByText('11 of 11 parts approved').waitFor()
+      const journey = await (await page.request.get(`${ctx.url}/api/projects/${made}/journey`)).json()
+      const hex = journey.shield.palette.primary
+      await page.waitForTimeout(1600)
+      assert.equal(await enamel('Purpose'), `rgb(${[1, 3, 5].map(i => Number.parseInt(hex.slice(i, i + 2), 16)).join(', ')})`, 'the shield does not carry the colours of the brand')
+      await page.getByTestId('export-guide').getByRole('link', { name: 'Download' }).waitFor()
+      await snap('4-own-colours')
+
+      // The list is a wall of shields.
+      await page.goto(ctx.url + '/projects')
+      const mine = page.getByTestId('project').filter({ hasText: `Colours ${stamp}` })
+      await mine.getByRole('img', { name: 'The shield of the brand: 11 of 11 parts approved' }).waitFor()
+      await snap('5-wall')
+
+      // A phone: the panel is a bar at the bottom until it is opened.
+      await page.setViewportSize({ width: 390, height: 844 })
+      await page.goto(`${ctx.url}/projects/${made}/logo`)
+      await panel.getByTestId('brand-panel-handle').waitFor()
+      assert.equal(await panel.getByTestId('shield').isVisible(), false)
+      await panel.getByTestId('brand-panel-handle').click()
+      await panel.getByTestId('brand-sheet').waitFor()
+      await page.waitForTimeout(500)
+      const extra = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
+      assert.ok(extra <= 0, `the panel is ${extra} px too wide on a phone`)
+      await page.screenshot({ path: path.join(ctx.out, '6-phone-panel.png') })
+    }, { as: 'owner' })
+  }
+}
+
 journeys['key-slots'] = {
   feature: 'admin-keys',
   entry: 'browser: /admin, model key and installation key switch',

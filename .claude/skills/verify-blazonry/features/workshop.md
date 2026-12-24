@@ -27,4 +27,4 @@ Preconditions:
 ## Gotchas
 
 - `page-<path>` exists only in the wide rail, and only for the step you are in.
-- An imported book has decisions without answered questions, so its next step is Draw, or Use when it is approved.
+- Importing a book marks the questions of every section with a decision as answered, so its next step is Draw, or Use when it is approved.

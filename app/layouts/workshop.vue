@@ -19,7 +19,7 @@ const onward = computed(() => (current.value && journey.value?.next && place(jou
 </script>
 
 <template>
-  <div class="flex min-h-screen flex-col lg:grid lg:grid-cols-[250px_minmax(0,1fr)]">
+  <div class="flex min-h-screen flex-col lg:grid lg:grid-cols-[250px_minmax(0,1fr)] xl:grid-cols-[250px_minmax(0,1fr)_340px]">
     <div
       data-ground="sable"
       class="contents text-inverted lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:overflow-y-auto lg:bg-inverted lg:px-6 lg:py-6"
@@ -48,7 +48,7 @@ const onward = computed(() => (current.value && journey.value?.next && place(jou
         :journey="journey"
         :current="current"
       />
-      <div class="order-last mt-auto flex flex-wrap items-center gap-x-5 bg-inverted px-4 py-4 text-sm lg:gap-x-4 lg:p-0 lg:pt-4">
+      <div class="order-last mt-auto flex flex-wrap items-center gap-x-5 bg-inverted px-4 pt-4 pb-20 text-sm lg:gap-x-4 lg:p-0 lg:pt-4">
         <NuxtLink
           :to="localePath('/projects')"
           class="block py-1 underline-offset-4 hover:underline"
@@ -75,7 +75,7 @@ const onward = computed(() => (current.value && journey.value?.next && place(jou
         <LanguageLinks class="py-1 lg:-ml-1 lg:w-full" />
       </div>
     </div>
-    <main class="min-w-0 flex-1 pb-12">
+    <main class="min-w-0 flex-1 pb-12 lg:pb-24 xl:pb-12">
       <slot />
       <UContainer
         v-if="onward"
@@ -95,5 +95,11 @@ const onward = computed(() => (current.value && journey.value?.next && place(jou
         </p>
       </UContainer>
     </main>
+    <BrandPanel
+      v-if="journey"
+      :project-id="id"
+      :journey="journey"
+      :approving="current === 'approve'"
+    />
   </div>
 </template>

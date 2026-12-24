@@ -1,9 +1,11 @@
 <script setup lang="ts">
+import type { Shield } from '~~/server/interview/shield'
+
 const { t } = useI18n()
 const { user } = useAuth()
 const localePath = useLocalePath()
 
-interface Row { id: string, name: string, mine: boolean }
+interface Row { id: string, name: string, mine: boolean, shield: Shield }
 const projects = ref<Row[]>([])
 const name = ref('')
 const { locale } = useI18n()
@@ -30,7 +32,7 @@ async function create() {
 </script>
 
 <template>
-  <UContainer class="max-w-3xl py-12">
+  <UContainer class="max-w-4xl py-12">
     <h1 class="font-serif text-h2">
       {{ t('projects.title') }}
     </h1>
@@ -53,23 +55,27 @@ async function create() {
         {{ t('admin.invite') }}
       </NuxtLink>
     </p>
-    <ul class="mt-6 space-y-2">
+    <ul class="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
       <li
         v-for="project in projects"
         :key="project.id"
-        class="border-t border-default pt-2"
+        class="relative flex flex-col items-center rounded-sm border border-default p-6 text-center hover:border-inverted"
         data-testid="project"
       >
+        <BrandShield
+          :shield="project.shield"
+          class="w-32"
+        />
+        <!-- The link covers the card, so the whole shield opens the project. -->
         <NuxtLink
           :to="localePath(`/projects/${project.id}`)"
-          class="font-serif text-h3 text-primary underline underline-offset-4"
+          class="mt-4 max-w-full font-serif text-h3 underline-offset-4 wrap-break-word after:absolute after:inset-0 hover:underline"
         >
           {{ project.name }}
         </NuxtLink>
-        <span
-          v-if="project.mine"
-          class="ml-2 text-sm text-muted"
-        >{{ t('projects.mine') }}</span>
+        <span class="mt-1 text-sm text-muted">
+          {{ t('shield.count', { count: project.shield.fields.filter(f => f.status === 'approved').length }) }}<template v-if="project.mine">, {{ t('projects.mine') }}</template>
+        </span>
       </li>
     </ul>
     <form

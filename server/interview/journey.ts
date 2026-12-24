@@ -30,10 +30,8 @@ export function journey(f: JourneyFacts): { steps: { id: StepId, state: StepStat
     if (f.access === 'admin-read') return null
     if (f.access === 'member') return f.mineOpen ? 'decide' : null
     if (f.approved) return 'use'
-    // Decisions without a single answered question: the book was imported, so nobody has to tell or answer it again.
-    const imported = f.decided > 0 && !touched
-    if (!imported && !f.sources && !touched) return 'tell'
-    if (!imported && f.mineOpen) return 'decide'
+    if (!f.sources && !touched) return 'tell'
+    if (f.mineOpen) return 'decide'
     return f.logo ? 'approve' : 'draw'
   }
 }

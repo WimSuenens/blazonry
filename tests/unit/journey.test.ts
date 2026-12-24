@@ -19,11 +19,6 @@ describe('the route of a project', () => {
     expect(journey({ ...fresh, questions: { total: 36, answered: 0, skipped: 1, open: 35 }, mineOpen: 35 }).next).toBe('decide')
   })
 
-  it('does not ask an owner who imported a book to tell or answer it again', () => {
-    expect(journey({ ...fresh, decided: 11, drafts: 11 }).next).toBe('draw')
-    expect(journey({ ...fresh, decided: 11, approved: true }).next).toBe('use')
-  })
-
   it('does not hold the owner at the questions someone else is answering, and still shows the step as started', () => {
     const f = { ...fresh, sources: 1, questions: { total: 36, answered: 32, skipped: 0, open: 4 }, mineOpen: 0, decided: 32, drafts: 32 }
     expect(journey(f).next).toBe('draw')
