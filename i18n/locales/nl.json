@@ -23,7 +23,7 @@
     "status": "Status: eerste versie. Het werkt van de eerste vraag tot het laatste bestand en draait nog nergens in productie."
   },
   "stage": {
-    "try": "Probeer het: beslis voor Spokes, een voorbeeld van een fietsenmaker",
+    "try": "{name}, {what}",
     "count": "{n} van 3",
     "recommended": "Aanbevolen",
     "questions": {
@@ -35,32 +35,7 @@
       "a": "Welke",
       "b": "kernzin?"
     },
-    "lines": {
-      "repair": {
-        "a": "Eerst herstellen.",
-        "b": "Dan vervangen."
-      },
-      "days": {
-        "a": "Je fiets terug",
-        "b": "in twee dagen."
-      },
-      "price": {
-        "a": "Je kent de prijs",
-        "b": "voor we starten."
-      }
-    },
-    "palettes": {
-      "signal": "Signaal",
-      "canal": "Gracht",
-      "plum": "Pruim"
-    },
     "contrast": "Tekstcontrast {ratio}",
-    "types": {
-      "slab": "Blokschreef met een strakke schreefloze",
-      "geometric": "Geometrisch met een schreefletter",
-      "rounded": "Afgerond met een strakke schreefloze"
-    },
-    "sample": "Spokes herstelt",
     "next": "Ga naar de volgende vraag",
     "approve": "Keur de beslissingen goed",
     "back": "Ga terug",
@@ -68,28 +43,141 @@
     "done": "Het merk is goedgekeurd. De bestanden volgen.",
     "decided": {
       "palette": "Het palet is {name}, in vijf rollen.",
-      "type": "De lettertypes zijn: {name}."
+      "type": "De lettertypes zijn {pair}."
     },
     "copy": "Kopieer een bericht voor je ontwikkelaar",
     "message": "Kun je Blazonry voor ons installeren? Het zet ons merk om in beslissingen die we kunnen toetsen en maakt er de bestanden van. Het is open source en draait op onze eigen server: {url}",
     "copied": "Het bericht is gekopieerd. Plak het in een e-mail.",
     "notCopied": "De browser liet kopiëren niet toe. Selecteer het bericht hieronder.",
     "own": "Je eigen merk vraagt 36 vragen.",
-    "before": "Een merk heeft elf onderdelen. Spokes keurde er acht goed. Jij beslist de laatste drie.",
+    "before": "Een merk heeft elf onderdelen. {name} keurde er acht goed. Jij beslist de laatste drie.",
     "after": "Alle elf onderdelen zijn goedgekeurd. Dit zijn voorbeeldbestanden van een zaak die niet bestaat.",
-    "shop": "Fietsenmaker in Gent",
-    "guide": {
-      "title": "Stijlgids",
-      "version": "Spokes, versie 1. Goedgekeurd.",
-      "body": "Lopende tekst is 17 px, met hoogstens 66 tekens."
+    "choose": "Kies een voorbeeldmerk",
+    "pair": "{head} en {body}",
+    "onward": "Beslis voor {name}",
+    "together": {
+      "title": "Drie merken, elk drie beslissingen.",
+      "text": "Elk merk kreeg dezelfde vragen en ziet er anders uit. Kies een schild om de bestanden terug te zien.",
+      "fourth": "Het vierde is van jou.",
+      "show": "Toon de drie schilden"
     },
-    "invoice": {
-      "title": "Factuur 2026-114",
-      "chain": "Nieuwe ketting",
-      "pads": "Remblokken",
-      "work": "Werk, 40 minuten",
-      "total": "Totaal",
-      "paid": "Betaald in de zaak. Twaalf maanden garantie."
+    "brands": {
+      "spokes": {
+        "sector": "Fietsenmaker",
+        "what": "een fietsenmaker",
+        "sample": "Spokes herstelt",
+        "lines": {
+          "l1": {
+            "a": "Eerst herstellen.",
+            "b": "Dan vervangen."
+          },
+          "l2": {
+            "a": "Je fiets terug",
+            "b": "in twee dagen."
+          },
+          "l3": {
+            "a": "Je kent de prijs",
+            "b": "voor we starten."
+          }
+        },
+        "palettes": {
+          "signal": "Signaal",
+          "canal": "Gracht",
+          "plum": "Pruim"
+        },
+        "files": {
+          "invoice": "Factuur 2026-114",
+          "chain": "Nieuwe ketting",
+          "pads": "Remblokken",
+          "work": "Werk, 40 minuten",
+          "total": "Totaal",
+          "paid": "Betaald in de zaak. Twaalf maanden garantie.",
+          "guide": "Stijlgids",
+          "version": "Spokes, versie 1. Goedgekeurd.",
+          "body": "Lopende tekst is 17 px, met hoogstens 66 tekens.",
+          "place": "Fietsenmaker in Gent"
+        }
+      },
+      "nightjar": {
+        "sector": "Camping",
+        "what": "een camping zonder lampen",
+        "sample": "Nightjar slaapt",
+        "lines": {
+          "l1": {
+            "a": "Lampen uit.",
+            "b": "Sterren aan."
+          },
+          "l2": {
+            "a": "Slaap waar",
+            "b": "het donker is."
+          },
+          "l3": {
+            "a": "Vijf tenten.",
+            "b": "Geen lantaarn."
+          }
+        },
+        "palettes": {
+          "fire": "Vuur",
+          "moss": "Mos",
+          "aurora": "Poollicht"
+        },
+        "files": {
+          "entry": "Toegang voor één nacht",
+          "tent": "Tent 3 van 5",
+          "torch": "Laat je zaklamp in de auto.",
+          "sky": "De hemel boven tent 3",
+          "tents": "Tenten",
+          "stream": "Beek",
+          "dark": "Donker",
+          "everywhere": "overal",
+          "tea": "Thee na zonsondergang"
+        }
+      },
+      "carry": {
+        "sector": "Boekhouder",
+        "what": "een boekhouder voor marktkramers",
+        "sample": "Carry One telt",
+        "lines": {
+          "l1": {
+            "a": "Jij verkoopt.",
+            "b": "Wij tellen."
+          },
+          "l2": {
+            "a": "Je cijfers kloppen",
+            "b": "op vrijdag."
+          },
+          "l3": {
+            "a": "Breng de",
+            "b": "schoendoos mee."
+          }
+        },
+        "palettes": {
+          "receipt": "Kasticket",
+          "carbon": "Doorslag",
+          "market": "Marktkraam"
+        },
+        "files": {
+          "eight": "8 van 11 goedgekeurd",
+          "draft1": "8 goedgekeurd, 1 in concept",
+          "draft2": "8 goedgekeurd, 2 in concept",
+          "draft3": "8 goedgekeurd, 3 in concept",
+          "adds": "Elf van elf. Het klopt.",
+          "dear": "Beste Fatima,",
+          "letter1": "Je kraam verkocht deze week",
+          "letter2": "meer olijven dan vorige maand.",
+          "letter3": "De btw is ingediend.",
+          "letter4": "Er blijft geld over.",
+          "bye": "Tot vrijdag,",
+          "checked": "nagekeken door Carry One",
+          "correct": "Klopt.",
+          "date": "24 december 2026",
+          "report1": "Jaar-",
+          "report2": "rekening",
+          "stall": "Kraam Fatima, 2026",
+          "turnover": "Zes maanden omzet",
+          "months": "juli tot december"
+        }
+      }
     }
   },
   "how": {

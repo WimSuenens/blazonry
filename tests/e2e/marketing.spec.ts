@@ -35,9 +35,9 @@ test('the visitor switches language with the links in the header', async ({ page
 })
 
 test('the visitor decides three parts of the example brand, approves them, and starts again', async ({ page }) => {
-  await page.goto('/', { waitUntil: 'networkidle' })
+  await page.goto('/?brand=spokes', { waitUntil: 'networkidle' })
   const ask = page.getByTestId('hero-ask')
-  const field = (name: string) => page.getByTestId('hero-demo').locator(`[data-section="${name}"]`)
+  const field = (name: string) => page.getByTestId('example-stage').locator(`[data-section="${name}"]`)
   await expect(field('Colour')).toHaveAttribute('data-status', 'empty')
   await expect(ask.getByRole('button', { name: 'Go to the next question' })).toBeDisabled()
   await ask.getByRole('button', { name: /Repair first/ }).click()
@@ -46,14 +46,31 @@ test('the visitor decides three parts of the example brand, approves them, and s
   await expect(ask.getByRole('heading', { name: 'Which palette?' })).toBeFocused()
   await ask.getByRole('button', { name: /Canal/ }).click()
   await ask.getByRole('button', { name: 'Go to the next question' }).click()
-  await ask.getByRole('button', { name: /Slab/ }).click()
+  await ask.getByRole('button', { name: /Zilla Slab/ }).click()
   await ask.getByRole('button', { name: 'Approve decisions' }).click()
-  await expect(page.getByTestId('hero-demo').getByRole('img', { name: /11 of 11 parts approved/ })).toBeVisible()
+  await expect(page.getByTestId('example-stage').getByRole('img', { name: /11 of 11 parts approved/ })).toBeVisible()
   await expect(page.getByTestId('hero-decided').getByRole('listitem')).toHaveCount(3)
   await expect(ask.getByRole('link', { name: 'Install Blazonry' })).toHaveAttribute('href', 'https://github.com/WimSuenens/blazonry#run-it-with-docker')
   await ask.getByRole('button', { name: 'Start again' }).click()
   await expect(ask.getByRole('heading', { name: 'Which core line?' })).toBeVisible()
   await expect(field('Colour')).toHaveAttribute('data-status', 'empty')
+})
+
+test('the visitor switches between three brands, and each keeps its choices', async ({ page }) => {
+  await page.goto('/?brand=nightjar', { waitUntil: 'networkidle' })
+  const ask = page.getByTestId('hero-ask')
+  const stage = page.getByTestId('example-stage')
+  await ask.getByRole('button', { name: /Lamps out/ }).click()
+  await page.getByTestId('example-carry-one').click()
+  await expect(stage).toHaveAttribute('data-brand', 'carry-one')
+  await expect(page).toHaveURL(/\?brand=carry-one$/)
+  await expect(ask.getByRole('button', { name: /You sell/ })).toHaveAttribute('aria-pressed', 'false')
+  await expect(stage).not.toHaveAttribute('data-folding')
+  // The choices stay when the language changes too.
+  await page.getByRole('link', { name: 'Nederlands' }).click()
+  await expect(page).toHaveURL(/\/nl/)
+  await page.getByTestId('example-nightjar').click()
+  await expect(ask.getByRole('button', { name: /Lampen uit/ })).toHaveAttribute('aria-pressed', 'true')
 })
 
 test('the demo routes show a component with fixed data, and an unknown one is not found', async ({ page }) => {

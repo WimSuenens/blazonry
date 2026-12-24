@@ -1,9 +1,9 @@
 {
-  "$description": "Generated from branding/brand.md (Blazonry, version 2, approved). Do not edit: run the generator again.",
+  "$description": "Generated from branding/brand.md (Blazonry, version 3, approved). Do not edit: run the generator again.",
   "$extensions": {
     "io.github.wimsuenens.branding": {
       "name": "Blazonry",
-      "version": 2,
+      "version": 3,
       "status": "approved",
       "source": "branding/brand.md",
       "icons": [

@@ -138,54 +138,98 @@ journeys.home = {
   }
 }
 
-// The playable demo in the hero: three choices on an example brand, approve, the files, the message, start again.
+// The playable demo in the hero: three example brands, three choices each, the switch, the files, the three shields.
+const EXAMPLE_KEYS = { 'spokes': 'spokes', 'nightjar': 'nightjar', 'carry-one': 'carry' }
 journeys['hero-demo'] = {
   feature: 'marketing',
-  entry: 'browser: /, /nl and /fr, the three questions in the hero, on a wide screen and a phone',
+  entry: 'browser: /, /nl and /fr, the three example brands in the hero, on a wide screen and a phone',
   async run(ctx) {
+    // The first brand differs per visit, unless the address names one.
+    const first = new Set()
+    for (let i = 0; i < 24; i++) first.add((await (await fetch(ctx.url + '/')).text()).match(/data-brand="([\w-]+)"/)?.[1])
+    assert.ok(first.size > 1 && !first.has(undefined), `24 visits started with ${[...first].join(', ')}`)
     await inBrowser(ctx, async (page, snap) => {
       await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: ctx.url })
       const sent = []
-      for (const [locale, width] of [['en', 1280], ['nl', 1440], ['fr', 390]]) {
+      const problems = []
+      page.on('request', r => sent.push(r.url()))
+      page.on('pageerror', e => problems.push(e.message))
+      page.on('console', m => m.type() === 'error' && problems.push(m.text()))
+      const hero = page.getByTestId('hero-demo')
+      const stage = page.getByTestId('example-stage')
+      const ask = page.getByTestId('hero-ask')
+      const status = name => stage.locator(`[data-section="${name}"]`).getAttribute('data-status')
+      const sideways = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+      const runs = [['en', 1280, ['nightjar', 'carry-one', 'spokes']], ['nl', 1440, ['carry-one', 'spokes', 'nightjar']], ['fr', 390, ['spokes', 'nightjar', 'carry-one']]]
+      for (const [locale, width, order] of runs) {
         const s = messages[locale].stage
         await page.setViewportSize({ width, height: width === 390 ? 844 : 800 })
-        await page.goto(ctx.url + pathOf(locale), { waitUntil: 'networkidle' })
-        const hero = page.getByTestId('hero-demo')
-        const ask = page.getByTestId('hero-ask')
-        const status = name => hero.locator(`[data-section="${name}"]`).getAttribute('data-status')
+        await page.goto(`${ctx.url}${pathOf(locale)}?brand=${order[0]}`, { waitUntil: 'networkidle' })
         // The shield draws itself once: after three seconds nothing moves any more.
         await page.waitForTimeout(3200)
-        assert.equal(await hero.locator('[data-opening]').count(), 0, `${locale}: the opening still runs`)
-        await snap(`${locale}-0-start`)
-        const watch = r => sent.push(r.url())
-        page.on('request', watch)
-        const next = ask.getByRole('button', { name: s.next })
-        assert.ok(await next.isDisabled(), `${locale}: "next" is open before a choice`)
-        for (const [i, section] of ['Core message', 'Colour', 'Type'].entries()) {
-          assert.equal(await status(section), 'empty')
-          await ask.getByTestId(`option-${i}`).click()
-          assert.equal(await ask.getByTestId(`option-${i}`).getAttribute('aria-pressed'), 'true')
-          assert.equal(await status(section), 'draft', `${locale}: ${section} is no draft after the choice`)
-          if (i < 2) await next.click()
+        assert.equal(await stage.locator('[data-opening]').count(), 0, `${locale}: the opening still runs`)
+        const before = sent.length
+        for (const [n, slug] of order.entries()) {
+          const words = s.brands[EXAMPLE_KEYS[slug]]
+          if (n) {
+            await page.getByTestId(`example-${slug}`).click()
+            await page.waitForTimeout(1300)
+            assert.equal(new URL(page.url()).searchParams.get('brand'), slug, 'the address must name the brand')
+          }
+          assert.equal(await stage.getAttribute('data-brand'), slug)
+          await snap(`${locale}-${n + 1}-${slug}-start`)
+          const next = ask.getByRole('button', { name: s.next })
+          assert.ok(await next.isDisabled(), `${locale} ${slug}: "next" is open before a choice`)
+          for (const [i, section] of ['Core message', 'Colour', 'Type'].entries()) {
+            const option = ask.getByTestId(`option-${(i + n) % 3}`)
+            if (!i) assert.ok((await option.innerText()).includes(words.lines[`l${(i + n) % 3 + 1}`].a), `${locale} ${slug}: not its own core line`)
+            assert.equal(await status(section), 'empty')
+            await option.click()
+            assert.equal(await option.getAttribute('aria-pressed'), 'true')
+            assert.equal(await status(section), 'draft', `${locale} ${slug}: ${section} is no draft after the choice`)
+            if (i < 2) await next.click()
+          }
+          await page.waitForTimeout(800)
+          // On a laptop the button and the files are on screen together, without scrolling.
+          if (width > 1000) {
+            const bottoms = await page.evaluate(() => ['[data-testid="hero-ask"] button.bg-primary', '[data-testid="example-stage"]'].map(q => Math.round(document.querySelector(q).getBoundingClientRect().bottom + scrollY)))
+            assert.ok(bottoms.every(b => b <= 800), `${locale} ${slug}: button and files end at ${bottoms.join(' and ')} of 800 px`)
+          }
+          await snap(`${locale}-${n + 1}-${slug}-chosen`)
+          await ask.getByRole('button', { name: s.approve }).click()
+          await ask.getByRole('heading', { name: s.done }).waitFor()
+          await page.waitForTimeout(1600)
+          assert.equal(await stage.locator('[data-status="approved"]').count(), 11, `${locale} ${slug}: not every field is approved`)
+          assert.equal(await page.getByTestId('example-caption').innerText(), s.after)
+          assert.equal(await sideways(), 0, `${locale} ${slug}: horizontal scroll`)
+          await snap(`${locale}-${n + 1}-${slug}-approved`)
+          if (!n) {
+            // Only the typefaces of the brand that is open are loaded.
+            const fonts = sent.slice(before).filter(u => u.endsWith('.woff2')).join(' ')
+            const foreign = { 'spokes': /gloock|plex/i, 'nightjar': /zilla|plex/i, 'carry-one': /zilla|gloock/i }[slug]
+            assert.ok(!foreign.test(fonts), `${locale}: typefaces of another brand were loaded: ${fonts}`)
+          }
         }
-        await page.waitForTimeout(700)
-        await snap(`${locale}-1-chosen`)
-        await ask.getByRole('button', { name: s.approve }).click()
-        await ask.getByRole('heading', { name: s.done }).waitFor()
-        await page.waitForTimeout(1500)
-        assert.equal(await hero.locator('[data-status="approved"]').count(), 11, `${locale}: not every field is approved`)
-        assert.equal(await page.getByTestId('spokes-caption').innerText(), s.after)
-        await snap(`${locale}-2-approved`)
+        // All three approved: the shields stand together, with an empty one for the visitor.
+        await page.getByTestId('hero-together').getByText(s.together.fourth).waitFor()
+        await page.waitForTimeout(1200)
+        await snap(`${locale}-4-together`)
+        assert.equal(await sideways(), 0, `${locale}: horizontal scroll with the three shields`)
         await ask.getByRole('button', { name: s.copy }).click()
         await ask.getByText(s.copied).waitFor()
         assert.equal(await page.evaluate(() => navigator.clipboard.readText()), s.message.replace('{url}', SOURCE))
-        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), 0, `${locale}: horizontal scroll`)
+        // A shield leads back to its files, and a brand can start again.
+        await page.getByTestId('hero-together').getByRole('button', { name: 'Nightjar' }).click()
+        await ask.getByRole('heading', { name: s.done }).waitFor()
+        assert.equal(await stage.getAttribute('data-brand'), 'nightjar')
         await ask.getByRole('button', { name: s.again }).click()
         await ask.getByRole('heading', { name: s.questions.line }).waitFor()
         assert.equal(await status('Colour'), 'empty')
-        page.off('request', watch)
+        assert.equal(await hero.count(), 1)
       }
-      assert.deepEqual(sent.filter(u => u.includes('/api/')), [], 'the demo called the server')
+      assert.deepEqual(sent.filter(u => /\/api\/(?!session)/.test(u)), [], 'the demo called the server')
+      assert.deepEqual(sent.filter(u => !u.startsWith(ctx.url) && !u.startsWith('data:')), [], 'the page called another host')
+      assert.deepEqual(problems, [], `the browser reported: ${problems.join('; ')}`)
     })
   }
 }
