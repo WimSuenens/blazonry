@@ -3,7 +3,7 @@ import type { Shield } from '~~/server/interview/shield'
 
 // The shield that fills: an open field is an outline, a draft is hatched as heraldry hatches a tincture without colour,
 // an approved field is enamelled. It is no version of the logo: it has eleven fields and no chevron (brand.md D34).
-const props = defineProps<{ shield: Shield, interactive?: boolean, selected?: string | null, opening?: boolean }>()
+const props = defineProps<{ shield: Shield, interactive?: boolean, selected?: string | null, opening?: boolean, quiet?: boolean }>()
 const emit = defineEmits<{ select: [section: string] }>()
 const { t } = useI18n()
 const uid = useId()
@@ -66,7 +66,8 @@ onMounted(() => setTimeout(() => {
   still.value = false
 }, 60))
 watch(() => Object.fromEntries(props.shield.fields.map(f => [f.section, f.status])), (now, before) => {
-  lit.value = Object.keys(now).filter(s => now[s] === 'approved' && before[s] && before[s] !== 'approved')
+  // `quiet`: the shield shows another brand, nothing was finished.
+  lit.value = props.quiet ? [] : Object.keys(now).filter(s => now[s] === 'approved' && before[s] && before[s] !== 'approved')
 })
 const choose = (section: string) => props.interactive && emit('select', section)
 </script>

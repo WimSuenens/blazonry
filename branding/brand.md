@@ -1,7 +1,7 @@
 ---
 format: 1
 status: approved
-version: 2
+version: 3
 language: en
 name: Blazonry
 colours:
@@ -119,9 +119,10 @@ icons:
 
 - D35 [approved] The main image type is flat graphic shapes in the five palette colours (shields, bands, grids, numbered cards). No photographs.
 - D36 [approved] Images never show stock photos, people at laptops, robots, glowing brains or sparkles. Exception: none.
-- D37 [approved] Image ratio 3:2, and 1:1 for social images. At most one image per section. Flat fills only, no gradients and no shadows. On the marketing page, one image may be a composition of several files of the example brand.
+- D37 [approved] Image ratio 3:2, and 1:1 for social images. At most one image per section. Flat fills only, no gradients and no shadows. On the marketing page, one image may be a composition of several files of one example brand, and the visitor may switch between three example brands.
 - D38 [approved] Icons are outline icons on a 24 px grid with a 1.5 px stroke, Sable on Argent or Argent on Sable; Azure only for the active state.
 
 ## Changes
 
 - v2 (2026-12-24): D27 and D37 changed: the marketing page may fill up to three sections with Azure and show one composition of the example brand's files, so it looks different from the app.
+- v3 (2026-12-24): D37 changed: the marketing page shows three example brands from different trades, one at a time.

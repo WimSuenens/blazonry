@@ -23,7 +23,7 @@
     "status": "Statut : première version. Elle fonctionne de la première question au dernier fichier et ne tourne encore nulle part en production."
   },
   "stage": {
-    "try": "Essayez : décidez pour Spokes, un atelier de réparation fictif",
+    "try": "{name}, {what}",
     "count": "{n} sur 3",
     "recommended": "Recommandé",
     "questions": {
@@ -35,32 +35,7 @@
       "a": "Quelle",
       "b": "phrase clé ?"
     },
-    "lines": {
-      "repair": {
-        "a": "Réparer d’abord.",
-        "b": "Remplacer après."
-      },
-      "days": {
-        "a": "Votre vélo rendu",
-        "b": "en deux jours."
-      },
-      "price": {
-        "a": "Le prix connu",
-        "b": "avant de réparer."
-      }
-    },
-    "palettes": {
-      "signal": "Signal",
-      "canal": "Canal",
-      "plum": "Prune"
-    },
     "contrast": "Contraste du texte {ratio}",
-    "types": {
-      "slab": "Égyptienne avec une linéale sobre",
-      "geometric": "Géométrique avec une police à empattements",
-      "rounded": "Arrondie avec une linéale sobre"
-    },
-    "sample": "Spokes répare",
     "next": "Passer à la question suivante",
     "approve": "Approuver les décisions",
     "back": "Revenir",
@@ -68,28 +43,141 @@
     "done": "La marque est approuvée. Les fichiers suivent.",
     "decided": {
       "palette": "La palette est {name}, en cinq rôles.",
-      "type": "Les polices : {name}."
+      "type": "Les polices sont {pair}."
     },
     "copy": "Copier un message pour votre développeur",
     "message": "Pourriez-vous installer Blazonry pour nous ? Il transforme notre marque en décisions vérifiables et en produit les fichiers. Il est open source et tourne sur notre propre serveur : {url}",
     "copied": "Le message est copié. Collez-le dans un e-mail.",
     "notCopied": "Le navigateur n’a pas permis la copie. Sélectionnez le message ci-dessous.",
     "own": "Votre propre marque demande 36 questions.",
-    "before": "Une marque a onze parties. Spokes en a approuvé huit. Vous décidez les trois dernières.",
-    "after": "Les onze parties sont approuvées. Voici des fichiers d’exemple d’un atelier qui n’existe pas.",
-    "shop": "Atelier de réparation à Gand",
-    "guide": {
-      "title": "Guide de style",
-      "version": "Spokes, version 1. Approuvée.",
-      "body": "Le texte courant est en 17 px, 66 caractères au plus."
+    "before": "Une marque a onze parties. {name} en a approuvé huit. Vous décidez les trois dernières.",
+    "after": "Les onze parties sont approuvées. Voici des fichiers d’exemple d’une entreprise qui n’existe pas.",
+    "choose": "Choisissez une marque d’exemple",
+    "pair": "{head} et {body}",
+    "onward": "Décider pour {name}",
+    "together": {
+      "title": "Trois marques, trois décisions chacune.",
+      "text": "Chaque marque a reçu les mêmes questions et paraît différente. Choisissez un écu pour revoir ses fichiers.",
+      "fourth": "Le quatrième est à vous.",
+      "show": "Afficher les trois écus"
     },
-    "invoice": {
-      "title": "Facture 2026-114",
-      "chain": "Chaîne neuve",
-      "pads": "Patins de frein",
-      "work": "Travail, 40 minutes",
-      "total": "Total",
-      "paid": "Payé à l’atelier. Douze mois de garantie."
+    "brands": {
+      "spokes": {
+        "sector": "Atelier vélo",
+        "what": "un atelier de réparation de vélos",
+        "sample": "Spokes répare",
+        "lines": {
+          "l1": {
+            "a": "Réparer d’abord.",
+            "b": "Remplacer après."
+          },
+          "l2": {
+            "a": "Votre vélo rendu",
+            "b": "en deux jours."
+          },
+          "l3": {
+            "a": "Le prix connu",
+            "b": "avant de réparer."
+          }
+        },
+        "palettes": {
+          "signal": "Signal",
+          "canal": "Canal",
+          "plum": "Prune"
+        },
+        "files": {
+          "invoice": "Facture 2026-114",
+          "chain": "Chaîne neuve",
+          "pads": "Patins de frein",
+          "work": "Travail, 40 minutes",
+          "total": "Total",
+          "paid": "Payé à l’atelier. Douze mois de garantie.",
+          "guide": "Guide de style",
+          "version": "Spokes, version 1. Approuvée.",
+          "body": "Le texte courant est en 17 px, 66 caractères au plus.",
+          "place": "Atelier de réparation à Gand"
+        }
+      },
+      "nightjar": {
+        "sector": "Camping",
+        "what": "un camping sans lampes",
+        "sample": "Nightjar dort",
+        "lines": {
+          "l1": {
+            "a": "Lampes éteintes.",
+            "b": "Étoiles allumées."
+          },
+          "l2": {
+            "a": "Dormez là où",
+            "b": "il fait noir."
+          },
+          "l3": {
+            "a": "Cinq tentes.",
+            "b": "Pas de lanterne."
+          }
+        },
+        "palettes": {
+          "fire": "Feu",
+          "moss": "Mousse",
+          "aurora": "Aurore boréale"
+        },
+        "files": {
+          "entry": "Entrée pour une nuit",
+          "tent": "Tente 3 sur 5",
+          "torch": "Laissez votre lampe dans la voiture.",
+          "sky": "Le ciel sur la tente 3",
+          "tents": "Tentes",
+          "stream": "Ruisseau",
+          "dark": "Nuit noire",
+          "everywhere": "partout",
+          "tea": "Thé après le coucher du soleil"
+        }
+      },
+      "carry": {
+        "sector": "Comptable",
+        "what": "un comptable pour les marchés",
+        "sample": "Carry One compte",
+        "lines": {
+          "l1": {
+            "a": "Vous vendez.",
+            "b": "Nous comptons."
+          },
+          "l2": {
+            "a": "Des comptes justes",
+            "b": "chaque vendredi."
+          },
+          "l3": {
+            "a": "Apportez-nous",
+            "b": "la boîte à chaussures."
+          }
+        },
+        "palettes": {
+          "receipt": "Ticket de caisse",
+          "carbon": "Papier carbone",
+          "market": "Étal de marché"
+        },
+        "files": {
+          "eight": "8 sur 11 approuvées",
+          "draft1": "8 approuvées, 1 en brouillon",
+          "draft2": "8 approuvées, 2 en brouillon",
+          "draft3": "8 approuvées, 3 en brouillon",
+          "adds": "Onze sur onze. Le compte est bon.",
+          "dear": "Chère Fatima,",
+          "letter1": "Votre étal a vendu plus d’olives",
+          "letter2": "cette semaine que le mois dernier.",
+          "letter3": "La TVA est déclarée.",
+          "letter4": "Il reste de l’argent.",
+          "bye": "À vendredi,",
+          "checked": "vérifié par Carry One",
+          "correct": "Juste.",
+          "date": "24 décembre 2026",
+          "report1": "Comptes",
+          "report2": "annuels",
+          "stall": "Étal de Fatima, 2026",
+          "turnover": "Six mois de ventes",
+          "months": "juillet à décembre"
+        }
+      }
     }
   },
   "how": {

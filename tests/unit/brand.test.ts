@@ -20,7 +20,7 @@ describe('brand.md, read and written', () => {
 
   it('knows the facts of the book', () => {
     const f = facts(parseDoc(own).doc)
-    expect(f).toMatchObject({ name: 'Blazonry', language: 'en', status: 'approved', version: 2 })
+    expect(f).toMatchObject({ name: 'Blazonry', language: 'en', status: 'approved', version: 3 })
     expect(f.colours.map(c => c.role)).toContain('primary')
     expect(f.fonts[0]).toMatchObject({ family: 'Fraunces', fallback: 'serif' })
   })
