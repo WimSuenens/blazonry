@@ -1,6 +1,6 @@
 # Review: a piece against the brand book
 
-The page `/projects/<id>/review` (from `Export`, then `Review a piece against the brand book`) takes a text or an HTML, SVG or CSS file and answers every decision of the book with pass, fail or not testable, as `/branding:review` of the plugin does. The owner reviews; whoever may read the project can open the kept reports.
+The page `/projects/<id>/review` (`Use` in the route, then `Review`) takes a text or an HTML, SVG or CSS file and answers every decision of the book with pass, fail or not testable, as `/branding:review` of the plugin does. The owner reviews; whoever may read the project can open the kept reports.
 
 ## Sub-features
 

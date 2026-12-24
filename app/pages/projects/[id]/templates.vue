@@ -1,6 +1,6 @@
 <script setup lang="ts">
+definePageMeta({ layout: 'workshop' })
 const { t } = useI18n()
-const localePath = useLocalePath()
 const id = String(useRoute().params.id)
 
 interface TemplateType { id: string, size: string, layouts: { id: string, sections: string[] }[], chosen: { layout: string, note: string, file: string } | null }
@@ -49,12 +49,6 @@ const mockup = (type: string, layout: string, section: string) => `/api/projects
 
 <template>
   <UContainer class="max-w-5xl py-10">
-    <NuxtLink
-      :to="localePath(`/projects/${id}/export`)"
-      class="text-sm text-primary underline underline-offset-4"
-    >
-      {{ t('templates.back') }}
-    </NuxtLink>
     <UAlert
       v-if="missing"
       class="mt-6"
@@ -63,7 +57,7 @@ const mockup = (type: string, layout: string, section: string) => `/api/projects
       :title="t('projects.notFound')"
     />
     <template v-else-if="overview">
-      <h1 class="mt-4 font-serif text-h2">
+      <h1 class="font-serif text-h2">
         {{ t('templates.title') }}
       </h1>
       <p class="mt-2 max-w-[66ch]">

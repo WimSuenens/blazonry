@@ -96,6 +96,12 @@
     color: var(--brand-text);
   }
 
+  /* Azure on Sable would be colour on colour (D28), so the focus ring there is Or. */
+  [data-ground="sable"] :focus-visible {
+    outline: 2px solid var(--brand-secondary);
+    outline-offset: 2px;
+  }
+
   h1, h2, h3, h4 {
     font-family: var(--brand-font-heading);
     font-weight: 600;

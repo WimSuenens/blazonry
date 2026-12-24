@@ -249,11 +249,7 @@
     "revokeGrant": "Withdraw the access",
     "language": "Language of the brand book",
     "brand": "Brand book",
-    "bookLink": "Open the brand book",
-    "interview": "Interview",
-    "contextLink": "Add context",
-    "presentation": "Presentation",
-    "export": "Export"
+    "presentation": "Presentation"
   },
   "sections": {
     "purpose": "Purpose",
@@ -270,7 +266,6 @@
   },
   "interview": {
     "title": "Interview",
-    "back": "Back to the project",
     "start": "Start the interview",
     "continue": "Continue the interview",
     "stop": "Stop for now",
@@ -321,7 +316,6 @@
   },
   "context": {
     "title": "Context",
-    "back": "Back to the project",
     "intro": "Tell Blazonry what you already know about the company. The interview recommends answers from this and from your earlier decisions, and from nothing else.",
     "privacy": "What you add here goes to the model provider that runs the interview.",
     "notDecision": "Nothing here becomes a decision until you accept an answer.",
@@ -344,7 +338,6 @@
     "full": "A project holds at most 12 sources."
   },
   "presentation": {
-    "back": "Back to the brand book",
     "title": "Presentation of {name}",
     "facts": "Status {status}, version {version}. The presentation shows every decision, word for word.",
     "download": "Download the presentation",
@@ -383,7 +376,6 @@
     "bundleText": "One zip with the files below, in the folder layout of the branding plugin. A repository can use it as it is. What is missing is named in README.txt.",
     "download": "Download",
     "needsApproval": "Made only from an approved brand book. Still in draft: {drafts}.",
-    "fontsLink": "Add font files",
     "guidePreview": "The style guide",
     "guideFrame": "Style guide of the brand",
     "what": {
@@ -392,14 +384,9 @@
       "guide": "The reference for everyone who applies the brand.",
       "tokensJson": "Colours and fonts as design tokens, for a build.",
       "tokensCss": "The same values as CSS custom properties."
-    },
-    "logoLink": "Add the logo",
-    "iconsLink": "Choose the icon set",
-    "templatesLink": "Choose the templates",
-    "reviewLink": "Review a piece against the brand book"
+    }
   },
   "fonts": {
-    "back": "Back to the export",
     "title": "Font files",
     "intro": "Add the file of each open font, and the licence text that came with it. Both then travel inside the presentation and the style guide, and in the folder you download.",
     "none": "The brand book has no fonts yet. They come from the Type questions of the interview.",
@@ -430,7 +417,6 @@
     }
   },
   "logo": {
-    "back": "Back to the export",
     "title": "Logo",
     "intro": "Add the logo files you have, or ask for three concepts drawn from this brand book. A concept stays a concept until a designer has finished it.",
     "current": "Your logo",
@@ -467,7 +453,6 @@
     "conceptAlt": "Concept: {direction}"
   },
   "icons": {
-    "back": "Back to the export",
     "title": "Icons",
     "intro": "Choose the library set the brand uses for everyday icons. Each is measured first: its stroke and licence must fit the brand book.",
     "decided": "The Imagery decisions name a stroke of {stroke} px.",
@@ -499,7 +484,6 @@
     "none": "No set is chosen yet."
   },
   "ownIcons": {
-    "back": "Back to the icons",
     "title": "Own icons",
     "intro": "Library icons cover everyday needs. Here the model draws the few icons only this brand has: name four to eight concepts, compare three style directions, and keep one drawing for each.",
     "rules": "Drawn on a {size} px grid with a {stroke} px stroke, {from}.",
@@ -533,7 +517,6 @@
     "link": "Draw icons only this brand has"
   },
   "templates": {
-    "back": "Back to the export",
     "title": "Templates",
     "intro": "Choose a layout for each template and add a comment. Each one is built from your brand book: its colours, fonts and logo.",
     "draft": "The brand book is still a draft, so the files carry “-draft” in their name.",
@@ -567,7 +550,6 @@
     }
   },
   "review": {
-    "back": "Back to the export",
     "title": "Review a piece",
     "intro": "Paste a text or add an HTML, SVG or CSS file. Each decision of the brand book gets an answer: pass, fail or not testable. Colours, fonts, the name, the core line and counted rules are measured. The rest is read by the model, when there is one.",
     "name": "Name of the piece",
@@ -596,6 +578,73 @@
       "major": "major",
       "minor": "minor",
       "polish": "polish"
+    }
+  },
+  "journey": {
+    "label": "Your route",
+    "step": {
+      "tell": "Tell",
+      "decide": "Decide",
+      "draw": "Draw",
+      "approve": "Approve",
+      "use": "Use"
+    },
+    "files": "Files",
+    "review": "Review",
+    "hint": {
+      "tell": {
+        "none": "Nothing told yet",
+        "some": "{count} source | {count} sources"
+      },
+      "decide": {
+        "none": "No questions for you",
+        "some": "{answered} of {total} questions answered"
+      },
+      "draw": {
+        "done": "Your logo is in place",
+        "open": "The logo is still open",
+        "needs": "The logo needs your colours and type first"
+      },
+      "approve": {
+        "done": "Every part is approved",
+        "drafts": "{count} draft waits | {count} drafts wait",
+        "undecided": "{count} part has no decision | {count} parts have no decision",
+        "none": "Nothing to approve yet"
+      },
+      "use": {
+        "done": "Your files are ready",
+        "open": "Files say “not yet approved” for now"
+      }
+    },
+    "nextLabel": "Next step",
+    "onward": "Next step:",
+    "nothing": "No question is waiting for you.",
+    "next": {
+      "tell": {
+        "title": "Tell what you know about the company.",
+        "text": "The interview recommends answers from this and from your decisions. It makes nothing up.",
+        "action": "Add context"
+      },
+      "decide": {
+        "title": "Answer the questions.",
+        "text": "Every question comes with a reason. Each answer becomes a numbered draft decision.",
+        "action": "Go to the interview"
+      },
+      "draw": {
+        "title": "Add your logo.",
+        "text": "Blazonry draws three concepts from your decisions. You can also add the files you have.",
+        "action": "Go to the logo"
+      },
+      "approve": {
+        "title": "Approve your decisions.",
+        "text": "Read them once more. Nothing is approved without you.",
+        "action": "Read the decisions"
+      },
+      "use": {
+        "title": "Use your files.",
+        "text": "Every file names the brand version it comes from.",
+        "action": "Open the files"
+      }
     }
   }
 }

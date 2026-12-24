@@ -1,6 +1,6 @@
 <script setup lang="ts">
+definePageMeta({ layout: 'workshop' })
 const { t } = useI18n()
-const localePath = useLocalePath()
 const id = String(useRoute().params.id)
 
 interface Proposal { name: string, text: string, original: string, state: 'new' | 'stale' | 'applied' }
@@ -77,12 +77,6 @@ const stateLabel = (state: Proposal['state']) => t(`presentation.state.${state}`
 
 <template>
   <UContainer class="max-w-5xl py-10">
-    <NuxtLink
-      :to="localePath(`/projects/${id}/brand`)"
-      class="text-sm text-primary underline underline-offset-4"
-    >
-      {{ t('presentation.back') }}
-    </NuxtLink>
     <UAlert
       v-if="missing"
       class="mt-6"
@@ -91,7 +85,7 @@ const stateLabel = (state: Proposal['state']) => t(`presentation.state.${state}`
       :title="t('projects.notFound')"
     />
     <template v-else-if="book">
-      <h1 class="mt-4 font-serif text-h2">
+      <h1 class="font-serif text-h2">
         {{ t('presentation.title', { name: book.name }) }}
       </h1>
       <p

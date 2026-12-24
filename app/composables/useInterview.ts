@@ -113,6 +113,7 @@ export function useInterview(projectId: string) {
       error.value = e instanceof Error ? e.message : String(e)
     } finally {
       busy.value = false
+      projectChanged()
       await refresh().catch(() => {})
     }
   }

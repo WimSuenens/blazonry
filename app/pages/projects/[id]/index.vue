@@ -1,4 +1,5 @@
 <script setup lang="ts">
+definePageMeta({ layout: 'workshop' })
 const { t } = useI18n()
 const localePath = useLocalePath()
 const id = String(useRoute().params.id)
@@ -12,6 +13,7 @@ interface Detail {
   adminGrant?: boolean
   invitations?: { id: string, email: string, status: string }[]
 }
+const { journey } = useJourney(id)
 const project = ref<Detail | null>(null)
 const state = ref<InterviewState | null>(null)
 const missing = ref(false)
@@ -51,12 +53,6 @@ const copy = (text: string) => navigator.clipboard?.writeText(text)
 
 <template>
   <UContainer class="max-w-3xl py-12">
-    <NuxtLink
-      :to="localePath('/projects')"
-      class="text-sm text-primary underline underline-offset-4"
-    >
-      {{ t('projects.back') }}
-    </NuxtLink>
     <UAlert
       v-if="missing"
       class="mt-6"
@@ -65,10 +61,10 @@ const copy = (text: string) => navigator.clipboard?.writeText(text)
       :title="t('projects.notFound')"
     />
     <template v-else-if="project">
-      <h1 class="mt-4 font-serif text-h2">
+      <h1 class="font-serif text-h3">
         {{ project.name }}
       </h1>
-      <p class="mt-2 text-muted">
+      <p class="mt-1 text-sm text-muted">
         {{ t('projects.owner') }}: {{ project.owner.name }}
       </p>
       <UAlert
@@ -80,53 +76,49 @@ const copy = (text: string) => navigator.clipboard?.writeText(text)
         data-testid="read-only"
       />
 
-      <section class="mt-8">
-        <h2 class="font-serif text-h3">
-          {{ t('projects.brand') }}
-        </h2>
-        <p
-          v-if="state && state.mine.total"
-          class="mt-2 text-muted"
-          data-testid="progress"
-        >
-          {{ t('interview.progress', { answered: state.mine.answered, total: state.mine.total, skipped: state.mine.skipped }) }}
+      <section
+        v-if="journey && project.access !== 'admin-read'"
+        class="mt-5 border-y border-inverted py-6"
+        data-testid="next-step"
+      >
+        <template v-if="journey.next">
+          <p class="text-sm text-muted">
+            {{ t('journey.nextLabel') }}: {{ t(`journey.step.${journey.next}`) }}
+          </p>
+          <h2 class="mt-1 font-serif text-h2">
+            {{ t(`journey.next.${journey.next}.title`) }}
+          </h2>
+          <p class="mt-2 max-w-[60ch]">
+            {{ t(`journey.next.${journey.next}.text`) }}
+          </p>
+          <p
+            v-if="journey.next === 'decide' && state"
+            class="mt-2 text-muted"
+            data-testid="progress"
+          >
+            {{ t('interview.progress', { answered: state.mine.answered, total: state.mine.total, skipped: state.mine.skipped }) }}
+          </p>
+          <div class="mt-5 flex flex-wrap gap-3">
+            <UButton
+              size="lg"
+              :to="localePath(stepPath(id, journey.next))"
+            >
+              {{ journey.next === 'decide' ? (state && state.mine.answered + state.mine.skipped > 0 ? t('interview.continue') : t('interview.start')) : t(`journey.next.${journey.next}.action`) }}
+            </UButton>
+            <UButton
+              v-if="journey.next === 'tell'"
+              size="lg"
+              color="neutral"
+              variant="outline"
+              :to="localePath(stepPath(id, 'decide'))"
+            >
+              {{ t('interview.start') }}
+            </UButton>
+          </div>
+        </template>
+        <p v-else>
+          {{ t('journey.nothing') }}
         </p>
-        <div class="mt-3 flex flex-wrap gap-3">
-          <UButton
-            v-if="project.access !== 'admin-read'"
-            :to="localePath(`/projects/${id}/interview`)"
-          >
-            {{ state && state.mine.answered + state.mine.skipped > 0 ? t('interview.continue') : t('interview.start') }}
-          </UButton>
-          <UButton
-            color="neutral"
-            variant="outline"
-            :to="localePath(`/projects/${id}/context`)"
-          >
-            {{ t('projects.contextLink') }}
-          </UButton>
-          <UButton
-            color="neutral"
-            variant="outline"
-            :to="localePath(`/projects/${id}/brand`)"
-          >
-            {{ t('projects.bookLink') }}
-          </UButton>
-          <UButton
-            color="neutral"
-            variant="outline"
-            :to="localePath(`/projects/${id}/presentation`)"
-          >
-            {{ t('projects.presentation') }}
-          </UButton>
-          <UButton
-            color="neutral"
-            variant="outline"
-            :to="localePath(`/projects/${id}/export`)"
-          >
-            {{ t('projects.export') }}
-          </UButton>
-        </div>
       </section>
 
       <section class="mt-8">

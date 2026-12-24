@@ -1,6 +1,6 @@
 <script setup lang="ts">
+definePageMeta({ layout: 'workshop' })
 const { t } = useI18n()
-const localePath = useLocalePath()
 const id = String(useRoute().params.id)
 
 type Severity = 'blocker' | 'major' | 'minor' | 'polish'
@@ -102,12 +102,6 @@ const tested = computed(() => report.value?.decisions.filter(d => d.verdict !== 
 
 <template>
   <UContainer class="max-w-4xl py-10">
-    <NuxtLink
-      :to="localePath(`/projects/${id}/export`)"
-      class="text-sm text-primary underline underline-offset-4"
-    >
-      {{ t('review.back') }}
-    </NuxtLink>
     <UAlert
       v-if="missing"
       class="mt-6"
@@ -116,7 +110,7 @@ const tested = computed(() => report.value?.decisions.filter(d => d.verdict !== 
       :title="t('projects.notFound')"
     />
     <template v-else-if="loaded">
-      <h1 class="mt-4 font-serif text-h2">
+      <h1 class="font-serif text-h2">
         {{ t('review.title') }}
       </h1>
       <p class="mt-2 max-w-[66ch]">

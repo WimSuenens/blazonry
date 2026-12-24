@@ -177,7 +177,8 @@ test('a user who lost every passkey gets a recovery link from the administrator 
   await Promise.all([device.page.waitForResponse('**/api/logout'), device.page.getByRole('button', { name: 'Sign out' }).click()])
   await device.page.goto('/login')
   await device.page.getByRole('button', { name: 'Sign in with a passkey' }).click()
-  await expect(device.page).toHaveURL(url => url.pathname === '/projects')
+  // With one project, signing in leads straight to its next step.
+  await expect(device.page).toHaveURL(url => /^\/projects\/[\w-]+\/context$/.test(url.pathname))
   await device.context.close()
 })
 

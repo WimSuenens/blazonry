@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import screens from '~/assets/screens.json'
 
-definePageMeta({ auth: 'public' })
+definePageMeta({ layout: 'marketing', auth: 'public' })
 
 const { t, tm, rt, locale } = useI18n()
 const sourceUrl = useSourceUrl()

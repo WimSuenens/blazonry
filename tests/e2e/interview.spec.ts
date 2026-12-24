@@ -20,6 +20,9 @@ test('the owner accepts, edits and skips, and the book shows what was written', 
   const projectId = new URL(page.url()).pathname.split('/').pop()
   const added = await page.request.post(`/api/projects/${projectId}/context`, { data: { kind: 'text', text: 'We repair bicycles that can still be saved, in Ghent.' } })
   expect(added.ok(), await added.text()).toBe(true)
+  await page.reload()
+  await expect(page.getByTestId('next-step')).toContainText('Answer the questions.')
+  await expect(page.getByTestId('step-tell')).toHaveAttribute('data-state', 'done')
   await expect(page.getByTestId('progress')).toHaveText('0 of 36 questions answered, 0 skipped.')
   await page.getByRole('link', { name: 'Start the interview' }).click()
   await page.getByRole('button', { name: 'Start the interview' }).click()
@@ -53,7 +56,7 @@ test('the owner accepts, edits and skips, and the book shows what was written', 
 
 test('the owner hands the Audience section to the collaborator, and waits for it', async ({ page }) => {
   await openProject(page)
-  await page.getByRole('link', { name: 'Open the brand book' }).click()
+  await page.getByRole('navigation', { name: 'Your route' }).getByRole('link', { name: 'Approve' }).click()
   await page.getByLabel('Hand Audience to').selectOption({ label: 'Cas Collaborator' })
   await page.getByTestId('section-audience').getByRole('button', { name: 'Hand over' }).click()
   await expect(page.getByTestId('section-audience').getByTestId('assignee')).toContainText('Handed to Cas Collaborator.')
@@ -91,7 +94,7 @@ test('the collaborator answers only that section, and the owner then goes on', a
 
 test('the brand book leaves as brand.md and comes back unchanged; an invalid file is refused with its lines', async ({ page }) => {
   await openProject(page)
-  await page.getByRole('link', { name: 'Open the brand book' }).click()
+  await page.getByRole('navigation', { name: 'Your route' }).getByRole('link', { name: 'Approve' }).click()
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name: 'Export brand.md' }).click()])
   const exported = fs.readFileSync((await download.path())!, 'utf8')
   expect(exported).toMatch(/^---\nformat: 1\nstatus: draft\nversion: 1\nlanguage: en\nname: /)

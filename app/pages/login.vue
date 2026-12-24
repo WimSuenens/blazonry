@@ -1,7 +1,7 @@
 <script setup lang="ts">
 definePageMeta({ auth: 'public' })
 const { t } = useI18n()
-const { signIn, homeFor, state } = useAuth()
+const { signIn, arrival, state } = useAuth()
 const route = useRoute()
 const localePath = useLocalePath()
 const error = ref('')
@@ -13,7 +13,7 @@ async function submit() {
   try {
     const user = await signIn()
     const next = typeof route.query.next === 'string' && route.query.next.startsWith('/') && !route.query.next.startsWith('//') ? route.query.next : null
-    await navigateTo(next ?? homeFor(user))
+    await navigateTo(next ?? await arrival(user))
   } catch (e) {
     error.value = (e as Error).message
   } finally {

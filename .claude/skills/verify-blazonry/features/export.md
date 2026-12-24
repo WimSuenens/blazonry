@@ -12,7 +12,7 @@ The page `/projects/<id>/export` lists everything Blazonry makes from the brand 
 
 ## How to get to it (user POV)
 
-- Owner: project page or brand book, `Export`; there `Add font files`. Collaborators can open and download; only the owner adds or removes font files.
+- Owner: `Use` in the route opens the files; the font files are under `Draw`, `Font files`. Collaborators can open and download; only the owner adds or removes font files.
 
 ## Driving it with drive.mjs
 

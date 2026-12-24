@@ -1,6 +1,6 @@
 <script setup lang="ts">
+definePageMeta({ layout: 'workshop' })
 const { t } = useI18n()
-const localePath = useLocalePath()
 const { user } = useAuth()
 const id = String(useRoute().params.id)
 
@@ -99,6 +99,7 @@ async function importFile() {
   imported.value = false
   try {
     await $fetch(`/api/projects/${id}/brand`, { method: 'POST', body: { text: file.value, replace: replace.value } })
+    projectChanged()
     imported.value = true
     file.value = ''
     await load()
@@ -112,12 +113,6 @@ async function importFile() {
 
 <template>
   <UContainer class="max-w-4xl py-10">
-    <NuxtLink
-      :to="localePath(`/projects/${id}`)"
-      class="text-sm text-primary underline underline-offset-4"
-    >
-      {{ t('projects.back') }}
-    </NuxtLink>
     <UAlert
       v-if="missing"
       class="mt-6"
@@ -126,7 +121,7 @@ async function importFile() {
       :title="t('projects.notFound')"
     />
     <template v-else-if="book">
-      <h1 class="mt-4 font-serif text-h2">
+      <h1 class="font-serif text-h2">
         {{ t('book.title', { name: book.name }) }}
       </h1>
       <p
@@ -143,28 +138,6 @@ async function importFile() {
           icon="i-heroicons-arrow-down-tray"
         >
           {{ t('book.export') }}
-        </UButton>
-        <UButton
-          v-if="book.access !== 'admin-read'"
-          color="neutral"
-          variant="outline"
-          :to="localePath(`/projects/${id}/interview`)"
-        >
-          {{ t('projects.interview') }}
-        </UButton>
-        <UButton
-          color="neutral"
-          variant="outline"
-          :to="localePath(`/projects/${id}/presentation`)"
-        >
-          {{ t('projects.presentation') }}
-        </UButton>
-        <UButton
-          color="neutral"
-          variant="outline"
-          :to="localePath(`/projects/${id}/export`)"
-        >
-          {{ t('projects.export') }}
         </UButton>
         <UButton
           v-if="isOwner && drafts.length"
