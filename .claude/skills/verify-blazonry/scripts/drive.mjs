@@ -120,7 +120,7 @@ const SOURCE = 'https://github.com/WimSuenens/blazonry'
 
 journeys.home = {
   feature: 'home',
-  entry: 'browser: GET /, then "Try the interview" as a visitor',
+  entry: 'browser: GET /, then "Sign in" as a visitor',
   async run(ctx) {
     await inBrowser(ctx, async (page, snap) => {
       await page.goto(ctx.url + '/')
@@ -129,15 +129,85 @@ journeys.home = {
       await page.getByRole('banner').getByTestId('logo').waitFor()
       assert.equal(await page.getByRole('contentinfo').getByRole('link', { name: 'Source code' }).getAttribute('href'), SOURCE)
       await snap('home')
-      assert.ok(await page.getByRole('banner').getByRole('link', { name: 'Sign in' }).isVisible(), 'a visitor sees "Sign in" in the header')
-      // The interview is for signed-in people: a visitor is sent to sign in and comes back to the interview after.
-      await page.getByRole('banner').getByRole('link', { name: 'Try the interview' }).click()
+      assert.equal(await page.getByRole('banner').getByRole('link', { name: 'Install Blazonry' }).getAttribute('href'), `${SOURCE}#run-it-with-docker`)
+      await page.getByRole('banner').getByRole('link', { name: 'Sign in' }).click()
       await page.getByRole('heading', { name: 'Sign in', level: 1 }).waitFor()
-      const here = new URL(page.url())
-      assert.equal(here.pathname, '/login')
-      assert.equal(here.searchParams.get('next'), '/projects')
+      assert.equal(new URL(page.url()).pathname, '/login')
       await snap('sign-in-asked')
     })
+  }
+}
+
+// The playable demo in the hero: three choices on an example brand, approve, the files, the message, start again.
+journeys['hero-demo'] = {
+  feature: 'marketing',
+  entry: 'browser: /, /nl and /fr, the three questions in the hero, on a wide screen and a phone',
+  async run(ctx) {
+    await inBrowser(ctx, async (page, snap) => {
+      await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: ctx.url })
+      const sent = []
+      for (const [locale, width] of [['en', 1280], ['nl', 1440], ['fr', 390]]) {
+        const s = messages[locale].stage
+        await page.setViewportSize({ width, height: width === 390 ? 844 : 800 })
+        await page.goto(ctx.url + pathOf(locale), { waitUntil: 'networkidle' })
+        const hero = page.getByTestId('hero-demo')
+        const ask = page.getByTestId('hero-ask')
+        const status = name => hero.locator(`[data-section="${name}"]`).getAttribute('data-status')
+        // The shield draws itself once: after three seconds nothing moves any more.
+        await page.waitForTimeout(3200)
+        assert.equal(await hero.locator('[data-opening]').count(), 0, `${locale}: the opening still runs`)
+        await snap(`${locale}-0-start`)
+        const watch = r => sent.push(r.url())
+        page.on('request', watch)
+        const next = ask.getByRole('button', { name: s.next })
+        assert.ok(await next.isDisabled(), `${locale}: "next" is open before a choice`)
+        for (const [i, section] of ['Core message', 'Colour', 'Type'].entries()) {
+          assert.equal(await status(section), 'empty')
+          await ask.getByTestId(`option-${i}`).click()
+          assert.equal(await ask.getByTestId(`option-${i}`).getAttribute('aria-pressed'), 'true')
+          assert.equal(await status(section), 'draft', `${locale}: ${section} is no draft after the choice`)
+          if (i < 2) await next.click()
+        }
+        await page.waitForTimeout(700)
+        await snap(`${locale}-1-chosen`)
+        await ask.getByRole('button', { name: s.approve }).click()
+        await ask.getByRole('heading', { name: s.done }).waitFor()
+        await page.waitForTimeout(1500)
+        assert.equal(await hero.locator('[data-status="approved"]').count(), 11, `${locale}: not every field is approved`)
+        assert.equal(await page.getByTestId('spokes-caption').innerText(), s.after)
+        await snap(`${locale}-2-approved`)
+        await ask.getByRole('button', { name: s.copy }).click()
+        await ask.getByText(s.copied).waitFor()
+        assert.equal(await page.evaluate(() => navigator.clipboard.readText()), s.message.replace('{url}', SOURCE))
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), 0, `${locale}: horizontal scroll`)
+        await ask.getByRole('button', { name: s.again }).click()
+        await ask.getByRole('heading', { name: s.questions.line }).waitFor()
+        assert.equal(await status('Colour'), 'empty')
+        page.off('request', watch)
+      }
+      assert.deepEqual(sent.filter(u => u.includes('/api/')), [], 'the demo called the server')
+    })
+  }
+}
+
+// An installation without the marketing page (the default). Needs an instance of its own: VERIFY_MARKETING=false launch.sh.
+journeys['front-door'] = {
+  feature: 'marketing',
+  entry: 'browser: / on an installation without NUXT_PUBLIC_MARKETING, as a visitor and as an owner',
+  async run(ctx) {
+    await inBrowser(ctx, async (page, snap) => {
+      for (const locale of locales) {
+        await page.goto(ctx.url + pathOf(locale))
+        await page.waitForURL(u => u.pathname.endsWith('/login'))
+        assert.equal(await page.getByTestId('hero-demo').count(), 0, `${locale}: the marketing page shows`)
+      }
+      await snap('visitor')
+    })
+    await inBrowser(ctx, async (page, snap) => {
+      await page.goto(ctx.url + '/')
+      await page.waitForURL(u => u.pathname === '/projects')
+      await snap('owner')
+    }, { as: 'owner' })
   }
 }
 

@@ -9,21 +9,88 @@
     "why": "Waarom we vragen",
     "files": "Bestanden",
     "open": "Open source",
-    "interview": "Probeer het interview",
     "language": "Taal",
     "signIn": "Aanmelden",
     "signOut": "Afmelden",
     "projects": "Projecten",
     "admin": "Beheer",
-    "account": "Account"
+    "account": "Account",
+    "install": "Installeer Blazonry"
   },
   "hero": {
-    "kicker": "Open source · AGPL-3.0 · op je eigen server",
     "title": "Say it once. Precisely.",
-    "lead": "Zeg het één keer, en precies. Blazonry begeleidt je van niets naar een goedgekeurd merk. Elke keuze wordt een genummerde beslissing. Daarna volgen de bestanden die je elke dag gebruikt.",
-    "interview": "Probeer het interview",
-    "source": "Lees de broncode",
+    "lead": "Blazonry zet je merk om in beslissingen die je kunt toetsen. Daarna maakt het de bestanden die je elke dag gebruikt.",
     "status": "Status: eerste versie. Het werkt van de eerste vraag tot het laatste bestand en draait nog nergens in productie."
+  },
+  "stage": {
+    "try": "Probeer het: beslis voor Spokes, een voorbeeld van een fietsenmaker",
+    "count": "{n} van 3",
+    "recommended": "Aanbevolen",
+    "questions": {
+      "line": "Welke kernzin?",
+      "palette": "Welk palet?",
+      "type": "Welke twee lettertypes?"
+    },
+    "noLine": {
+      "a": "Welke",
+      "b": "kernzin?"
+    },
+    "lines": {
+      "repair": {
+        "a": "Eerst herstellen.",
+        "b": "Dan vervangen."
+      },
+      "days": {
+        "a": "Je fiets terug",
+        "b": "in twee dagen."
+      },
+      "price": {
+        "a": "Je kent de prijs",
+        "b": "voor we starten."
+      }
+    },
+    "palettes": {
+      "signal": "Signaal",
+      "canal": "Gracht",
+      "plum": "Pruim"
+    },
+    "contrast": "Tekstcontrast {ratio}",
+    "types": {
+      "slab": "Blokschreef met een strakke schreefloze",
+      "geometric": "Geometrisch met een schreefletter",
+      "rounded": "Afgerond met een strakke schreefloze"
+    },
+    "sample": "Spokes herstelt",
+    "next": "Ga naar de volgende vraag",
+    "approve": "Keur de beslissingen goed",
+    "back": "Ga terug",
+    "again": "Begin opnieuw",
+    "done": "Het merk is goedgekeurd. De bestanden volgen.",
+    "decided": {
+      "palette": "Het palet is {name}, in vijf rollen.",
+      "type": "De lettertypes zijn: {name}."
+    },
+    "copy": "Kopieer een bericht voor je ontwikkelaar",
+    "message": "Kun je Blazonry voor ons installeren? Het zet ons merk om in beslissingen die we kunnen toetsen en maakt er de bestanden van. Het is open source en draait op onze eigen server: {url}",
+    "copied": "Het bericht is gekopieerd. Plak het in een e-mail.",
+    "notCopied": "De browser liet kopiëren niet toe. Selecteer het bericht hieronder.",
+    "own": "Je eigen merk vraagt 36 vragen.",
+    "before": "Een merk heeft elf onderdelen. Spokes keurde er acht goed. Jij beslist de laatste drie.",
+    "after": "Alle elf onderdelen zijn goedgekeurd. Dit zijn voorbeeldbestanden van een zaak die niet bestaat.",
+    "shop": "Fietsenmaker in Gent",
+    "guide": {
+      "title": "Stijlgids",
+      "version": "Spokes, versie 1. Goedgekeurd.",
+      "body": "Lopende tekst is 17 px, met hoogstens 66 tekens."
+    },
+    "invoice": {
+      "title": "Factuur 2026-114",
+      "chain": "Nieuwe ketting",
+      "pads": "Remblokken",
+      "work": "Werk, 40 minuten",
+      "total": "Totaal",
+      "paid": "Betaald in de zaak. Twaalf maanden garantie."
+    }
   },
   "how": {
     "title": "Van niets naar een goedgekeurd merk",
@@ -39,7 +106,8 @@
     "expression": {
       "title": "Uitdrukking",
       "text": "Presentatie, stijlgids en sjablonen. Elk bestand noemt de merkversie waaruit het komt."
-    }
+    },
+    "caption": "Het schild van een merk: strategie goedgekeurd, identiteit in concept"
   },
   "why": {
     "title": "Elke vraag zegt waarom",
@@ -55,10 +123,10 @@
     "title": "De bestanden die volgen",
     "text": "Zodra het merk is goedgekeurd, maakt Blazonry de bestanden voor je.",
     "items": [
-      "Stijlgids, als HTML en PDF",
-      "Logo, als SVG en PNG",
+      "Stijlgids, als HTML",
+      "Logo, als SVG",
       "Designtokens, als JSON en CSS-variabelen",
-      "Het merk zelf, als brand.md en JSON",
+      "Het merk zelf, als brand.md",
       "Sjablonen: slides, afbeeldingen voor sociale media en een one-pager",
       "Controle van tekst en beeld tegen je merk"
     ],

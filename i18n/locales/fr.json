@@ -9,21 +9,88 @@
     "why": "Pourquoi nous demandons",
     "files": "Fichiers",
     "open": "Open source",
-    "interview": "Essayer l’entretien",
     "language": "Langue",
     "signIn": "Se connecter",
     "signOut": "Se déconnecter",
     "projects": "Projets",
     "admin": "Administration",
-    "account": "Compte"
+    "account": "Compte",
+    "install": "Installer Blazonry"
   },
   "hero": {
-    "kicker": "Open source · AGPL-3.0 · sur votre propre serveur",
     "title": "Say it once. Precisely.",
-    "lead": "Dites-le une fois, avec précision. Blazonry vous guide de rien à une marque approuvée. Chaque choix devient une décision numérotée. Viennent ensuite les fichiers que vous utilisez chaque jour.",
-    "interview": "Essayer l’entretien",
-    "source": "Lire le code source",
+    "lead": "Blazonry transforme votre marque en décisions vérifiables. Puis il produit les fichiers que vous utilisez chaque jour.",
     "status": "Statut : première version. Elle fonctionne de la première question au dernier fichier et ne tourne encore nulle part en production."
+  },
+  "stage": {
+    "try": "Essayez : décidez pour Spokes, un atelier de réparation fictif",
+    "count": "{n} sur 3",
+    "recommended": "Recommandé",
+    "questions": {
+      "line": "Quelle phrase clé ?",
+      "palette": "Quelle palette ?",
+      "type": "Quelles deux polices ?"
+    },
+    "noLine": {
+      "a": "Quelle",
+      "b": "phrase clé ?"
+    },
+    "lines": {
+      "repair": {
+        "a": "Réparer d’abord.",
+        "b": "Remplacer après."
+      },
+      "days": {
+        "a": "Votre vélo rendu",
+        "b": "en deux jours."
+      },
+      "price": {
+        "a": "Le prix connu",
+        "b": "avant de réparer."
+      }
+    },
+    "palettes": {
+      "signal": "Signal",
+      "canal": "Canal",
+      "plum": "Prune"
+    },
+    "contrast": "Contraste du texte {ratio}",
+    "types": {
+      "slab": "Égyptienne avec une linéale sobre",
+      "geometric": "Géométrique avec une police à empattements",
+      "rounded": "Arrondie avec une linéale sobre"
+    },
+    "sample": "Spokes répare",
+    "next": "Passer à la question suivante",
+    "approve": "Approuver les décisions",
+    "back": "Revenir",
+    "again": "Recommencer",
+    "done": "La marque est approuvée. Les fichiers suivent.",
+    "decided": {
+      "palette": "La palette est {name}, en cinq rôles.",
+      "type": "Les polices : {name}."
+    },
+    "copy": "Copier un message pour votre développeur",
+    "message": "Pourriez-vous installer Blazonry pour nous ? Il transforme notre marque en décisions vérifiables et en produit les fichiers. Il est open source et tourne sur notre propre serveur : {url}",
+    "copied": "Le message est copié. Collez-le dans un e-mail.",
+    "notCopied": "Le navigateur n’a pas permis la copie. Sélectionnez le message ci-dessous.",
+    "own": "Votre propre marque demande 36 questions.",
+    "before": "Une marque a onze parties. Spokes en a approuvé huit. Vous décidez les trois dernières.",
+    "after": "Les onze parties sont approuvées. Voici des fichiers d’exemple d’un atelier qui n’existe pas.",
+    "shop": "Atelier de réparation à Gand",
+    "guide": {
+      "title": "Guide de style",
+      "version": "Spokes, version 1. Approuvée.",
+      "body": "Le texte courant est en 17 px, 66 caractères au plus."
+    },
+    "invoice": {
+      "title": "Facture 2026-114",
+      "chain": "Chaîne neuve",
+      "pads": "Patins de frein",
+      "work": "Travail, 40 minutes",
+      "total": "Total",
+      "paid": "Payé à l’atelier. Douze mois de garantie."
+    }
   },
   "how": {
     "title": "De rien à une marque approuvée",
@@ -39,7 +106,8 @@
     "expression": {
       "title": "Expression",
       "text": "Présentation, guide de style et modèles. Chaque fichier indique la version de la marque dont il provient."
-    }
+    },
+    "caption": "L’écu d’une marque : stratégie approuvée, identité en brouillon"
   },
   "why": {
     "title": "Chaque question dit pourquoi",
@@ -55,10 +123,10 @@
     "title": "Les fichiers qui suivent",
     "text": "Dès que la marque est approuvée, Blazonry produit les fichiers pour vous.",
     "items": [
-      "Guide de style, en HTML et PDF",
-      "Logo, en SVG et PNG",
+      "Guide de style, en HTML",
+      "Logo, en SVG",
       "Jetons de design, en JSON et variables CSS",
-      "La marque elle-même, en brand.md et JSON",
+      "La marque elle-même, en brand.md",
       "Modèles : diapositives, images pour les réseaux sociaux et une page de synthèse",
       "Contrôle des textes et des images par rapport à votre marque"
     ],

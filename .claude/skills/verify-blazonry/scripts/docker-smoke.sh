@@ -50,7 +50,8 @@ start() {
 
 check "the container starts and reports healthy" "start"
 check "/api/health answers {\"ok\":true}" "[[ \"\$(curl -s $url/api/health)\" == '{\"ok\":true}' ]]"
-for path in / /nl /fr /login /setup; do check "$path answers 200" "[[ \"\$(curl -s -o /dev/null -w '%{http_code}' $url$path)\" == 200 ]]"; done
+check "/ leads to /setup: no marketing page by default" "curl -s -o /dev/null -w '%{redirect_url}' $url/ | grep -q '/setup$'"
+for path in /login /setup; do check "$path answers 200" "[[ \"\$(curl -s -o /dev/null -w '%{http_code}' $url$path)\" == 200 ]]"; done
 check "the process does not run as root" "[[ \"\$(docker exec $name id -u)\" != 0 ]]"
 check "the data is in the volume: database and secret" "docker exec $name sh -c 'test -f /data/blazonry.db && test -f /data/secret.key'"
 check "every response carries the security headers" "curl -sI $url/login | grep -qi '^x-content-type-options: nosniff' && curl -sI $url/login | grep -qi '^x-frame-options: SAMEORIGIN'"

@@ -38,15 +38,12 @@ export default defineNuxtConfig({
   runtimeConfig: {
     public: {
       // Where this installation's source is offered, as the AGPL-3.0 asks of every hosted copy. A modified installation
-      // sets NUXT_PUBLIC_SOURCE_URL (when it builds) to its own source.
-      sourceUrl: 'https://github.com/WimSuenens/blazonry'
+      // sets NUXT_PUBLIC_SOURCE_URL to its own source.
+      sourceUrl: 'https://github.com/WimSuenens/blazonry',
+      // Whether / is the marketing page. Only blazonry.dev needs one: any other installation opens the app there.
+      // NUXT_PUBLIC_MARKETING=true turns it on when the server starts, so one image serves both.
+      marketing: false
     }
-  },
-
-  routeRules: {
-    '/': { prerender: true },
-    '/nl': { prerender: true },
-    '/fr': { prerender: true }
   },
 
   compatibilityDate: '2026-06-30',

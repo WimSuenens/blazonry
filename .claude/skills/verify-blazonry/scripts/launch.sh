@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Starts a built Blazonry server for verification on a free port, with the scripted model, an empty database of its own
-# and a setup token of its own, and waits until it is usable. Usage: [VERIFY_MODEL=<provider/model>] launch.sh [--no-build]   Prints RUN_ID=, URL= and STATE= lines.
+# and a setup token of its own, and waits until it is usable. The marketing page is on; VERIFY_MARKETING=false turns it off.
+# Usage: [VERIFY_MODEL=<provider/model>] [VERIFY_MARKETING=false] launch.sh [--no-build]   Prints RUN_ID=, URL= and STATE= lines.
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
 cd "$root"
@@ -20,7 +21,7 @@ data_dir="$root/$run_dir/data"
 setup_token="verify-$(node -e "console.log(require('crypto').randomBytes(9).toString('base64url'))")"
 mkdir -p "$data_dir"
 
-BLAZONRY_MODEL="${VERIFY_MODEL:-}" BLAZONRY_DATA_DIR="$data_dir" BLAZONRY_SETUP_TOKEN="$setup_token" PORT="$port" NITRO_HOST=127.0.0.1 nohup node .output/server/index.mjs > "$run_dir/server.log" 2>&1 &
+BLAZONRY_MODEL="${VERIFY_MODEL:-}" BLAZONRY_DATA_DIR="$data_dir" BLAZONRY_SETUP_TOKEN="$setup_token" NUXT_PUBLIC_MARKETING="${VERIFY_MARKETING:-true}" PORT="$port" NITRO_HOST=127.0.0.1 nohup node .output/server/index.mjs > "$run_dir/server.log" 2>&1 &
 pid=$!
 disown
 

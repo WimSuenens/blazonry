@@ -9,21 +9,88 @@
     "why": "Why we ask",
     "files": "Files",
     "open": "Open source",
-    "interview": "Try the interview",
     "language": "Language",
     "signIn": "Sign in",
     "signOut": "Sign out",
     "projects": "Projects",
     "admin": "Administration",
-    "account": "Account"
+    "account": "Account",
+    "install": "Install Blazonry"
   },
   "hero": {
-    "kicker": "Open source · AGPL-3.0 · self-hosted",
     "title": "Say it once. Precisely.",
-    "lead": "Blazonry guides you from nothing to an approved brand. Every choice becomes a numbered decision. Then come the files you use every day.",
-    "interview": "Try the interview",
-    "source": "Read the source",
+    "lead": "Blazonry turns your brand into decisions you can check. Then it makes the files you use every day.",
     "status": "Status: first version. It works from the first question to the last file, and nothing has run in production yet."
+  },
+  "stage": {
+    "try": "Try it: decide for Spokes, an example repair shop",
+    "count": "{n} of 3",
+    "recommended": "Recommended",
+    "questions": {
+      "line": "Which core line?",
+      "palette": "Which palette?",
+      "type": "Which two typefaces?"
+    },
+    "noLine": {
+      "a": "Which",
+      "b": "core line?"
+    },
+    "lines": {
+      "repair": {
+        "a": "Repair first.",
+        "b": "Then replace."
+      },
+      "days": {
+        "a": "Your bike, back",
+        "b": "in two days."
+      },
+      "price": {
+        "a": "See the price",
+        "b": "before we start."
+      }
+    },
+    "palettes": {
+      "signal": "Signal",
+      "canal": "Canal",
+      "plum": "Plum"
+    },
+    "contrast": "Text contrast {ratio}",
+    "types": {
+      "slab": "Slab with a plain sans",
+      "geometric": "Geometric with a serif",
+      "rounded": "Rounded with a plain sans"
+    },
+    "sample": "Spokes repairs",
+    "next": "Go to the next question",
+    "approve": "Approve decisions",
+    "back": "Go back",
+    "again": "Start again",
+    "done": "The brand is approved. The files follow.",
+    "decided": {
+      "palette": "The palette is {name}, in five roles.",
+      "type": "The typefaces are: {name}."
+    },
+    "copy": "Copy a message for your developer",
+    "message": "Could you install Blazonry for us? It turns our brand into decisions we can check, and makes the files from them. It is open source and runs on our own server: {url}",
+    "copied": "The message is copied. Paste it in an email.",
+    "notCopied": "The browser did not allow copying. Select the message below.",
+    "own": "Your own brand takes 36 questions.",
+    "before": "A brand has eleven parts. Spokes has approved eight. You decide the last three.",
+    "after": "All eleven parts are approved. These are example files of a shop that does not exist.",
+    "shop": "Repair shop in Ghent",
+    "guide": {
+      "title": "Style guide",
+      "version": "Spokes, version 1. Approved.",
+      "body": "Body text is 17 px, with at most 66 characters."
+    },
+    "invoice": {
+      "title": "Invoice 2026-114",
+      "chain": "New chain",
+      "pads": "Brake pads",
+      "work": "Work, 40 minutes",
+      "total": "Total",
+      "paid": "Paid in the shop. Twelve months of warranty."
+    }
   },
   "how": {
     "title": "From nothing to an approved brand",
@@ -39,7 +106,8 @@
     "expression": {
       "title": "Expression",
       "text": "Presentation, style guide and templates. Each file names the brand version it comes from."
-    }
+    },
+    "caption": "The shield of a brand: strategy approved, identity in draft"
   },
   "why": {
     "title": "Every question says why",
@@ -55,10 +123,10 @@
     "title": "The files that follow",
     "text": "Once the brand is approved, Blazonry makes the files for you.",
     "items": [
-      "Style guide, as HTML and PDF",
-      "Logo, as SVG and PNG",
+      "Style guide, as HTML",
+      "Logo, as SVG",
       "Design tokens, as JSON and CSS variables",
-      "The brand itself, as brand.md and JSON",
+      "The brand itself, as brand.md",
       "Templates: slides, social images and a one-pager",
       "Review of text and images against your brand"
     ],

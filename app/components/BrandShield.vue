@@ -3,7 +3,7 @@ import type { Shield } from '~~/server/interview/shield'
 
 // The shield that fills: an open field is an outline, a draft is hatched as heraldry hatches a tincture without colour,
 // an approved field is enamelled. It is no version of the logo: it has eleven fields and no chevron (brand.md D34).
-const props = defineProps<{ shield: Shield, interactive?: boolean, selected?: string | null }>()
+const props = defineProps<{ shield: Shield, interactive?: boolean, selected?: string | null, opening?: boolean }>()
 const emit = defineEmits<{ select: [section: string] }>()
 const { t } = useI18n()
 const uid = useId()
@@ -77,6 +77,7 @@ const choose = (section: string) => props.interactive && emit('select', section)
     :role="interactive ? 'group' : 'img'"
     :aria-label="t('shield.label', { count: approved })"
     :data-still="still || undefined"
+    :data-opening="opening || undefined"
     data-testid="shield"
   >
     <defs>
@@ -100,6 +101,7 @@ const choose = (section: string) => props.interactive && emit('select', section)
           />
           <path
             data-part="hair"
+            pathLength="1"
             :d="PARTITION"
           />
           <path
@@ -155,7 +157,7 @@ const choose = (section: string) => props.interactive && emit('select', section)
             <path
               data-part="enamel"
               :d="f.enamel"
-              :style="{ fill: colour(f.role), transform: stateOf(f.section).status === 'approved' ? 'none' : `translate(12px, ${f.box[3] + 18}px)`, transitionDelay: `0ms, ${i * 45}ms` }"
+              :style="{ fill: colour(f.role), transform: stateOf(f.section).status === 'approved' ? 'none' : `translate(12px, ${f.box[3] + 18}px)`, transitionDelay: `0ms, ${i * 45}ms`, animationDelay: `${900 + i * 110}ms` }"
             />
             <path
               data-part="edge"
@@ -167,6 +169,7 @@ const choose = (section: string) => props.interactive && emit('select', section)
       </template>
       <path
         data-part="hair"
+        pathLength="1"
         :d="CORE"
         stroke-width="2"
       />
@@ -178,6 +181,7 @@ const choose = (section: string) => props.interactive && emit('select', section)
     />
     <path
       data-part="rim"
+      pathLength="1"
       :d="OUTLINE"
     />
   </svg>
@@ -201,6 +205,12 @@ const choose = (section: string) => props.interactive && emit('select', section)
 [data-part="edge"][data-lit="on"], [data-part="ground"]:focus-visible + [data-part="paint"] [data-part="edge"] { opacity: 1; }
 [data-part="edge"][data-lit="once"] { animation: light 0.8s 0.6s ease-out; }
 @keyframes light { 30% { opacity: 1; } }
+/* The opening of the marketing page, once and under three seconds: the outline, the fields, then the enamel. */
+[data-opening] [data-part="rim"] { stroke-dasharray: 1; animation: draw 1.1s cubic-bezier(0.3, 0.7, 0.2, 1) backwards; }
+[data-opening] [data-part="hair"] { stroke-dasharray: 1; animation: draw 0.7s 0.6s cubic-bezier(0.3, 0.7, 0.2, 1) backwards; }
+[data-opening] [data-status="approved"] [data-part="enamel"] { animation: rise 0.75s cubic-bezier(0.3, 0.7, 0.2, 1) backwards; }
+@keyframes draw { from { stroke-dashoffset: 1; } }
+@keyframes rise { from { transform: translate(12px, 120px); } }
 [data-still] * { transition: none !important; }
 @media (prefers-reduced-motion: reduce) {
   svg * { transition: none !important; animation: none !important; }
