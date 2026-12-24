@@ -72,5 +72,12 @@ check "it still has its administrator and its passkeys: /setup stays closed" "[[
 check "it announced no setup token again" "! docker logs $name 2>&1 | grep -q 'has no admin yet'"
 check "the owner of the first journeys still signs in with their passkey, on the new container" "node .claude/skills/verify-blazonry/scripts/drive.mjs $run_id account"
 
+# The administrator's way back: a file in the volume, a restart, one link in the log.
+docker exec "$name" touch /data/recover-admin && docker restart "$name" > /dev/null
+check "after the restart the container is healthy" "for i in \$(seq 1 60); do curl -sf $url/api/health && break; sleep 1; done"
+link="$(docker logs "$name" 2>&1 | grep -o '/invite/[A-Za-z0-9_-]*' | tail -1)"
+check "the log shows a recovery link and it is open" "[[ -n \"$link\" ]] && curl -s $url/api$link | grep -q '\"kind\":\"recovery\",.*\"role\":\"admin\"'"
+check "the file is gone, so a restart makes no second link" "! docker exec $name test -e /data/recover-admin"
+
 [[ $fail == 0 ]] && say "ALL PASSED" || say "SOMETHING FAILED"
 exit $fail

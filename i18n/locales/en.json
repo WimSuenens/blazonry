@@ -23,7 +23,7 @@
     "lead": "Blazonry guides you from nothing to an approved brand. Every choice becomes a numbered decision. Then come the files you use every day.",
     "interview": "Try the interview",
     "source": "Read the source",
-    "status": "Status: early. The interview is a preview, and the files are still being built."
+    "status": "Status: first version. It works from the first question to the last file, and nothing has run in production yet."
   },
   "how": {
     "title": "From nothing to an approved brand",
@@ -229,7 +229,7 @@
   "projects": {
     "title": "Projects",
     "empty": "You have no project yet.",
-    "emptyAdmin": "No owner has given you access to a project. You see a project only when its owner allows it.",
+    "emptyAdmin": "No owner has given you access to a project. You see a project only when its owner allows it. The administrator does not make projects. An owner does.",
     "mine": "yours",
     "name": "Name of the project",
     "create": "Create the project",

@@ -1,8 +1,12 @@
+import path from 'node:path'
+import os from 'node:os'
+import fs from 'node:fs'
 import { DatabaseSync } from 'node:sqlite'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { canManageProject, canReadProject, invitableRole, projectAccess } from '../../server/utils/access'
 import { openKey, sealKey } from '../../server/utils/crypto'
-import { allow } from '../../server/utils/rate-limit'
+import { allow, clientIp } from '../../server/utils/rate-limit'
+import { recoverAdmin } from '../../server/utils/admin-recovery'
 import { Conflict, createStore, migrate } from '../../server/utils/store'
 
 let clock = new Date('2026-01-01T10:00:00Z')
@@ -45,6 +49,28 @@ describe('accounts', () => {
     store.addCredential({ id: 'c2', userId: user.id, publicKey: new Uint8Array([2]), counter: 0 })
     expect(store.deleteCredential(user.id, 'c1')).toBe(true)
     expect(store.listCredentials(user.id).map(c => c.id)).toEqual(['c2'])
+  })
+})
+
+describe('the way back for the administrator', () => {
+  it('makes one recovery link when the file is there, and none otherwise', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'recover-'))
+    const admin = store.createUser({ email: 'a@example.org', name: 'a', role: 'admin' })
+    expect(recoverAdmin(store, dir, 'https://b.example.org/')).toBeNull()
+    fs.writeFileSync(path.join(dir, 'recover-admin'), '')
+    const link = recoverAdmin(store, dir, 'https://b.example.org/')!
+    expect(link).toMatch(/^https:\/\/b\.example\.org\/invite\/.+/)
+    expect(store.openInvitation(link.split('/').pop()!)).toMatchObject({ kind: 'recovery', userId: admin.id })
+    expect(fs.existsSync(path.join(dir, 'recover-admin'))).toBe(false)
+    expect(recoverAdmin(store, dir, 'https://b.example.org')).toBeNull()
+  })
+})
+
+describe('the address a limit counts', () => {
+  it('ignores what a client says about itself unless a proxy is in front, and then takes what the proxy added', () => {
+    expect(clientIp('6.6.6.6', '10.0.0.1', false)).toBe('10.0.0.1')
+    expect(clientIp('6.6.6.6, 203.0.113.9', '10.0.0.1', true)).toBe('203.0.113.9')
+    expect(clientIp(undefined, '10.0.0.1', true)).toBe('10.0.0.1')
   })
 })
 

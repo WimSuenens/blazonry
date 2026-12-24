@@ -25,6 +25,7 @@ Preconditions:
 - A launched instance; `doctor.sh` passes.
 - The owner exists with a passkey: `onboarding` ran on this instance. Each journey makes a project of its own, so the first card is always `Why does the company exist?`. Journeys that accept a recommendation add context to their project first: without it the card is open.
 
+- **Waiting.** While the next question is being prepared, `interview-working` (`role="status"`) shows a turning icon and the words; the icon stands still under `prefers-reduced-motion`. The accept, edit journeys hold the first run back to see it (`0-waiting.png`).
 - **Accept.** `node .claude/skills/verify-blazonry/scripts/drive.mjs "$RUN_ID" interview-accept`. After `Accept recommendation` the status line reads `Written down as a draft decision.`, one `decision` shows the recommended text and `draft`, the progress reads `1 of 36 questions answered, 0 skipped.` and the next card is `What will the company refuse?`.
 - **Edit.** `... "$RUN_ID" interview-edit`. After `Edit`, a textbox named `Your answer` appears; after `Use my answer` the decision shows `We fix bikes within two working days.`
 - **Why and skip.** `... "$RUN_ID" interview-skip-why`. The note is closed until `Why do we ask this?` is pressed, then `why` shows the reason. `Skip` writes no decision (the exported `brand.md` holds none), the progress reads `0 of 36 questions answered, 1 skipped.` and the next card is shown.

@@ -6,7 +6,7 @@ An owner makes projects and invites collaborators into them. The administrator s
 
 - `project-create` an owner makes a project and lands on its page.
 - `project-collaborator` the owner makes an invitation link for a project; the invited person joins as collaborator and sees that project in the list; a collaborator sees no administration and may not invite.
-- `project-admin-blind` the administrator's list has no project and the project answers HTTP 404 to them.
+- `project-admin-blind` the administrator's list has no project and the project answers HTTP 404 to them. The empty list says an owner makes projects, and links to `Invite an owner` on the administration page (`projects-invite-owner`).
 - `project-admin-grant` after the owner allows it, the administrator sees the project, marked read only, with no buttons to change it, and a change is refused (HTTP 403).
 - `project-admin-revoke` after the owner withdraws it, the project answers HTTP 404 again at once.
 

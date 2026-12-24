@@ -14,6 +14,7 @@ One Node 24 process. It serves the app and its API and keeps its data in one fol
 | `BLAZONRY_SECRET` | Encrypts the keys saved per user (32 characters or more). Empty: Blazonry makes one in the data folder. |
 | `BLAZONRY_SETUP_TOKEN` | The token for `/setup`. Empty: a random one is written to the log while there is no administrator. |
 | `BLAZONRY_ORIGIN` | The address people open Blazonry on, when it differs from what the server sees. Passkeys and the cross-site check need it behind a proxy. |
+| `BLAZONRY_TRUST_PROXY` | `true` when a reverse proxy is in front: limits on attempts count the address it adds to `X-Forwarded-For`. Off by default. |
 | `BLAZONRY_CONTEXT_ALLOW_PRIVATE` | `true` lets the context step read addresses inside a private network. Off by default. |
 | `BLAZONRY_NO_LOOKUPS` | `true` stops every outbound lookup other than the model: icon sets and licence texts are not fetched. |
 | `NUXT_PUBLIC_SOURCE_URL` | Where this copy's source is, shown in the footer. Set it when you build a modified copy. |
@@ -24,6 +25,20 @@ One Node 24 process. It serves the app and its API and keeps its data in one fol
 Put TLS in front. Pass the host and the protocol (`X-Forwarded-Host`, `X-Forwarded-Proto`) and set `BLAZONRY_ORIGIN` to the public address, for example `https://blazonry.example.org`. Passkeys are tied to that host name: changing the name makes every passkey unusable, and recovery links from the administrator are then the way back in. Streams of the interview are server-sent events: do not let the proxy buffer them.
 
 Blazonry sets `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` and `Permissions-Policy` on every response. It does not set `Strict-Transport-Security`: that belongs to the proxy that terminates TLS.
+
+Set `BLAZONRY_TRUST_PROXY=true` there too. Without it every visitor counts as the proxy and shares one limit. With it and no proxy, a client can pick its own address and dodge the limits.
+
+## The administrator lost every passkey
+
+Someone who can reach the server makes a file and restarts. The log then shows one recovery link, which works once and for seven days.
+
+```
+docker compose exec blazonry touch /data/recover-admin
+docker compose restart blazonry
+docker compose logs blazonry
+```
+
+Without Docker, create `recover-admin` in the data folder and restart. The file is removed when the link is made. The link starts with `BLAZONRY_ORIGIN`, or with `http://localhost:3000` when that is not set.
 
 ## Backups and upgrades
 

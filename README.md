@@ -32,9 +32,11 @@ The folder follows format 1 of the [branding plugin](https://github.com/WimSuene
 ## Run it with Docker
 
 ```
-cp .env.example .env     # set BLAZONRY_MODEL and its provider key, and BLAZONRY_ORIGIN behind a proxy
+# Set BLAZONRY_MODEL and its provider key in .env. Behind a proxy, also set BLAZONRY_ORIGIN and BLAZONRY_TRUST_PROXY.
+cp .env.example .env
 docker compose up -d
-docker compose logs blazonry   # the setup token, for as long as there is no administrator
+# The setup token is in the log for as long as there is no administrator.
+docker compose logs blazonry
 ```
 
 Open the address, then `/setup`. The image runs as an unprivileged user, keeps everything in one volume (`/data`: the database and the secret) and answers `/api/health`. [docs/operating.md](docs/operating.md) covers settings, a reverse proxy, backups, upgrades and what Blazonry sends to outside services.

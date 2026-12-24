@@ -110,6 +110,9 @@ test('an owner makes a project and invites a collaborator, and the administrator
   // The administrator has no project in the list, and the project itself answers as if it did not exist.
   await adminPage.page.goto('/projects')
   await expect(adminPage.page.getByText('No owner has given you access to a project.')).toBeVisible()
+  // The dead end says who makes projects and where the administrator invites one.
+  await adminPage.page.getByTestId('projects-invite-owner').click()
+  await expect(adminPage.page.getByRole('heading', { name: 'Invite an owner' })).toBeVisible()
   projectId = projectUrl.split('/').pop()!
   expect((await adminPage.page.request.get(`/api/projects/${projectId}`)).status()).toBe(404)
 
