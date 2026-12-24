@@ -46,6 +46,10 @@ async function load() {
   }
 }
 onMounted(load)
+onProjectChanged(async () => {
+  await load()
+  frame.value++
+})
 
 async function act(work: () => Promise<unknown>) {
   error.value = ''
@@ -53,7 +57,6 @@ async function act(work: () => Promise<unknown>) {
   try {
     await work()
     await load()
-    frame.value++
   } catch (e) {
     error.value = (e as Error).message
   }

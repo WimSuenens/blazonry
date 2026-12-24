@@ -39,6 +39,7 @@ async function load() {
   }
 }
 onMounted(load)
+onProjectChanged(load)
 
 async function act(work: () => Promise<unknown>) {
   error.value = ''

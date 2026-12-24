@@ -7,13 +7,15 @@ interface Book { name: string, status: string, version: number, sections: { deci
 const book = ref<Book | null>(null)
 const missing = ref(false)
 
-onMounted(async () => {
+async function load() {
   try {
     book.value = await api<Book>(`/api/projects/${id}/brand`)
   } catch {
     missing.value = true
   }
-})
+}
+onMounted(load)
+onProjectChanged(load)
 
 const approved = computed(() => book.value?.status === 'approved')
 const drafts = computed(() => book.value?.sections.flatMap(s => s.decisions.filter(d => d.status === 'draft').map(d => `D${d.n}`)) ?? [])

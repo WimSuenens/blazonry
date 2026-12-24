@@ -1,4 +1,5 @@
 import type { StepId, StepState } from '~~/server/interview/journey'
+import type { Shield } from '~~/server/interview/shield'
 
 export interface Journey {
   name: string
@@ -6,6 +7,15 @@ export interface Journey {
   sources: number
   questions: { total: number, answered: number, skipped: number, open: number }
   drafts: number
+  approved: number[] // the numbers of the approved decisions
+  shield: Shield
+  sheet: {
+    name: string | null
+    core: string | null
+    colours: { role: string, name: string, hex: string }[]
+    fonts: { role: string, family: string, fallback?: string, file: boolean }[]
+    logo: boolean
+  }
   undecided: number
   drawable: boolean
   steps: { id: StepId, state: StepState }[]
@@ -17,6 +27,9 @@ const changes = ref(0)
 export const projectChanged = () => {
   if (import.meta.client) changes.value++
 }
+
+// Runs after every change to the project, also one made in the brand panel next to the page.
+export const onProjectChanged = (work: () => unknown) => watch(changes, work)
 
 // The route of one project. The layout loads it; a page only reads it.
 export function useJourney(projectId: MaybeRefOrGetter<string>) {

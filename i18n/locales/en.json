@@ -646,5 +646,19 @@
         "action": "Open the files"
       }
     }
+  },
+  "shield": {
+    "title": "Your brand",
+    "label": "The shield of the brand: {count} of 11 parts approved",
+    "count": "{count} of 11 parts approved",
+    "legend": "Outline: open. Lines: draft. Full: approved.",
+    "state": {
+      "empty": "open",
+      "draft": "draft",
+      "approved": "approved"
+    },
+    "back": "Show the brand sheet",
+    "openBook": "Open the brand book",
+    "approveOne": "Approve {number}"
   }
 }

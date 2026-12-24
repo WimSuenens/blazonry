@@ -4,6 +4,9 @@ const { t } = useI18n()
 const localePath = useLocalePath()
 const id = String(useRoute().params.id)
 const { busy, error, state, question, decisions, said, refresh, start, answer, retry } = useInterview(id)
+const { journey } = useJourney(id)
+// A decision approved in the brand panel is approved here too.
+const written = computed(() => decisions.value.map(d => ({ ...d, section: sectionName(d.section), status: journey.value?.approved.includes(Number(d.id.slice(1))) ? 'approved' : d.status })))
 const started = ref(false)
 const failed = ref(false)
 
@@ -145,7 +148,7 @@ const hasProgress = computed(() => (state.value?.mine.answered ?? 0) + (state.va
       </h2>
       <DecisionList
         class="mt-3"
-        :decisions="decisions.map(d => ({ ...d, section: sectionName(d.section) }))"
+        :decisions="written"
         :label="t('interview.written')"
       />
     </section>

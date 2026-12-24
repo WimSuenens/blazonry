@@ -646,5 +646,19 @@
         "action": "Ouvrir les fichiers"
       }
     }
+  },
+  "shield": {
+    "title": "Votre marque",
+    "label": "L’écu de la marque : {count} parties sur 11 approuvées",
+    "count": "{count} parties sur 11 approuvées",
+    "legend": "Contour : ouvert. Lignes : brouillon. Plein : approuvé.",
+    "state": {
+      "empty": "ouvert",
+      "draft": "brouillon",
+      "approved": "approuvé"
+    },
+    "back": "Afficher la fiche de marque",
+    "openBook": "Ouvrir la charte de marque",
+    "approveOne": "Approuver {number}"
   }
 }
