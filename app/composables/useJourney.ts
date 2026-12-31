@@ -1,11 +1,12 @@
 import type { StepId, StepState } from '~~/server/interview/journey'
+import type { Tally } from '~~/server/interview/plan'
 import type { Shield } from '~~/server/interview/shield'
 
 export interface Journey {
   name: string
   access: 'owner' | 'member' | 'admin-read'
   sources: number
-  questions: { total: number, answered: number, skipped: number, open: number }
+  topics: Tally
   drafts: number
   approved: number[] // the numbers of the approved decisions
   shield: Shield

@@ -20,12 +20,12 @@ describe('the shield of a brand', () => {
   })
 
   it('fills a field only when every decision in it is approved', () => {
-    const s = shield(book({ Purpose: ['approved', 'draft'], Audience: ['approved', 'approved'] }), [{ section: 'Purpose', total: 3, open: 0 }, { section: 'Audience', total: 4, open: 0 }])
+    const s = shield(book({ Purpose: ['approved', 'draft'], Audience: ['approved', 'approved'] }), [{ section: 'Purpose', open: [], skipped: [], settled: 3 }, { section: 'Audience', open: [], skipped: [], settled: 4 }])
     expect(field(s, 'Purpose')).toMatchObject({ status: 'draft', share: 1 })
     expect(field(s, 'Audience')).toMatchObject({ status: 'approved' })
   })
 
   it('keeps a half-answered section a draft, as light as it is unfinished', () => {
-    expect(field(shield(book({ Purpose: ['approved'] }), [{ section: 'Purpose', total: 4, open: 3 }]), 'Purpose')).toEqual({ section: 'Purpose', status: 'draft', share: 0.25 })
+    expect(field(shield(book({ Purpose: ['approved'] }), [{ section: 'Purpose', open: ['a', 'b', 'c'], skipped: [], settled: 1 }]), 'Purpose')).toEqual({ section: 'Purpose', status: 'draft', share: 0.25 })
   })
 })

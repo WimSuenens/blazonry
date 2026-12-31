@@ -4,7 +4,7 @@ const { t } = useI18n()
 const { user } = useAuth()
 const id = String(useRoute().params.id)
 
-interface Decision { n: number, status: string, text: string }
+interface Decision { n: number, status: string, text: string, restsOn: number[] }
 interface Book {
   access: 'owner' | 'member' | 'admin-read'
   name: string
@@ -13,7 +13,7 @@ interface Book {
   version: number
   colours: { role: string, name: string, hex: string }[]
   fonts: { role: string, family: string, licence: string, fallback?: string }[]
-  progress: { section: string, total: number, answered: number, skipped: number }[]
+  progress: { section: string, open: string[], skipped: string[] }[]
   sections: { heading: string, decisions: Decision[], assignee: { id: string, name: string } | null }[]
   changes: string[]
   members: { id: string, name: string }[]
@@ -83,8 +83,9 @@ const drafts = computed(() => book.value?.sections.flatMap(s => s.decisions.filt
 const statusIcon = (status: string) => status === 'approved' ? 'i-heroicons-check-circle' : 'i-heroicons-pencil-square'
 const done = (heading: string) => {
   const p = progressOf(heading)
-  return !!p && p.total > 0 && p.answered === p.total
+  return !!p && !p.open.length && !p.skipped.length
 }
+const { gapsOf } = useGaps()
 const hand = (heading: string) => act(() => api(`/api/projects/${id}/sections/${encodeURIComponent(heading)}`, { method: 'PUT', body: { userId: delegate[heading] } }))
 const takeBack = (heading: string) => act(() => api(`/api/projects/${id}/sections/${encodeURIComponent(heading)}`, { method: 'DELETE' }))
 
@@ -199,7 +200,7 @@ async function importFile() {
           {{ sectionName(section.heading) }}
         </h2>
         <p
-          v-if="progressOf(section.heading)?.total"
+          v-if="progressOf(section.heading)"
           class="flex items-center gap-1 text-sm text-muted"
         >
           <UIcon
@@ -208,7 +209,7 @@ async function importFile() {
             class="size-4"
             data-testid="section-done"
           />
-          {{ t('book.sectionProgress', { answered: progressOf(section.heading)!.answered, total: progressOf(section.heading)!.total, skipped: progressOf(section.heading)!.skipped }) }}
+          {{ gapsOf(progressOf(section.heading)!) }}
         </p>
         <p
           v-if="section.assignee"
@@ -228,7 +229,7 @@ async function importFile() {
           </UButton>
         </p>
         <form
-          v-else-if="isOwner && book.members.length && progressOf(section.heading)?.total"
+          v-else-if="isOwner && book.members.length && progressOf(section.heading)"
           class="mt-2 flex flex-wrap items-end gap-2"
           @submit.prevent="hand(section.heading)"
         >
@@ -268,6 +269,7 @@ async function importFile() {
         <ul class="mt-2 space-y-3">
           <li
             v-for="decision in section.decisions"
+            :id="`D${decision.n}`"
             :key="decision.n"
             class="border-t border-default pt-3"
             data-testid="decision"
@@ -324,6 +326,20 @@ async function importFile() {
                 {{ t(`status.${decision.status}`) }}
               </UBadge>
               {{ decision.text }}
+              <span
+                v-if="decision.restsOn.length"
+                class="mt-1 block text-sm text-muted"
+                data-testid="rests-on"
+              >
+                {{ t('book.restsOn') }}
+                <template
+                  v-for="(n, i) in decision.restsOn"
+                  :key="n"
+                ><a
+                  :href="`#D${n}`"
+                  class="underline underline-offset-4"
+                >D{{ n }}</a>{{ i < decision.restsOn.length - 1 ? ', ' : '' }}</template>
+              </span>
               <span
                 v-if="isOwner"
                 class="ml-2 inline-flex flex-wrap gap-1"

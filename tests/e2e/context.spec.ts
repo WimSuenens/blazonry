@@ -28,14 +28,14 @@ test('without context the first question is open: no recommendation, an answer b
   await page.getByRole('link', { name: 'Start the interview' }).click()
   await expect(page.getByTestId('no-context')).toContainText('You have not told us about the company yet.')
   await page.getByRole('button', { name: 'Start the interview' }).click()
-  await expect(card(page).getByRole('heading', { name: 'Why does the company exist?' })).toBeVisible()
+  await expect(card(page).getByRole('heading', { name: 'Who buys?' })).toBeVisible()
   await expect(card(page).getByText('Recommended answer')).toHaveCount(0)
   await expect(card(page).getByRole('button', { name: 'Accept recommendation' })).toHaveCount(0)
   await expect(card(page).getByRole('button', { name: 'Use my answer' })).toBeDisabled()
-  await card(page).getByRole('textbox', { name: 'Your answer' }).fill('It repairs bicycles that can still be saved instead of replacing them.')
+  await card(page).getByRole('textbox', { name: 'Your answer' }).fill('City cyclists in Ghent who ride daily.')
   await card(page).getByRole('button', { name: 'Use my answer' }).click()
   // The owner has now decided something, so the next question may rest on it.
-  await expect(card(page).getByRole('heading', { name: 'What will the company refuse?' })).toBeVisible()
+  await expect(card(page).getByRole('heading', { name: 'What had just happened?' })).toBeVisible()
   await expect(card(page).getByText('Recommended answer')).toBeVisible()
 })
 

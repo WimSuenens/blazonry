@@ -10,10 +10,10 @@ const stateOf = (id: StepId): StepState => props.journey?.steps.find(s => s.id =
 function hint(id: StepId): string {
   const j = props.journey
   if (!j) return ''
-  const say = (key: string, count = 0) => t(`journey.hint.${id}.${key}`, { count, ...j.questions }, count)
+  const say = (key: string, count = 0) => t(`journey.hint.${id}.${key}`, { count, ...j.topics }, count)
   switch (id) {
     case 'tell': return j.sources ? say('some', j.sources) : say('none')
-    case 'decide': return j.questions.total ? say('some') : say('none')
+    case 'decide': return j.topics.topics ? say('some') : say('none')
     case 'draw': return stateOf(id) === 'done' ? say('done') : j.drawable ? say('open') : say('needs')
     case 'approve': return stateOf(id) === 'done' ? say('done') : j.drafts ? say('drafts', j.drafts) : stateOf(id) === 'started' ? say('undecided', j.undecided) : say('none')
     case 'use': return stateOf(id) === 'done' ? say('done') : say('open')

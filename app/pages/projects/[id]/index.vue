@@ -95,14 +95,14 @@ const revoke = (invitationId: string) => act(() => api(`/api/invitations/${invit
             class="mt-2 text-muted"
             data-testid="progress"
           >
-            {{ t('interview.progress', { answered: state.mine.answered, total: state.mine.total, skipped: state.mine.skipped }) }}
+            {{ t('interview.progress', { ...state.mine }) }}
           </p>
           <div class="mt-5 flex flex-wrap gap-3">
             <UButton
               size="lg"
               :to="localePath(stepPath(id, journey.next))"
             >
-              {{ journey.next === 'decide' ? (state && state.mine.answered + state.mine.skipped > 0 ? t('interview.continue') : t('interview.start')) : t(`journey.next.${journey.next}.action`) }}
+              {{ journey.next === 'decide' ? (state?.mine.touched ? t('interview.continue') : t('interview.start')) : t(`journey.next.${journey.next}.action`) }}
             </UButton>
             <UButton
               v-if="journey.next === 'tell'"

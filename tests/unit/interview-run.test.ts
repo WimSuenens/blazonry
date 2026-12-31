@@ -1,13 +1,13 @@
 import { DatabaseSync } from 'node:sqlite'
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { RunAgentInput } from '@ag-ui/core'
-import { QUESTIONS } from '../../server/interview/bank'
 import { checkText, decisionsOf, facts, serializeDoc } from '../../server/interview/brand'
 import { applySkip } from '../../server/interview/skip'
 import type { Message } from '../../server/interview/skip'
 import { brandOf, interviewState, writeDecision } from '../../server/interview/session'
 import type { Ctx } from '../../server/interview/session'
-import { createInterviewer } from '../../server/utils/interviewer'
+import { MUSTS } from '../../server/interview/topics'
+import { createInterviewer, withoutReasoning } from '../../server/utils/interviewer'
 import { createStore, migrate } from '../../server/utils/store'
 import { streamRun } from '../../server/utils/stream-run'
 import { collect } from './collect'
@@ -58,7 +58,7 @@ const user = { id: 'm1', role: 'user', content: 'Continue the interview.' }
 const answerTo = (asked: NonNullable<ReturnType<typeof card>>, value: object): Message[] => [
   user,
   { id: `a-${asked.toolCallId}`, role: 'assistant', toolCalls: [{ id: 'look-up', function: { name: 'get_interview_state', arguments: '{}' } }, { id: asked.toolCallId, function: { name: 'ask_question', arguments: asked.raw } }] },
-  { id: 'look-up-result', role: 'tool', toolCallId: 'look-up', content: '{"phase":"ask"}' },
+  { id: 'look-up-result', role: 'tool', toolCallId: 'look-up', content: JSON.stringify(interviewState(ctx)) },
   { id: `t-${asked.toolCallId}`, role: 'tool', toolCallId: asked.toolCallId, content: JSON.stringify(value) }
 ]
 
@@ -69,13 +69,13 @@ describe('what a recommendation rests on', () => {
     return { ...ctx, projectId: project.id, projectName: 'Nameless' } satisfies Ctx
   }
 
-  it('without context or decisions the card has no recommendation and the state holds no example', async () => {
+  it('without context or decisions the card has no recommendation', async () => {
     const who = bare()
     const state = interviewState(who)
-    expect(state.next).toMatchObject({ basis: 'none', example: undefined })
+    expect(state.next).toMatchObject({ basis: 'none' })
     expect(state.context).toEqual({ sources: 0, text: '' })
     const first = card(await run(who, [user]))!
-    expect(first.args).toMatchObject({ id: 'purpose.problem', recommendation: '' })
+    expect(first.args).toMatchObject({ id: 'audience.who', recommendation: '' })
   })
 
   it('the owner\'s context is what the interviewer reads, and the recommendation returns', async () => {
@@ -97,25 +97,25 @@ describe('what a recommendation rests on', () => {
 
   it('a decision with a placeholder in brackets is refused', async () => {
     const who = bare()
-    expect(() => writeDecision(who, { question: 'purpose.problem', text: 'It helps [customer group] solve [problem].' })).toThrow(/placeholder/)
+    expect(() => writeDecision(who, { settles: ['purpose.problem'], text: 'It helps [customer group] solve [problem].' })).toThrow(/placeholder/)
   })
 })
 
 describe('the interview over AG-UI, with the scripted model', () => {
-  it('first run: asks the first question of the bank, with its reason, and stops for the answer', async () => {
+  it('first run: asks for the first need of the first topic, with its reason, and stops for the answer', async () => {
     const events = await run(ctx, [user])
     expect(types(events)[0]).toBe('RUN_STARTED')
     expect(types(events).at(-1)).toBe('RUN_FINISHED')
-    expect(card(events)!.args).toMatchObject({ id: 'purpose.problem', section: 'Purpose', title: 'Why does the company exist?', recommendation: expect.stringContaining('bicycles'), why: expect.stringContaining('purpose') })
+    expect(card(events)!.args).toMatchObject({ id: 'audience.who', section: 'Audience', title: 'Who buys?', recommendation: expect.stringContaining('cyclists'), why: expect.stringContaining('real person') })
   })
 
   it('the answer becomes a draft decision in the brand book, and the next question follows', async () => {
     const first = card(await run(ctx, [user]))!
-    const second = await run(ctx, answerTo(first, { answer: 'We repair bicycles that can still be saved.' }))
-    expect(decisionsOf(brandOf(ctx).doc)).toEqual([{ n: 1, status: 'draft', text: 'We repair bicycles that can still be saved.', section: 'Purpose' }])
+    const second = await run(ctx, answerTo(first, { answer: 'Daily cyclists in Ghent.' }))
+    expect(decisionsOf(brandOf(ctx).doc)).toEqual([{ n: 1, status: 'draft', text: 'Daily cyclists in Ghent.', section: 'Audience' }])
     expect(types(second)).toContain('TOOL_CALL_RESULT')
     expect(said(second)).toBe('Written down as a draft decision.')
-    expect(card(second)!.args.id).toBe('purpose.refuse')
+    expect(card(second)!.args.id).toBe('audience.moment')
     expect(types(second).at(-1)).toBe('RUN_FINISHED')
   })
 
@@ -123,8 +123,8 @@ describe('the interview over AG-UI, with the scripted model', () => {
     const first = card(await run(ctx, [user]))!
     const after = await run(ctx, answerTo(first, { skipped: true }))
     expect(decisionsOf(brandOf(ctx).doc)).toEqual([])
-    expect(card(after)!.args.id).toBe('purpose.refuse')
-    expect(interviewState(ctx).progress[0]).toMatchObject({ skipped: 1, open: 2 })
+    expect(card(after)!.args.id).toBe('audience.moment')
+    expect(interviewState(ctx).progress[0]).toMatchObject({ skipped: ['audience.who'], open: ['audience.moment', 'audience.meet'] })
   })
 
   it('a collaborator interviews only the section handed to them', async () => {
@@ -133,25 +133,40 @@ describe('the interview over AG-UI, with the scripted model', () => {
     expect(card(await run(ctx, [user]))!.args.section).toBe('Purpose')
   })
 
-  it('walks the whole bank: 36 draft decisions, a valid brand.md with name, palette and fonts, then done', async () => {
+  it('settles every topic: a draft decision per need that knows what it rests on, a valid brand.md with name, palette and fonts, then done', async () => {
     let events = await run(ctx, [user])
-    for (let i = 0; i < QUESTIONS.length; i++) {
+    for (let i = 0; i < MUSTS.length; i++) {
       const asked = card(events)
-      expect(asked, `question ${i + 1} of ${QUESTIONS.length}`).toBeDefined()
-      expect(asked!.args.id).toBe(QUESTIONS[i]!.id)
+      expect(asked, `need ${i + 1} of ${MUSTS.length}`).toBeDefined()
+      expect(asked!.args.id).toBe(MUSTS[i]!.id)
       events = await run(ctx, answerTo(asked!, { answer: asked!.args.recommendation }))
     }
     expect(card(events)).toBeUndefined()
-    expect(said(events)).toContain('Every question is answered')
+    expect(said(events)).toContain('Every part is complete')
     const doc = brandOf(ctx).doc
-    expect(decisionsOf(doc)).toHaveLength(QUESTIONS.length)
+    expect(decisionsOf(doc)).toHaveLength(MUSTS.length)
     expect(decisionsOf(doc).every(d => d.status === 'draft')).toBe(true)
+    expect(new Set(decisionsOf(doc).map(d => d.section)).size).toBe(11)
     expect(facts(doc)).toMatchObject({ name: 'Spokes', status: 'draft', colours: [{ role: 'background' }, { role: 'text' }, { role: 'primary' }, { role: 'secondary' }, { role: 'highlight' }], fonts: [{ family: 'Fraunces', fallback: 'serif' }, { family: 'Inter', fallback: 'sans-serif' }] })
     const text = serializeDoc(doc)
     expect(checkText(text).issues).toEqual([])
     expect(text).toContain('# Spokes')
     expect(interviewState(ctx).phase).toBe('done')
+    // The first proof was built on who buys and on why the work matters.
+    const numberOf = (id: string) => MUSTS.findIndex(n => n.id === id) + 1
+    expect(ctx.store.listDecisionLinks(ctx.projectId).filter(l => l.decision === numberOf('positioning.proofs')).map(l => l.restsOn)).toEqual([numberOf('audience.who'), numberOf('purpose.problem')])
   }, 60_000)
+
+  it('never shows the model the example answers, which are facts of another company', () => {
+    expect(interviewState(ctx).next?.basis).toBe('context')
+    const told = JSON.stringify(interviewState(ctx))
+    for (const n of MUSTS) expect(told).not.toContain(n.example)
+  })
+
+  it('does not send the model its earlier thinking back', () => {
+    const thread = [user, { id: 'r1', role: 'reasoning', content: 'Hm.', encryptedValue: 'x' }, { id: 'a1', role: 'assistant', content: 'Hello.' }]
+    expect(withoutReasoning(thread).map(m => m.id)).toEqual(['m1', 'a1'])
+  })
 
   it('streamRun turns every event into one server-sent-events frame', async () => {
     const { agent } = createInterviewer(ctx)

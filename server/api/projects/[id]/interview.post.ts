@@ -2,7 +2,7 @@ import { z } from 'zod'
 import type { RunAgentInput } from '@ag-ui/core'
 import type { Message } from '../../../interview/skip'
 import { applySkip } from '../../../interview/skip'
-import { createInterviewer } from '../../../utils/interviewer'
+import { createInterviewer, withoutReasoning } from '../../../utils/interviewer'
 import { streamRun } from '../../../utils/stream-run'
 
 const runInput = z.object({
@@ -23,7 +23,7 @@ export default defineEventHandler(async (event) => {
   const model = await modelForRun(user.id)
   applySkip(parsed.data.messages as Message[], ctx)
   const { agent } = createInterviewer(ctx, model ? { model } : {})
-  const { body, contentType } = streamRun(agent, parsed.data as unknown as RunAgentInput, getHeader(event, 'accept') ?? undefined)
+  const { body, contentType } = streamRun(agent, { ...parsed.data, messages: withoutReasoning(parsed.data.messages) } as unknown as RunAgentInput, getHeader(event, 'accept') ?? undefined)
   setResponseHeaders(event, { 'Content-Type': contentType, 'Cache-Control': 'no-cache, no-transform', 'X-Accel-Buffering': 'no' })
   return sendStream(event, body)
 })

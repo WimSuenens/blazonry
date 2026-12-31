@@ -200,6 +200,26 @@ export function createStore(db: DatabaseSync, now: () => Date = () => new Date()
     listQuestionStates: (projectId: string) => q('SELECT * FROM question_states WHERE project_id = ?', projectId).map(r => ({ questionId: r.question_id as string, state: r.state as 'answered' | 'skipped', userId: r.user_id as string, at: r.updated_at as string })),
     setQuestionState: (projectId: string, questionId: string, state: 'answered' | 'skipped', userId: string) => run('INSERT INTO question_states (project_id, question_id, state, user_id, updated_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT (project_id, question_id) DO UPDATE SET state = excluded.state, user_id = excluded.user_id, updated_at = excluded.updated_at', projectId, questionId, state, userId, stamp()),
     clearQuestionStates: (projectId: string, questionIds: string[]) => questionIds.forEach(id => run('DELETE FROM question_states WHERE project_id = ? AND question_id = ?', projectId, id)),
+    // what a decision settles, and the decisions it rests on
+    listDecisionLinks: (projectId: string) => q('SELECT decision, rests_on FROM decision_links WHERE project_id = ? ORDER BY decision, rests_on', projectId).map(r => ({ decision: r.decision as number, restsOn: r.rests_on as number })),
+    linkDecision(projectId: string, decision: number, input: { needs: string[], restsOn: number[] }) {
+      for (const id of input.needs) run('INSERT INTO decision_needs (project_id, decision, need_id) VALUES (?, ?, ?)', projectId, decision, id)
+      for (const n of input.restsOn) run('INSERT INTO decision_links (project_id, decision, rests_on) VALUES (?, ?, ?)', projectId, decision, n)
+    },
+    // Forgets a decision; returns the needs that no other decision settles.
+    unlinkDecision(projectId: string, decision: number): string[] {
+      const needs = q('SELECT need_id FROM decision_needs a WHERE project_id = ? AND decision = ? AND NOT EXISTS (SELECT 1 FROM decision_needs b WHERE b.project_id = a.project_id AND b.need_id = a.need_id AND b.decision <> a.decision)', projectId, decision).map(r => r.need_id as string)
+      run('DELETE FROM decision_needs WHERE project_id = ? AND decision = ?', projectId, decision)
+      run('DELETE FROM decision_links WHERE project_id = ? AND (decision = ? OR rests_on = ?)', projectId, decision, decision)
+      return needs
+    },
+    // After an import: only what is about these decisions stays.
+    keepLinks(projectId: string, decisions: number[]) {
+      const kept = JSON.stringify(decisions)
+      run('DELETE FROM decision_needs WHERE project_id = ? AND decision NOT IN (SELECT value FROM json_each(?))', projectId, kept)
+      run('DELETE FROM decision_links WHERE project_id = ? AND (decision NOT IN (SELECT value FROM json_each(?)) OR rests_on NOT IN (SELECT value FROM json_each(?)))', projectId, kept, kept)
+    },
+
     listAssignments: (projectId: string) => q('SELECT * FROM section_assignments WHERE project_id = ?', projectId).map(r => ({ section: r.section as string, userId: r.user_id as string })),
     assignSection: (projectId: string, section: string, userId: string) => run('INSERT INTO section_assignments (project_id, section, user_id, assigned_at) VALUES (?, ?, ?, ?) ON CONFLICT (project_id, section) DO UPDATE SET user_id = excluded.user_id, assigned_at = excluded.assigned_at', projectId, section, userId, stamp()),
     unassignSection: (projectId: string, section: string) => run('DELETE FROM section_assignments WHERE project_id = ? AND section = ?', projectId, section),

@@ -4,7 +4,7 @@ import fs from 'node:fs'
 import { COLLABORATOR_STATE } from './authenticator'
 
 // The interview of the project "Bike shop", which the accounts project made, on the scripted model. One story, in order:
-// the owner answers, edits and skips; hands the Audience section to the collaborator, who answers it; the owner goes on.
+// the owner answers, edits and skips; hands the Purpose section to the collaborator, who answers it; the owner goes on.
 test.describe.configure({ mode: 'serial' })
 
 const openProject = async (page: Page) => {
@@ -23,47 +23,52 @@ test('the owner accepts, edits and skips, and the book shows what was written', 
   await page.reload()
   await expect(page.getByTestId('next-step')).toContainText('Answer the questions.')
   await expect(page.getByTestId('step-tell')).toHaveAttribute('data-state', 'done')
-  await expect(page.getByTestId('progress')).toHaveText('0 of 36 questions answered, 0 skipped.')
+  await expect(page.getByTestId('progress')).toHaveText('0 of 11 parts complete.')
   await page.getByRole('link', { name: 'Start the interview' }).click()
+  // Before it starts: every part, with what it needs by name. After it starts: only the part in hand.
+  await expect(page.getByTestId('topic-gaps').locator('dt')).toHaveCount(11)
+  await expect(page.getByTestId('gaps-logo')).toContainText('Still needed: the fixed sign.')
   await page.getByRole('button', { name: 'Start the interview' }).click()
 
-  await expect(card(page).getByRole('heading', { name: 'Why does the company exist?' })).toBeVisible()
+  await expect(card(page).getByRole('heading', { name: 'Who buys?' })).toBeVisible()
   // The reason for asking is on the card, closed until asked for.
   await card(page).getByText('Why do we ask this?').click()
-  await expect(card(page).getByTestId('why')).toContainText('The purpose is what every later decision is checked against.')
+  await expect(card(page).getByTestId('why')).toContainText('needs a real person in mind')
   await card(page).getByRole('button', { name: 'Accept recommendation' }).click()
 
   await expect(page.getByTestId('agent-said')).toHaveText('Written down as a draft decision.')
-  await expect(card(page).getByRole('heading', { name: 'What will the company refuse?' })).toBeVisible()
+  await expect(card(page).getByRole('heading', { name: 'What had just happened?' })).toBeVisible()
   await card(page).getByRole('button', { name: 'Edit' }).click()
-  await card(page).getByRole('textbox', { name: 'Your answer' }).fill('It never fits a part it cannot warrant.')
+  await card(page).getByRole('textbox', { name: 'Your answer' }).fill('The chain just broke on the way to work.')
   await card(page).getByRole('button', { name: 'Use my answer' }).click()
 
-  await expect(card(page).getByRole('heading', { name: 'Which number shows it works?' })).toBeVisible()
+  await expect(card(page).getByRole('heading', { name: 'Where do they first meet you?' })).toBeVisible()
   await card(page).getByRole('button', { name: 'Skip' }).click()
   // Skipped: nothing written, the interview moves on.
-  await expect(card(page).getByRole('heading', { name: 'Who buys?' })).toBeVisible()
+  await expect(card(page).getByRole('heading', { name: 'Why does this work matter?' })).toBeVisible()
   await expect(page.getByTestId('decision')).toHaveCount(2)
-  await expect(page.getByTestId('progress')).toHaveText('2 of 36 questions answered, 1 skipped.')
+  await expect(page.getByTestId('progress')).toHaveText('0 of 11 parts complete.')
+  await expect(page.getByTestId('topic-gaps').locator('dt')).toHaveCount(1)
+  await expect(page.getByTestId('gaps-purpose')).toContainText('Still needed: why the work matters, what you always do.')
 
   await page.goto(page.url().replace('/interview', '/brand'))
-  const purpose = page.getByTestId('section-purpose')
-  await expect(purpose.getByTestId('decision')).toHaveCount(2)
-  await expect(purpose).toContainText('It never fits a part it cannot warrant.')
-  await expect(purpose).toContainText('2 of 3 questions answered, 1 skipped.')
+  const audience = page.getByTestId('section-audience')
+  await expect(audience.getByTestId('decision')).toHaveCount(2)
+  await expect(audience).toContainText('The chain just broke on the way to work.')
+  await expect(audience).toContainText('Put aside: the first meeting.')
   await expect(page.getByTestId('book-facts')).toHaveText('Status draft, version 1, language en.')
 })
 
-test('the owner hands the Audience section to the collaborator, and waits for it', async ({ page }) => {
+test('the owner hands the Purpose section to the collaborator, and waits for it', async ({ page }) => {
   await openProject(page)
   await page.getByRole('navigation', { name: 'Your route' }).getByRole('link', { name: 'Approve' }).click()
-  await page.getByLabel('Hand Audience to').selectOption({ label: 'Cas Collaborator' })
-  await page.getByTestId('section-audience').getByRole('button', { name: 'Hand over' }).click()
-  await expect(page.getByTestId('section-audience').getByTestId('assignee')).toContainText('Handed to Cas Collaborator.')
+  await page.getByLabel('Hand Purpose to').selectOption({ label: 'Cas Collaborator' })
+  await page.getByTestId('section-purpose').getByRole('button', { name: 'Hand over' }).click()
+  await expect(page.getByTestId('section-purpose').getByTestId('assignee')).toContainText('Handed to Cas Collaborator.')
 
   await page.goto(page.url().replace('/brand', '/interview'))
   await expect(page.getByTestId('phase')).toContainText('someone else is answering')
-  await expect(page.getByTestId('phase')).toContainText('Audience')
+  await expect(page.getByTestId('phase')).toContainText('Purpose')
   await expect(page.getByRole('button', { name: 'Continue the interview' })).toHaveCount(0)
 })
 
@@ -71,14 +76,15 @@ test('the collaborator answers only that section, and the owner then goes on', a
   const context = await browser.newContext({ storageState: COLLABORATOR_STATE })
   const cas = await context.newPage()
   await openProject(cas)
-  await expect(cas.getByTestId('progress')).toHaveText('0 of 4 questions answered, 0 skipped.')
+  await expect(cas.getByTestId('progress')).toHaveText('0 of 1 parts complete.')
   await cas.getByRole('link', { name: 'Start the interview' }).click()
+  await expect(cas.getByTestId('topic-gaps').locator('dt')).toHaveText(['Purpose'])
   await cas.getByRole('button', { name: 'Start the interview' }).click()
-  for (const title of ['Who buys?', 'How do they decide?', 'Who is it not for?', 'Where do they first meet you?']) {
+  for (const title of ['Why does this work matter?', 'What do you always do, also when it costs money?']) {
     await expect(card(cas).getByRole('heading', { name: title })).toBeVisible()
     await card(cas).getByRole('button', { name: 'Accept recommendation' }).click()
   }
-  await expect(cas.getByTestId('phase')).toContainText('Every question is answered')
+  await expect(cas.getByTestId('phase')).toContainText('Every part is complete')
   // The collaborator has no way into the owner's questions.
   const refused = await cas.request.post(cas.url().replace(/\/projects.*/, '') + '/api/projects/none/interview', { data: {} })
   expect(refused.status()).toBe(404)
@@ -98,9 +104,9 @@ test('the brand book leaves as brand.md and comes back unchanged; an invalid fil
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name: 'Export brand.md' }).click()])
   const exported = fs.readFileSync((await download.path())!, 'utf8')
   expect(exported).toMatch(/^---\nformat: 1\nstatus: draft\nversion: 1\nlanguage: en\nname: /)
-  expect(exported).toContain('## Purpose\n- D1 [draft] ')
-  expect(exported).toContain('It never fits a part it cannot warrant.')
-  expect(exported).toMatch(/## Audience\n- D\d+ \[draft\] City cyclists/)
+  expect(exported).toContain('## Audience\n- D1 [draft] ')
+  expect(exported).toContain('The chain just broke on the way to work.')
+  expect(exported).toMatch(/## Purpose\n- D\d+ \[draft\] It repairs bicycles/)
 
   const file = page.getByLabel('Choose a brand.md file')
   await file.setInputFiles({ name: 'brand.md', mimeType: 'text/markdown', buffer: Buffer.from(exported) })

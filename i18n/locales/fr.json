@@ -49,7 +49,7 @@
     "message": "Pourriez-vous installer Blazonry pour nous ? Il transforme notre marque en décisions vérifiables et en produit les fichiers. Il est open source et tourne sur notre propre serveur : {url}",
     "copied": "Le message est copié. Collez-le dans un e-mail.",
     "notCopied": "Le navigateur n’a pas permis la copie. Sélectionnez le message ci-dessous.",
-    "own": "Votre propre marque demande 36 questions.",
+    "own": "Votre propre marque a onze parties. Le nombre de questions dépend de vos réponses.",
     "before": "Une marque a onze parties. {name} en a approuvé huit. Vous décidez les trois dernières.",
     "after": "Les onze parties sont approuvées. Voici des fichiers d’exemple d’une entreprise qui n’existe pas.",
     "choose": "Choisissez une marque d’exemple",
@@ -441,6 +441,55 @@
     "type": "Typographie",
     "imagery": "Images"
   },
+  "gaps": {
+    "open": "Encore nécessaire : {needs}.",
+    "skipped": "Mis de côté : {needs}.",
+    "none": "Complet."
+  },
+  "needs": {
+    "audience": {
+      "who": "qui achète",
+      "moment": "la situation d’achat",
+      "meet": "la première rencontre"
+    },
+    "purpose": {
+      "problem": "pourquoi ce travail compte",
+      "values": "ce que vous faites toujours"
+    },
+    "positioning": {
+      "alternatives": "les alternatives",
+      "proofs": "la promesse avec preuve"
+    },
+    "personality": {
+      "traits": "le caractère",
+      "sentences": "la façon d’écrire les phrases",
+      "trouble": "le ton quand cela va mal"
+    },
+    "core": {
+      "line": "la phrase centrale"
+    },
+    "naming": {
+      "name": "le nom"
+    },
+    "colour": {
+      "sector": "se fondre ou se démarquer",
+      "palette": "la palette",
+      "shares": "la place de chaque couleur"
+    },
+    "type": {
+      "families": "les deux polices",
+      "licence": "licence et tailles"
+    },
+    "logo": {
+      "sign": "le signe fixe"
+    },
+    "imagery": {
+      "shows": "ce que montrent les images"
+    },
+    "rules": {
+      "never": "ce que la marque ne fait jamais"
+    }
+  },
   "interview": {
     "title": "Entretien",
     "start": "Commencer l'entretien",
@@ -452,9 +501,9 @@
     "retry": "Réessayer",
     "keyRefused": "Le fournisseur du modèle a refusé la clé. Demandez à l'administrateur de la vérifier.",
     "noAccess": "Vous ne pouvez pas mener l'entretien de ce projet.",
-    "progress": "{answered} questions sur {total} répondues, {skipped} passées.",
+    "progress": "Parties complètes : {complete} sur {topics}.",
     "waiting": "Ce qui reste dépend de sections que quelqu'un d'autre traite : {sections}. Revenez quand elles sont finies.",
-    "done": "Toutes les questions ont une réponse. Les décisions restent des brouillons jusqu'à l'approbation des propriétaires.",
+    "done": "Chaque partie est complète. Les décisions restent des brouillons jusqu'à l'approbation des propriétaires.",
     "nothing": "Aucune section ne vous est confiée. Demandez au propriétaire.",
     "noContext": "Vous n'avez encore rien dit de l'entreprise. Les premières questions sont ouvertes.",
     "addContext": "Ajouter du contexte"
@@ -468,7 +517,7 @@
     "fonts": "Polices",
     "changes": "Modifications",
     "noDecisions": "Pas encore de décision.",
-    "sectionProgress": "{answered} questions sur {total} répondues, {skipped} passées.",
+    "restsOn": "Repose sur",
     "edit": "Modifier",
     "save": "Enregistrer",
     "cancel": "Annuler",
@@ -775,7 +824,7 @@
       },
       "decide": {
         "none": "Aucune question pour vous",
-        "some": "{answered} questions sur {total} répondues"
+        "some": "Parties complètes : {complete} sur {topics}"
       },
       "draw": {
         "done": "Votre logo est en place",

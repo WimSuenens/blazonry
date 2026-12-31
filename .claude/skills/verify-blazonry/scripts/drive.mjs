@@ -19,7 +19,7 @@ const launchOptions = process.env.VERIFY_HEADED ? { headless: false, slowMo: 250
 const stamp = Date.now().toString(36)
 
 const askQuestion = { name: 'ask_question', description: 'Show the owner a question card.', parameters: { type: 'object', properties: { id: { type: 'string' }, title: { type: 'string' }, body: { type: 'string' }, recommendation: { type: 'string' } }, required: ['id', 'title', 'body', 'recommendation'] } }
-const RECOMMENDATION = 'It repairs bicycles that can still be saved instead of replacing them.'
+const RECOMMENDATION = 'City cyclists in Ghent aged 25 to 55 who ride daily.'
 
 function frames(text) {
   return text.split('\n\n').filter(Boolean).map(f => JSON.parse(f.replace(/^data: /, '')))
@@ -370,7 +370,7 @@ async function interview(ctx, label, answerStep, expectedText) {
     assert.equal(await working.getAttribute('role'), 'status')
     assert.equal(await working.locator('.animate-spin').count(), 1, 'the wait has no turning icon')
     await snap('0-waiting')
-    await card(page).getByRole('heading', { name: 'Why does the company exist?' }).waitFor()
+    await card(page).getByRole('heading', { name: 'Who buys?' }).waitFor()
     await page.unroute('**/interview')
     assert.match(await card(page).innerText(), new RegExp(RECOMMENDATION.slice(0, 20)))
     await snap('1-question-card')
@@ -383,8 +383,8 @@ async function interview(ctx, label, answerStep, expectedText) {
     assert.ok(text.includes(expectedText), `decision text "${text}" lacks "${expectedText}"`)
     assert.ok(/draft/.test(text), 'the decision is not marked draft')
     // The interview goes on with the next question of the bank.
-    await card(page).getByRole('heading', { name: 'What will the company refuse?' }).waitFor()
-    assert.equal(await page.getByTestId('progress').innerText(), '1 of 36 questions answered, 0 skipped.')
+    await card(page).getByRole('heading', { name: 'What had just happened?' }).waitFor()
+    assert.equal(await page.getByTestId('progress').innerText(), '0 of 11 parts complete.')
     await snap('2-decision-written')
   }, { as: 'owner' })
   // The server's own word for the side effect: the write_decision result in the second run.
@@ -419,7 +419,7 @@ journeys['interview-skip-why'] = {
     await inBrowser(ctx, async (page, snap) => {
       const projectId = await newProject(page, ctx, `Skip ${stamp}`)
       await startInterview(page, ctx, projectId)
-      await card(page).getByRole('heading', { name: 'Why does the company exist?' }).waitFor()
+      await card(page).getByRole('heading', { name: 'Who buys?' }).waitFor()
       // No context yet: the question is open, with no recommendation to accept.
       assert.equal(await card(page).getByText('Recommended answer').count(), 0, 'a recommendation without a basis')
       assert.equal(await card(page).getByRole('button', { name: 'Accept recommendation' }).count(), 0)
@@ -427,16 +427,79 @@ journeys['interview-skip-why'] = {
       assert.equal(await card(page).getByTestId('why').isVisible(), false, 'the reason is open before it was asked for')
       await card(page).getByText('Why do we ask this?').click()
       await card(page).getByTestId('why').waitFor({ state: 'visible' })
-      assert.match(await card(page).getByTestId('why').innerText(), /The purpose is what every later decision is checked against\./)
+      assert.match(await card(page).getByTestId('why').innerText(), /needs a real person in mind/)
       await snap('1-why-open')
       // Skip writes nothing and moves on.
       await card(page).getByRole('button', { name: 'Skip' }).click()
-      await card(page).getByRole('heading', { name: 'What will the company refuse?' }).waitFor()
-      assert.equal(await page.getByTestId('progress').innerText(), '0 of 36 questions answered, 1 skipped.')
+      await card(page).getByRole('heading', { name: 'What had just happened?' }).waitFor()
+      assert.equal(await page.getByTestId('progress').innerText(), '0 of 11 parts complete.')
+      assert.equal(await page.getByTestId('gaps-audience').locator('dd').innerText(), 'Still needed: the buying situation, the first meeting. Put aside: who buys.')
       assert.equal(await page.getByTestId('decision').count(), 0, 'a skip wrote a decision')
       await snap('2-skipped')
       const book = await page.request.get(`${ctx.url}/api/projects/${projectId}/brand.md`)
       assert.ok(!/- D\d+ /.test(await book.text()), 'the brand book holds a decision after a skip')
+    }, { as: 'owner' })
+  }
+}
+
+// The whole interview on recommendations: every topic by its gaps, what each decision rests on, a gap that opens again,
+// and a book that can be approved as a whole.
+journeys.topics = {
+  feature: 'interview',
+  entry: 'browser: a project\'s /interview from the first card to the last, then /brand',
+  async run(ctx) {
+    needPerson('owner')
+    await inBrowser(ctx, async (page, snap) => {
+      const projectId = await newProject(page, ctx, `Topics ${stamp}`, BIKE_CONTEXT)
+      await page.goto(`${ctx.url}/projects/${projectId}/interview`)
+      await page.getByTestId('topic-gaps').waitFor()
+      assert.equal(await page.getByTestId('topic-gaps').locator('dt').count(), 11)
+      assert.ok(!/questions? answered|\d%|\b36\b/.test(await page.locator('body').innerText()), 'the page counts questions')
+      await snap('1-eleven-parts')
+      await page.getByRole('button', { name: 'Start the interview' }).click()
+      let cards = 0
+      for (let last = ''; ;) {
+        await page.waitForFunction(before => document.querySelector('[data-testid=phase]') || (document.querySelector('[data-testid=question-card] h2')?.textContent ?? before) !== before, last)
+        if (await page.getByTestId('phase').count()) break
+        last = await card(page).locator('h2').evaluate(e => e.textContent)
+        if (cards === 6) {
+          await page.getByTestId('gaps-positioning').waitFor()
+          assert.equal(await page.getByTestId('topic-gaps').locator('dt').count(), 1, 'more than the part in hand is shown')
+          await snap('2-part-in-hand')
+        }
+        await card(page).getByRole('button', { name: 'Accept recommendation' }).click()
+        assert.ok(++cards <= 40, 'the interview does not end')
+      }
+      assert.match(await page.getByTestId('phase').innerText(), /Every part is complete/)
+      assert.equal(await page.getByTestId('progress').innerText(), '11 of 11 parts complete.')
+      await snap('3-complete')
+
+      // The book says what each decision rests on, with a way to it.
+      await page.goto(`${ctx.url}/projects/${projectId}/brand`)
+      const rests = page.getByTestId('section-positioning').getByTestId('rests-on').first()
+      await rests.waitFor()
+      const said = async () => (await rests.innerText()).replace(/\s+/g, ' ').trim()
+      assert.equal(await said(), 'Rests on D1, D4')
+      assert.equal(await page.getByTestId('section-audience').getByTestId('rests-on').count(), 0, 'a first decision rests on nothing')
+      await rests.scrollIntoViewIfNeeded()
+      await snap('4-rests-on')
+      await rests.getByRole('link', { name: 'D4' }).click()
+      assert.equal(new URL(page.url()).hash, '#D4')
+      assert.ok(await page.locator('#D4').isVisible())
+
+      // Removing a decision opens its gap again, and nothing rests on it any more.
+      await page.getByTestId('section-audience').getByRole('button', { name: /^Remove/ }).first().click()
+      await page.getByTestId('section-audience').getByText('Still needed: who buys.').waitFor()
+      assert.equal(await said(), 'Rests on D4')
+      await snap('5-gap-open-again')
+      await page.goto(`${ctx.url}/projects/${projectId}/interview`)
+      await page.getByRole('button', { name: 'Continue the interview' }).click()
+      await card(page).getByRole('heading', { name: 'Who buys?' }).waitFor()
+      await card(page).getByRole('button', { name: 'Accept recommendation' }).click()
+      await page.getByTestId('phase').waitFor()
+      assert.equal((await page.request.post(`${ctx.url}/api/projects/${projectId}/approve`, { data: { decisions: 'all' } })).status(), 200)
+      const book = await (await page.request.get(`${ctx.url}/api/projects/${projectId}/brand.md`)).text()
+      assert.match(book, /^status: approved$/m, 'a complete interview does not lead to an approved book')
     }, { as: 'owner' })
   }
 }
@@ -461,17 +524,17 @@ journeys.delegation = {
       await snap('1-handed-over')
       const interviewUrl = page.url().replace(/\/brand$/, '/interview')
 
-      // The collaborator sees only that section: four questions, then nothing is left.
+      // The collaborator sees only that section: three needs, then nothing is left.
       const cas = await t.device('collaborator')
       await cas.page.getByRole('link', { name: 'Bike shop' }).click()
-      assert.equal(await cas.page.getByTestId('progress').innerText(), '0 of 4 questions answered, 0 skipped.')
+      assert.equal(await cas.page.getByTestId('progress').innerText(), '0 of 1 parts complete.')
       await cas.page.getByRole('link', { name: 'Start the interview' }).click()
       await cas.page.getByRole('button', { name: 'Start the interview' }).click()
-      for (const title of ['Who buys?', 'How do they decide?', 'Who is it not for?', 'Where do they first meet you?']) {
+      for (const title of ['Who buys?', 'What had just happened?', 'Where do they first meet you?']) {
         await card(cas.page).getByRole('heading', { name: title }).waitFor()
         await card(cas.page).getByRole('button', { name: 'Accept recommendation' }).click()
       }
-      await cas.page.getByTestId('phase').getByText('Every question is answered').waitFor()
+      await cas.page.getByTestId('phase').getByText('Every part is complete').waitFor()
       await snap('2-collaborator-done', cas.page)
       // Only the project's own interview is open to them, and a project they do not belong to does not exist for them.
       assert.equal((await cas.page.request.post(`${ctx.url}/api/projects/none/interview`, { data: {} })).status(), 404)
@@ -480,11 +543,11 @@ journeys.delegation = {
       await page.goto(interviewUrl)
       assert.equal(await page.getByTestId('phase').count(), 0)
       await page.getByRole('button', { name: 'Start the interview' }).click()
-      await card(page).getByRole('heading', { name: 'Why does the company exist?' }).waitFor()
+      await card(page).getByRole('heading', { name: 'Why does this work matter?' }).waitFor()
       await snap('3-owner-continues')
       await page.goto(interviewUrl.replace(/\/interview$/, '/brand'))
       await page.getByTestId('section-audience').getByTestId('decision').first().waitFor()
-      assert.equal(await page.getByTestId('section-audience').getByTestId('decision').count(), 4)
+      assert.equal(await page.getByTestId('section-audience').getByTestId('decision').count(), 3)
       await snap('4-audience-in-the-book')
     }, { as: 'owner' })
   }
@@ -498,13 +561,13 @@ journeys['brand-book'] = {
     await inBrowser(ctx, async (page, snap) => {
       const projectId = await newProject(page, ctx, `Book ${stamp}`, BIKE_CONTEXT)
       await startInterview(page, ctx, projectId)
-      for (const title of ['Why does the company exist?', 'What will the company refuse?']) {
+      for (const title of ['Who buys?', 'What had just happened?']) {
         await card(page).getByRole('heading', { name: title }).waitFor()
         await card(page).getByRole('button', { name: 'Accept recommendation' }).click()
       }
-      await card(page).getByRole('heading', { name: 'Which number shows it works?' }).waitFor()
+      await card(page).getByRole('heading', { name: 'Where do they first meet you?' }).waitFor()
       await page.goto(`${ctx.url}/projects/${projectId}/brand`)
-      await page.getByTestId('section-purpose').getByTestId('decision').nth(1).waitFor()
+      await page.getByTestId('section-audience').getByTestId('decision').nth(1).waitFor()
       assert.equal(await page.getByTestId('book-facts').innerText(), 'Status draft, version 1, language en.')
       await snap('1-book')
 
@@ -512,7 +575,7 @@ journeys['brand-book'] = {
       assert.equal(download.suggestedFilename(), 'brand.md')
       const exported = fs.readFileSync(await download.path(), 'utf8')
       assert.match(exported, new RegExp(`^---\\nformat: 1\\nstatus: draft\\nversion: 1\\nlanguage: en\\nname: Book ${stamp}\\n`))
-      assert.match(exported, /## Purpose\n- D1 \[draft\] /)
+      assert.match(exported, /## Audience\n- D1 \[draft\] /)
       assert.ok(exported.includes('\n- D2 [draft] '))
       fs.writeFileSync(path.join(ctx.out, 'brand.md'), exported)
       ctx.artifacts.push('brand.md')
@@ -1216,7 +1279,7 @@ journeys['agent-stream'] = {
     const call = e1.findLast(e => e.type === 'TOOL_CALL_START')
     assert.equal(call.toolCallName, 'ask_question')
     const args = JSON.parse(e1.filter(e => e.type === 'TOOL_CALL_ARGS' && e.toolCallId === call.toolCallId).map(e => e.delta).join(''))
-    assert.equal(args.id, 'purpose.problem')
+    assert.equal(args.id, 'audience.who')
     assert.equal(args.recommendation, RECOMMENDATION)
     assert.ok(args.why, 'the card carries the reason for asking')
 
@@ -1242,7 +1305,7 @@ journeys['agent-stream'] = {
     // The state a page shows is the same the stream wrote.
     const state = await fetch(route, { headers: { cookie } })
     assert.equal(state.status, 200)
-    assert.equal((await state.json()).mine.answered, 1)
+    assert.deepEqual((await state.json()).progress.find(p => p.section === 'Audience').open, ['audience.moment', 'audience.meet'])
 
     // A project the owner told nothing about: the card carries no recommendation.
     const bareMade = await fetch(ctx.url + '/api/projects', { method: 'POST', headers, body: JSON.stringify({ name: `Bare ${stamp}`, language: 'en' }) })
@@ -1254,7 +1317,7 @@ journeys['agent-stream'] = {
     const eb = frames(bareText)
     const bareCall = eb.findLast(e => e.type === 'TOOL_CALL_START')
     const bareArgs = JSON.parse(eb.filter(e => e.type === 'TOOL_CALL_ARGS' && e.toolCallId === bareCall.toolCallId).map(e => e.delta).join(''))
-    assert.equal(bareArgs.id, 'purpose.problem')
+    assert.equal(bareArgs.id, 'audience.who')
     assert.equal(bareArgs.recommendation, '', 'a recommendation without a basis')
     assert.ok(JSON.parse(eb.find(e => e.type === 'TOOL_CALL_RESULT').content).next.basis === 'none')
 
@@ -1453,7 +1516,7 @@ journeys.workshop = {
       await page.getByRole('button', { name: 'Start the interview' }).click()
       await card(page).getByRole('button', { name: 'Accept recommendation' }).click()
       await states({ decide: 'started', approve: 'started' })
-      assert.equal(await page.getByTestId('hint-decide').innerText(), '1 of 36 questions answered')
+      assert.equal(await page.getByTestId('hint-decide').innerText(), '0 of 11 parts complete')
       assert.equal(await page.getByTestId('hint-approve').innerText(), '1 draft waits')
       await snap('3-deciding')
 
@@ -1501,30 +1564,30 @@ journeys.shield = {
       // One answer of three: a light hatching. Approving it does not finish the field.
       await startInterview(page, ctx, projectId)
       await card(page).getByRole('button', { name: 'Accept recommendation' }).click()
-      await field('Purpose', 'draft').waitFor()
-      const marks = () => panel.locator('[data-section="Purpose"] [data-on]').count()
+      await field('Audience', 'draft').waitFor()
+      const marks = () => panel.locator('[data-section="Audience"] [data-on]').count()
       const light = await marks()
-      await card(page).getByRole('heading', { name: 'What will the company refuse?' }).waitFor()
+      await card(page).getByRole('heading', { name: 'What had just happened?' }).waitFor()
       await snap('1-one-answer')
-      for (const title of ['What will the company refuse?', 'Which number shows it works?']) {
+      for (const title of ['What had just happened?', 'Where do they first meet you?']) {
         await card(page).getByRole('heading', { name: title }).waitFor()
         await card(page).getByRole('button', { name: 'Accept recommendation' }).click()
       }
-      await card(page).getByRole('heading', { name: 'Who buys?' }).waitFor()
-      await page.waitForFunction(n => document.querySelectorAll('[data-section="Purpose"] [data-on]').length > n, light)
+      await card(page).getByRole('heading', { name: 'Why does this work matter?' }).waitFor()
+      await page.waitForFunction(n => document.querySelectorAll('[data-section="Audience"] [data-on]').length > n, light)
 
       // A click on the field opens its decisions; approving them there fills it, in Sable, and the interview knows it.
-      await panel.getByRole('button', { name: 'Purpose: draft' }).click()
+      await panel.getByRole('button', { name: 'Audience: draft' }).click()
       await panel.getByTestId('panel-decision').nth(2).waitFor()
       assert.equal(await panel.getByTestId('panel-decision').count(), 3)
       await panel.getByRole('button', { name: 'Approve D1', exact: true }).click()
       await panel.getByRole('button', { name: 'Approve D1', exact: true }).waitFor({ state: 'detached' })
-      await field('Purpose', 'draft').waitFor()
+      await field('Audience', 'draft').waitFor()
       await panel.getByTestId('panel-back').click()
       await panel.getByRole('button', { name: 'Approve all 2 drafts' }).click()
-      await field('Purpose', 'approved').waitFor()
+      await field('Audience', 'approved').waitFor()
       await panel.getByTestId('shield-count').getByText('1 of 11 parts approved').waitFor()
-      assert.equal(await enamel('Purpose'), 'rgb(26, 27, 34)', 'the shield is Sable until Colour is approved')
+      assert.equal(await enamel('Audience'), 'rgb(26, 27, 34)', 'the shield is Sable until Colour is approved')
       await page.getByTestId('decision').first().getByText('approved').waitFor()
       await page.waitForTimeout(900)
       await snap('2-first-field')
@@ -1715,8 +1778,11 @@ journeys['real-model'] = {
       const owner = await t.device('owner')
       const page = owner.page
 
-      // One question card per step. `plan` says what to do with each: accept or skip.
+      // One question card per step. `plan` says what to do with each: accept, skip, or { say } to type an answer. A
+      // follow-up may carry the same title, so a new card is known by its title and body together.
+      // VERIFY_ONLY=<label> plays one conversation, to look at one thing without paying for all.
       const run = async (label, language, plan, projectName, context = null) => {
+        if (process.env.VERIFY_ONLY && process.env.VERIFY_ONLY !== label) return null
         await page.goto(ctx.url + '/projects')
         await page.getByLabel('Name of the project').fill(projectName)
         await page.getByLabel('Language of the brand book').selectOption({ label: { en: 'English', nl: 'Nederlands', fr: 'Français' }[language] })
@@ -1729,10 +1795,18 @@ journeys['real-model'] = {
         let previous = ''
         for (const step of plan) {
           const heading = card(page).getByRole('heading').first()
-          await heading.waitFor({ timeout: 120000 })
-          await page.waitForFunction(prev => document.querySelector('[data-testid="question-card"] h1, [data-testid="question-card"] h2, [data-testid="question-card"] h3, [data-testid="question-card"] h4')?.textContent !== prev, previous, { timeout: 120000 })
+          const asked = () => page.evaluate(() => [...document.querySelectorAll('[data-testid="question-card"] h2, [data-testid="question-card"] h2 ~ p, [data-testid="question-card"] [data-slot="body"] > p:first-child')].map(e => e.textContent.trim()).join('|'))
+          for (let i = 0; i < 480 && [previous, ''].includes(await asked()); i++) {
+            assert.equal(await page.getByRole('alert').count(), 0, `the interview stopped: ${await page.getByRole('alert').allInnerTexts()}`)
+            await page.waitForTimeout(250)
+          }
+          // The card streams in: read it once it stands still.
+          for (let last = ''; last !== await asked();) {
+            last = await asked()
+            await page.waitForTimeout(700)
+          }
           const title = await heading.innerText()
-          previous = title
+          previous = await asked()
           await card(page).getByText('Why do we ask this?').click().catch(() => {})
           const text = await card(page).innerText()
           const why = await card(page).getByTestId('why').innerText().catch(() => '')
@@ -1747,10 +1821,15 @@ journeys['real-model'] = {
               await card(page).getByRole('textbox', { name: 'Your answer' }).fill({ en: 'It repairs city bikes so people keep riding them.', nl: 'Het herstelt stadsfietsen zodat mensen blijven fietsen.', fr: 'Il répare les vélos de ville pour que les gens continuent à rouler.' }[language])
               await card(page).getByRole('button', { name: 'Use my answer' }).click()
             }
+          } else if (step.say) {
+            const edit = card(page).getByRole('button', { name: 'Edit' })
+            if (await edit.count()) await edit.click()
+            await card(page).getByRole('textbox', { name: 'Your answer' }).fill(step.say)
+            await card(page).getByRole('button', { name: 'Use my answer' }).click()
           } else {
             await card(page).getByRole('button', { name: 'Skip' }).click()
           }
-          await snap(`${label}-${log.cards.filter(c => c.run === label).length + 1}-${step}`)
+          await snap(`${label}-${log.cards.filter(c => c.run === label).length + 1}-${step.say ? 'say' : step}`)
           log.cards.push(entry)
           save()
         }
@@ -1771,10 +1850,23 @@ journeys['real-model'] = {
       }
       // No context: the first card must be open. Recorded, then skipped.
       await run('none', 'en', ['skip'], `Smoke none ${stamp}`)
-      assert.equal(log.cards.find(c => c.run === 'none').card.includes('Recommended answer'), false, 'a recommendation without any context')
+      if (!process.env.VERIFY_ONLY) assert.equal(log.cards.find(c => c.run === 'none').card.includes('Recommended answer'), false, 'a recommendation without any context')
       await run('en', 'en', ['accept', 'accept', 'skip', 'accept', 'accept'], `Smoke en ${stamp}`, CONTEXT.en)
       await run('nl', 'nl', ['accept', 'accept'], `Smoke nl ${stamp}`, CONTEXT.nl)
       await run('fr', 'fr', ['accept', 'accept'], `Smoke fr ${stamp}`, CONTEXT.fr)
+      // What only a model with judgment does: follow up on a thin answer, let one answer settle several needs, and say
+      // what a decision rests on. Recorded, to be read by a person.
+      const topics = await run('topics', 'en', [
+        { say: 'Families' },
+        { say: 'Families in Ghent with a cargo bike they use every day. Their brake failed on the school run, and they find us through a search on the phone.' },
+        ...Array(8).fill('accept')
+      ], `Smoke topics ${stamp}`, CONTEXT.en)
+      if (topics) {
+        const book = await (await page.request.get(`${ctx.url}/api/projects/${topics}/brand`)).json()
+        log.links = book.sections.flatMap(s => s.decisions.map(d => ({ n: d.n, section: s.heading, restsOn: d.restsOn, text: d.text })))
+        log.progress = book.progress
+        save()
+      }
       // The same, on the key in the owner's own slot.
       await setKey(key)
       await run('slot', 'en', ['accept'], `Smoke slot ${stamp}`, CONTEXT.en)
@@ -1834,7 +1926,7 @@ journeys.context = {
       await page.goto(`${ctx.url}/projects/${projectId}/interview`)
       assert.equal(await page.getByTestId('no-context').count(), 0)
       await page.getByRole('button', { name: 'Start the interview' }).click()
-      await card(page).getByRole('heading', { name: 'Why does the company exist?' }).waitFor()
+      await card(page).getByRole('heading', { name: 'Who buys?' }).waitFor()
       await card(page).getByText('Recommended answer').waitFor()
       await snap('4-recommendation-back')
 

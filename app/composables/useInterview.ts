@@ -1,18 +1,19 @@
 import { HttpAgent } from '@ag-ui/client'
 import type { Message, Tool } from '@ag-ui/core'
+import type { Tally } from '~~/server/interview/plan'
 
 export interface QuestionCard { toolCallId: string, id: string, section: string, title: string, body: string, recommendation: string, why: string }
 export interface DraftDecision { id: string, section: string, text: string, status: string }
-export interface SectionProgress { section: string, total: number, answered: number, skipped: number, open: number, assignee: string | null, assigneeId: string | null }
+export interface SectionProgress { section: string, open: string[], skipped: string[], settled: number, assignee: string | null, assigneeId: string | null }
 export interface InterviewState {
   phase: 'ask' | 'revisit' | 'waiting' | 'done' | 'nothing'
   access: 'owner' | 'member'
   brand: { name: string, language: string, status: string }
   hasContext: boolean
-  mine: { total: number, answered: number, skipped: number, open: number }
+  mine: Tally
   progress: SectionProgress[]
   waiting: { section: string, for: string[] }[]
-  next?: { id: string, section: string, title: string }
+  next?: { section: string }
 }
 
 // The question card is a tool the browser owns: the agent calls it, the browser draws it, and the owner's answer
@@ -85,10 +86,9 @@ export function useInterview(projectId: string) {
   const decisions = computed<DraftDecision[]>(() => toolCalls.value.flatMap((call) => {
     if (call.function.name !== 'write_decision') return []
     const result = resultOf(call)
-    const args = parse<{ question: string, text: string }>(call.function.arguments)
-    const written = result && result.role === 'tool' ? parse<{ id: string, status: string }>(typeof result.content === 'string' ? result.content : undefined) : null
-    const section = asked.value.find(a => a.args.id === args?.question)?.args.section ?? ''
-    return args && written?.id ? [{ id: written.id, status: written.status, section, text: args.text }] : []
+    const args = parse<{ text: string }>(call.function.arguments)
+    const written = result && result.role === 'tool' ? parse<{ id: string, status: string, section: string }>(typeof result.content === 'string' ? result.content : undefined) : null
+    return args && written?.id ? [{ id: written.id, status: written.status, section: written.section, text: args.text }] : []
   }))
 
   const said = computed(() => messages.value.findLast(m => m.role === 'assistant' && typeof m.content === 'string' && m.content)?.content as string | undefined)
@@ -125,6 +125,8 @@ export function useInterview(projectId: string) {
 
   async function answer(card: QuestionCard, value: { answer: string } | { skipped: true }) {
     agent.addMessage({ id: crypto.randomUUID(), role: 'tool', toolCallId: card.toolCallId, content: JSON.stringify(value) })
+    // The card is answered from here on, also when the run fails before it says anything.
+    messages.value = [...agent.messages]
     await run()
   }
 
