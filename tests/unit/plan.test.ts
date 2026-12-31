@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { SECTIONS } from '../../server/interview/brand'
 import { plan } from '../../server/interview/plan'
+import { INSTRUCTIONS } from '../../server/interview/instructions'
 import type { PlanInput } from '../../server/interview/plan'
 import { MUSTS, NEEDS, TOPICS } from '../../server/interview/topics'
 
@@ -97,4 +98,11 @@ describe('handing a topic to a collaborator', () => {
   it('gives a collaborator with nothing handed to them nothing to ask', () => {
     expect(plan(input({ viewer: cas })).phase).toBe('nothing')
   })
+})
+
+it('the instructions name only needs that exist', () => {
+  const sections = [...new Set(NEEDS.map(n => n.id.split('.')[0]))].join('|')
+  const named = [...INSTRUCTIONS.matchAll(new RegExp(`\\b(?:${sections})\\.[a-z]+\\b`, 'g'))].map(m => m[0])
+  expect(named.length).toBeGreaterThan(5)
+  for (const id of named) expect(NEEDS.map(n => n.id)).toContain(id)
 })

@@ -377,9 +377,9 @@ const confirm = async (page) => {
 }
 // Once the tone is decided the owner chooses how the company looks and sounds.
 const directionCard = page => page.getByTestId('direction-card')
-async function direct(page) {
+async function direct(page, name = /^Plain/) {
   if (!await directionCard(page).count()) return
-  await directionCard(page).getByRole('radio').first().check()
+  await directionCard(page).getByRole('radio', { name }).check()
   await directionCard(page).getByRole('button', { name: 'Choose this direction' }).click()
   await directionCard(page).waitFor({ state: 'detached' })
 }
@@ -2101,10 +2101,10 @@ journeys['real-model'] = {
       const page = owner.page
 
       // `plan.turns` rounds and proposals are answered: the recommendation where there is one, `plan.say` for the first
-      // cards, else a sentence. Every proposal is confirmed as it stands.
-      // VERIFY_ONLY=<label> plays one conversation, to look at one thing without paying for all.
+      // cards, `plan.answers` for a need by its id, else a sentence. Every proposal is confirmed as it stands.
+      // VERIFY_ONLY=<label> plays one conversation (`core` plays `core-plain` and `core-familiar`), to look at one thing without paying for all.
       const run = async (label, language, plan, projectName, context = null, seed = {}) => {
-        if (process.env.VERIFY_ONLY && process.env.VERIFY_ONLY !== label) return null
+        if (process.env.VERIFY_ONLY && process.env.VERIFY_ONLY !== label && !label.startsWith(`${process.env.VERIFY_ONLY}-`)) return null
         await page.goto(ctx.url + '/projects')
         await page.getByLabel('Name of the project').fill(projectName)
         await page.getByLabel('Language of the brand book').selectOption({ label: { en: 'English', nl: 'Nederlands', fr: 'Français' }[language] })
@@ -2136,7 +2136,7 @@ journeys['real-model'] = {
               await snap(`${label}-contradiction-${log.cards.length}`, page)
               await clash.getByTestId('solution').or(clash.getByRole('button', { name: 'Both hold, change nothing' })).first().click()
             } else if (await again.count()) await again.click()
-            else await direct(page)
+            else await direct(page, plan.direction)
             await page.waitForTimeout(250)
           }
           throw new Error('nothing to answer after two minutes')
@@ -2155,14 +2155,15 @@ journeys['real-model'] = {
           if (await proposal(page).count()) {
             log.cards.push({ run: label, language, proposal: await proposal(page).innerText() })
             save()
-            await confirm(page)
+            await proposal(page).getByRole('button', { name: /^Confirm/ }).click()
+            await proposal(page).waitFor({ state: 'hidden', timeout: 90_000 })
             continue
           }
           for (;;) {
             await card(page).getByText('Why do we ask this?').click().catch(() => {})
             const box = card(page).getByRole('textbox', { name: 'Your answer' })
             const entry = { run: label, language, title: await card(page).locator('h2').innerText(), card: await card(page).innerText(), recommendation: await box.count() ? await box.inputValue() : null }
-            const text = said.shift()
+            const text = plan.answers?.[await card(page).getAttribute('data-need')] ?? said.shift()
             if (text && await box.count()) await box.fill(text)
             else if (await box.count() && !await box.inputValue()) await box.fill({ en: 'It repairs city bikes so people keep riding them.', nl: 'Het herstelt stadsfietsen zodat mensen blijven fietsen.', fr: 'Il répare les vélos de ville pour que les gens continuent à rouler.' }[language])
             else if (await card(page).getByRole('radio').count() && !await card(page).getByRole('radio', { checked: true }).count()) await card(page).getByRole('radio').first().check()
@@ -2208,6 +2209,32 @@ journeys['real-model'] = {
         log.progress = book.progress
         save()
       }
+      // How lines sound that a customer reads, with answers an owner could give; and the core line in two directions.
+      const OWNER = {
+        en: {
+          'purpose.problem': 'A bike that can still ride should not end up on the scrap heap.',
+          'purpose.values': 'We repair before we replace. The price is fixed before we start. Nobody works on Sunday.',
+          'personality.traits': 'Honest, handy and calm. Not tough, not trendy.',
+          'personality.sentences': 'Short sentences, at most 15 words. We say you, never the customer. No exclamation marks.',
+          'personality.trouble': 'That should not have happened. Your bike is ready tomorrow at ten.'
+        },
+        nl: {
+          'purpose.problem': 'Een fiets die nog kan rijden, hoort niet op de schroothoop.',
+          'purpose.values': 'We herstellen voor we vervangen. De prijs staat vast voor we beginnen. Op zondag werkt hier niemand.',
+          'personality.traits': 'Eerlijk, handig en rustig. Niet stoer, niet trendy.',
+          'personality.sentences': 'Korte zinnen, hoogstens 15 woorden. We zeggen je. Geen uitroeptekens.',
+          'personality.trouble': 'Dat had niet mogen gebeuren. Je fiets staat morgen om tien uur klaar.'
+        }
+      }
+      await run('words', 'en', { turns: 8, answers: OWNER.en }, `Smoke words ${stamp}`, CONTEXT.en)
+      await run('words-nl', 'nl', { turns: 8, answers: OWNER.nl }, `Smoke words-nl ${stamp}`, CONTEXT.nl)
+      const TOLD = {
+        'Audience': 'City cyclists in Ghent aged 25 to 55 who ride daily.',
+        'Purpose': 'A bike that can still ride should not end up on the scrap heap.',
+        'Positioning': 'We have repaired city bikes in Ghent since 1998, in two workshops.',
+        'Personality and tone': 'Honest, handy, calm; not tough, not trendy. At most 15 words per sentence.'
+      }
+      for (const name of ['Plain', 'Familiar']) await run(`core-${name.toLowerCase()}`, 'en', { turns: 2, direction: new RegExp(`^${name}`) }, `Smoke core ${name} ${stamp}`, CONTEXT.en, TOLD)
       // The visible half: options with colours, and proposals that write colours and fonts. The first half is given.
       const face = await run('face', 'en', { turns: Number(process.env.VERIFY_TURNS ?? 10) }, `Smoke face ${stamp}`, CONTEXT.en, {
         'Audience': 'The customer is a city cyclist aged 25 to 55 in Ghent who rides daily.',

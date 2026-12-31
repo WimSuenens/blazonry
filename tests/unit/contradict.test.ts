@@ -50,6 +50,11 @@ describe('what a model says', () => {
     const options = ['We come on Sunday.', 'We do not come on Sunday.'].map(text => ({ keep: 'both', changes: [{ id: 'L1', text }] }))
     expect(parseContradictions(found({ ids: ['L1'], quotes: { L1: 'every day' }, options }), items)![0]!.options).toHaveLength(2)
   })
+  it('keeps them when the model says it keeps the line itself, and one unreadable option does not take the rest along', () => {
+    const options = [{ keep: 'L1', changes: [{ id: 'L1', text: 'We come on Sunday.' }] }, { keep: 'L1', changes: [] }, 'nothing', { keep: 'both', changes: [{ id: 'L1', text: 'We do not come on Sunday.' }] }]
+    expect(parseContradictions(found({ ids: ['L1'], quotes: { L1: 'every day' }, options }), items)![0]!.options.map(o => o.keep)).toEqual(['both', 'both'])
+    expect(parseContradictions(found({ options: [{ keep: 'D4', changes: [] }, { keep: 'L1', changes: [{ id: 'D4', text: 'Somebody is on call on Sunday.' }] }] }), items)![0]!.options).toHaveLength(1)
+  })
   it('offers no solution that rewords a locked decision, the one it keeps, or with a placeholder', () => {
     const locked = [{ ...book[0]!, locked: true }, book[1]!, items[2]!]
     expect(parseContradictions(found(), locked)![0]!.options.map(o => o.keep)).toEqual(['D4'])
@@ -77,6 +82,29 @@ describe('the comparison of a topic', () => {
       return found({ ids: ['L1', 'D9'], quotes: { L1: 'Cheap', D9: 'Never: cheap' }, options: [{ keep: 'D9', changes: [{ id: 'L1', text: 'Core line: "Fair every day."' }] }] })
     }
     expect(await findContradictions({ lines, book, palette: [], language: 'en' }, judge)).toEqual({ complete: false, conflicts: [{ ids: ['D9', 'L1'], why: 'One uses the word “cheap”, and the other rules it out.', options: [{ keep: 'D9', changes: [{ id: 'L1', text: 'Core line: "Fair every day."' }] }] }] })
+  })
+  it('asks once more for a way out when there is none, and only about what may change', async () => {
+    const asked: string[] = []
+    const judge = (second: string): Judge => async (input) => {
+      if (!input.solve) return input.wide ? '{"found":[]}' : found({ options: [] })
+      asked.push(contradictionPrompt(input))
+      return second
+    }
+    const run = (second: string, b = book) => findContradictions({ lines: [line('We come every day.')], book: b, palette: [], language: 'en' }, judge(second))
+    const way = { keep: 'D4', changes: [{ id: 'L1', text: 'We come Monday to Saturday.' }] }
+    expect((await run(JSON.stringify({ options: [way, { keep: 'L1', changes: [{ id: 'L1', text: 'x' }] }] }))).conflicts[0]!.options).toEqual([way])
+    expect(asked).toHaveLength(1)
+    expect(asked[0]).toMatch(/Sunday is a day too\.[^]*may change only for: L1, D4\./)
+    // No answer: the conflict stands, without a way out, and the comparison itself was complete.
+    expect(await run('Sorry.')).toMatchObject({ complete: true, conflicts: [{ options: [] }] })
+    await run('{}', [{ ...book[0]!, locked: true }, book[1]!])
+    expect(asked.at(-1)).toMatch(/may change only for: L1\./)
+  })
+  it('a line of two statements can always be kept in half', async () => {
+    const judge: Judge = async input => (input.solve || input.wide ? '{}' : found({ ids: ['L1'], quotes: { L1: 'never text' }, options: [] }))
+    const ways = async (text: string) => (await findContradictions({ lines: [line(text, 'Colour')], book: [], palette: [], language: 'en' }, judge)).conflicts[0]!.options.map(o => o.changes[0]!.text)
+    expect(await ways('Ochre is never text on Ink; ochre may be text on Ink.')).toEqual(['Ochre is never text on Ink.', 'Ochre may be text on Ink.'])
+    expect(await ways('Ochre is never text and always text.')).toEqual([])
   })
   it('the prompt holds the texts and asks for pairs', () => {
     expect(contradictionPrompt({ subjects: [line('A.')], others: book, language: 'nl', wide: false })).toMatch(/Language of the decisions: nl[^]*L1 \[Core message\] A\.[^]*D4 \[Purpose\][^]*one pair at a time/)
