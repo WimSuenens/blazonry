@@ -327,6 +327,9 @@
     "owner": "propriétaire",
     "collaborator": "collaborateur"
   },
+  "door": {
+    "loading": "Cette page est encore en cours de chargement. Vous pourrez continuer ensuite."
+  },
   "login": {
     "title": "Se connecter",
     "text": "Utilisez la passkey de cet appareil. Blazonry n'a pas de mots de passe.",

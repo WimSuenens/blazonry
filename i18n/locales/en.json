@@ -327,6 +327,9 @@
     "owner": "owner",
     "collaborator": "collaborator"
   },
+  "door": {
+    "loading": "This page is still loading. You can go on once that is done."
+  },
   "login": {
     "title": "Sign in",
     "text": "Use the passkey on this device. Blazonry has no passwords.",

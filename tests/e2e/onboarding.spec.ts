@@ -1,4 +1,4 @@
-import { expect, test, type Browser } from '@playwright/test'
+import { expect, test, type Browser, type Page } from '@playwright/test'
 import { addAuthenticator, COLLABORATOR_STATE, OWNER_STATE, SETUP_TOKEN } from './authenticator'
 
 // One installation, one story: the administrator sets it up, invites an owner, the owner invites a collaborator.
@@ -23,6 +23,17 @@ async function acceptLink(browser: Browser, link: string, name: string) {
   return person
 }
 
+// A slow line: the page is there, its scripts wait until they are released.
+async function holdScripts(page: Page) {
+  let release = () => {}
+  const released = new Promise<void>(done => release = done)
+  await page.route(/\/_nuxt\/.*\.js/, async (route) => {
+    await released
+    await route.continue()
+  })
+  return release
+}
+
 let adminPage: Awaited<ReturnType<typeof newPerson>>
 let projectUrl = ''
 let projectId = ''
@@ -30,6 +41,15 @@ let projectId = ''
 test('the first visitor sets up the one administrator with a passkey', async ({ browser, baseURL }) => {
   adminPage = await newPerson(browser)
   const { page } = adminPage
+  // Before its script runs the page takes nothing in, and after a while it says so.
+  const release = await holdScripts(page)
+  await page.goto('/setup', { waitUntil: 'commit' })
+  await expect(page.getByLabel('Your name')).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Create the account with a passkey' })).toBeDisabled()
+  await expect(page.getByTestId('still-loading')).toBeVisible()
+  release()
+  await expect(page.getByLabel('Your name')).toBeEnabled()
+  await expect(page.getByTestId('still-loading')).toHaveCount(0)
   await page.goto('/projects')
   await expect(page).toHaveURL(url => url.pathname === '/setup')
 

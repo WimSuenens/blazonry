@@ -327,6 +327,9 @@
     "owner": "eigenaar",
     "collaborator": "medewerker"
   },
+  "door": {
+    "loading": "Deze pagina is nog aan het laden. Je kunt verder zodra dat klaar is."
+  },
   "login": {
     "title": "Aanmelden",
     "text": "Gebruik de passkey op dit toestel. Blazonry kent geen wachtwoorden.",
