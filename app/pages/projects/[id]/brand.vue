@@ -4,7 +4,7 @@ const { t } = useI18n()
 const { user } = useAuth()
 const id = String(useRoute().params.id)
 
-interface Decision { n: number, status: string, text: string, restsOn: number[], assumption: boolean }
+interface Decision { n: number, status: string, text: string, restsOn: number[], assumption: boolean, review: { because: number, why: string }[] }
 interface Book {
   access: 'owner' | 'member' | 'admin-read'
   name: string
@@ -326,6 +326,26 @@ async function importFile() {
                 {{ t(`status.${decision.status}`) }}
               </UBadge>
               {{ decision.text }}
+              <span
+                v-if="decision.review.length"
+                class="mt-1 flex flex-wrap items-center gap-2 text-sm"
+                data-testid="review-again"
+              >
+                <span
+                  v-for="r in decision.review"
+                  :key="r.because"
+                >{{ t('again.tag') }} {{ r.why ? t('again.against', { n: `D${r.because}`, why: r.why }) : t('again.because', { n: `D${r.because}` }) }}</span>
+                <UButton
+                  v-if="isOwner"
+                  size="xs"
+                  color="neutral"
+                  variant="outline"
+                  :aria-label="t('again.holdsOne', { n: `D${decision.n}` })"
+                  @click="act(() => api(`/api/projects/${id}/decisions/${decision.n}/review`, { method: 'PUT', body: {} }))"
+                >
+                  {{ t('again.holds') }}
+                </UButton>
+              </span>
               <span
                 v-if="decision.assumption"
                 class="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted"

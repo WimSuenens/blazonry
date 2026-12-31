@@ -248,5 +248,20 @@ export const migrations: Migration[] = [
         recognised TEXT NOT NULL
       );
     `
+  },
+  {
+    id: 8,
+    name: 'decisions that need another look',
+    sql: `
+      -- A decision to look at again: one it rests on (because) changed or went, or it contradicts one that this person
+      -- could not change. why is empty for the first.
+      CREATE TABLE decision_reviews (
+        project_id TEXT NOT NULL REFERENCES projects (id) ON DELETE CASCADE,
+        decision INTEGER NOT NULL,
+        because INTEGER NOT NULL,
+        why TEXT NOT NULL,
+        PRIMARY KEY (project_id, decision, because)
+      );
+    `
   }
 ]

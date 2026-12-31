@@ -36,9 +36,38 @@ const gaps = computed(() => (started.value ? mine.value.filter(p => state.value?
 
 // Back from the proposal to the cards of this topic.
 const back = ref(false)
+
+// The owner's yes: first the lines are compared with each other and with the book, then they are written. A comparison
+// that fails does not hold up the interview; the page says it is not complete.
+const checking = ref(false)
+const incomplete = ref(false)
+const clash = ref<{ lines: Line[], found: Contradiction[] } | null>(null)
+async function confirm(p: Proposal & { key: string }, lines: Line[]) {
+  checking.value = true
+  const { conflicts, complete } = await api<{ conflicts: Contradiction[], complete: boolean }>(`/api/projects/${id}/contradictions`, {
+    method: 'POST',
+    body: { lines: lines.map((l, i) => ({ text: l.text, settles: p.decisions[i]!.settles })), colours: p.colours }
+  }).catch(() => ({ conflicts: [], complete: false }))
+  checking.value = false
+  incomplete.value = !complete
+  if (conflicts.length) clash.value = { lines, found: conflicts }
+  else await answer(p.key, { approved: true, decisions: lines })
+}
+async function solve(p: { key: string }, { texts, changed, leave }: Solved) {
+  const decisions = clash.value!.lines.map((l, i) => ({ ...l, text: texts[`L${i + 1}`] ?? l.text }))
+  const changes = Object.entries(changed).filter(([n]) => n.startsWith('D')).map(([n, why]) => ({ n: Number(n.slice(1)), text: texts[n]!, why }))
+  clash.value = null
+  await answer(p.key, { approved: true, decisions, changes, leave })
+}
 watch(proposal, () => {
   back.value = false
+  clash.value = null
 })
+const reviews = computed(() => (busy.value ? [] : state.value?.reviews ?? []))
+async function reviewed() {
+  projectChanged()
+  await refresh()
+}
 const stuck = computed(() => started.value && !busy.value && !stop.value && !round.value && !proposal.value && ['ask', 'revisit'].includes(state.value?.phase ?? ''))
 </script>
 
@@ -132,7 +161,14 @@ const stuck = computed(() => started.value && !busy.value && !stop.value && !rou
     >
       {{ t('interview.retry') }}
     </UButton>
-    <template v-if="stuck">
+    <ReviewCard
+      v-if="reviews.length"
+      class="mt-6"
+      :project-id="id"
+      :reviews="reviews"
+      @done="reviewed"
+    />
+    <template v-else-if="stuck">
       <p
         v-if="said"
         class="mt-6"
@@ -162,18 +198,29 @@ const stuck = computed(() => started.value && !busy.value && !stop.value && !rou
       :last="t('round.send')"
       @answers="answer(proposal.key, { answers: $event })"
     />
-    <TopicProposal
-      v-else-if="proposal"
-      :key="proposal.key"
-      class="mt-4"
-      :proposal="proposal"
-      :sections="(state?.next?.sections ?? []).map(sectionName)"
-      :owner="state?.access === 'owner'"
-      :can-go-back="answered.length > 0"
-      @approve="answer(proposal.key, { approved: true, decisions: $event })"
-      @back="back = true"
-      @change="answer(proposal.key, { change: $event })"
-    />
+    <template v-else-if="proposal">
+      <ContradictionCard
+        v-if="clash"
+        class="mt-4"
+        :contradictions="clash.found"
+        :owner="state?.access === 'owner'"
+        @solved="solve(proposal, $event)"
+        @back="clash = null"
+      />
+      <TopicProposal
+        v-show="!clash"
+        :key="proposal.key"
+        class="mt-4"
+        :checking="checking"
+        :proposal="proposal"
+        :sections="(state?.next?.sections ?? []).map(sectionName)"
+        :owner="state?.access === 'owner'"
+        :can-go-back="answered.length > 0"
+        @approve="confirm(proposal, $event)"
+        @back="back = true"
+        @change="answer(proposal.key, { change: $event })"
+      />
+    </template>
     <p
       v-else-if="busy"
       class="mt-6 flex items-center gap-2 text-muted"
@@ -188,6 +235,14 @@ const stuck = computed(() => started.value && !busy.value && !stop.value && !rou
       {{ t('interview.working') }}
     </p>
 
+    <p
+      v-if="incomplete"
+      class="mt-6 text-sm text-muted"
+      role="status"
+      data-testid="not-compared"
+    >
+      {{ t('contradiction.incomplete') }}
+    </p>
     <CustomerQuestions
       v-if="state?.phase === 'done' && assumptions.length"
       class="mt-10"

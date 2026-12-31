@@ -369,7 +369,11 @@ async function answerRound(page, texts = {}) {
   return seen
 }
 const proposal = page => page.getByTestId('proposal')
-const confirm = page => proposal(page).getByRole('button', { name: /^Confirm/ }).click()
+// The lines are compared first, so the proposal stays a moment: then it is gone, or a contradiction is in its place.
+const confirm = async (page) => {
+  await proposal(page).getByRole('button', { name: /^Confirm/ }).click()
+  await proposal(page).waitFor({ state: 'hidden', timeout: 90_000 })
+}
 
 async function startInterview(page, ctx, projectId) {
   await page.goto(`${ctx.url}/projects/${projectId}/interview`)
@@ -554,13 +558,104 @@ journeys.topics = {
       await page.getByTestId('section-audience').getByText('Still needed: who buys.').waitFor()
       assert.equal(await said(), 'Rests on D4')
       await snap('5-gap-open-again')
+      // What rested on it waits for another look first.
       await page.goto(`${ctx.url}/projects/${projectId}/interview`)
+      await page.getByTestId('cause').getByText('D1 is no longer in the book.').waitFor()
+      await page.getByRole('button', { name: 'Mark all as still right' }).click()
+      await page.getByTestId('reviews').waitFor({ state: 'detached' })
       await page.getByRole('button', { name: 'Continue the interview' }).click()
       assert.deepEqual(await answerRound(page), ['Who buys?'])
       await confirm(page)
       await page.getByTestId('phase').waitFor()
       const book = await (await page.request.get(`${ctx.url}/api/projects/${projectId}/brand.md`)).text()
       assert.match(book, /^status: approved$/m, 'a complete interview does not lead to an approved book')
+    }, { as: 'owner' })
+  }
+}
+
+// Two decisions that cannot both hold: the owner sees both, chooses, and looks again at what rests on the one that changed.
+journeys.contradictions = {
+  feature: 'interview',
+  entry: 'browser: a project\'s /interview, a line that contradicts an earlier decision, then /brand',
+  async run(ctx) {
+    needPerson('owner')
+    await inBrowser(ctx, async (page, snap) => {
+      const projectId = await newProject(page, ctx, `Contradiction ${stamp}`, BIKE_CONTEXT)
+      const clash = page.getByTestId('contradiction')
+      const upTo = async (title, texts) => {
+        for (;;) {
+          await card(page).or(proposal(page)).first().waitFor()
+          if (await proposal(page).count()) {
+            await confirm(page)
+            continue
+          }
+          if (await card(page).locator('h2').innerText() === title) return
+          await answerRound(page, texts)
+        }
+      }
+      await startInterview(page, ctx, projectId)
+      await upTo('Which core line?', { 'Why does this work matter?': 'Nobody works on Sunday, so repairs are planned in the week.' })
+      await answerRound(page, { 'Which core line?': 'Core line: "Here for you every day."' })
+      await confirm(page)
+
+      // Both decisions, why they clash and three ways out. Nothing is written yet.
+      await clash.waitFor()
+      assert.equal(await clash.getByTestId('party').count(), 2)
+      assert.match(await clash.innerText(), /D4, Purpose[^]*Nobody works on Sunday[^]*The new line, Core message|D4, Purpose[^]*the new line, Core message/i)
+      assert.equal(await clash.getByTestId('solution').count(), 3)
+      const decisions = async () => (await (await page.request.get(`${ctx.url}/api/projects/${projectId}/interview`)).json()).decisions
+      const before = await decisions()
+      assert.ok(!before.some(d => d.section === 'Core message'), 'the line was written before the owner chose')
+      await snap('1-contradiction')
+      await clash.getByRole('button', { name: 'Previous' }).click()
+      await proposal(page).getByTestId('proposed').waitFor()
+      await confirm(page)
+      await clash.waitFor()
+
+      // Own words are possible, and going back from them changes nothing.
+      await clash.getByRole('button', { name: 'Reword it myself' }).click()
+      assert.ok(await clash.getByRole('button', { name: 'Use my text' }).isDisabled(), 'unchanged texts can be sent')
+      assert.equal(await clash.getByRole('textbox').count(), 2)
+      await clash.getByRole('button', { name: 'Previous' }).click()
+      await clash.getByTestId('solution').filter({ hasText: 'Keep the new line' }).click()
+
+      // D4 has its new text, approved. What rests on it waits for the owner; the next round waits too.
+      const again = page.getByTestId('reviews')
+      await again.waitFor()
+      const after = await decisions()
+      assert.match(after.find(d => d.n === 4).text, /^On Sunday one person is on call/)
+      assert.equal(after.find(d => d.n === 4).status, 'approved')
+      assert.ok(after.some(d => d.section === 'Core message' && d.text.includes('every day')))
+      const waiting = await again.getByTestId('to-review').count()
+      assert.ok(waiting >= 2, `${waiting} decisions to look at`)
+      assert.equal(await card(page).count(), 0, 'a question next to what waits for another look')
+      assert.match(await again.getByTestId('cause').innerText(), /^D4 now says: On Sunday one person is on call/)
+      await snap('2-look-again')
+
+      await page.goto(`${ctx.url}/projects/${projectId}/brand`)
+      await page.getByTestId('review-again').first().waitFor()
+      assert.equal(await page.getByTestId('review-again').count(), waiting)
+      await snap('3-in-the-book')
+      await page.getByTestId('review-again').first().getByRole('button').click()
+      await page.waitForFunction(n => document.querySelectorAll('[data-testid=review-again]').length === n, waiting - 1)
+
+      // One reworded, the rest still holds, and the interview goes on.
+      await page.goto(`${ctx.url}/projects/${projectId}/interview`)
+      await again.waitFor()
+      const first = again.getByTestId('to-review').first()
+      const number = Number((await first.innerText()).match(/D(\d+)/)[1])
+      await first.getByRole('button', { name: `Change D${number}` }).click()
+      await first.getByRole('textbox').fill('Reworded after the change.')
+      await first.getByRole('button', { name: 'Save this text' }).click()
+      await page.waitForFunction(n => document.querySelectorAll('[data-testid=to-review]').length !== n, waiting - 1)
+      assert.deepEqual((({ text, status }) => ({ text, status }))((await decisions()).find(d => d.n === number)), { text: 'Reworded after the change.', status: 'approved' })
+      while (await again.count()) {
+        const all = again.getByRole('button', { name: 'Mark all as still right' })
+        await (await all.count() ? all : again.getByRole('button', { name: /still holds$/ })).first().click()
+        await page.waitForTimeout(500)
+      }
+      await page.getByRole('button', { name: 'Continue the interview' }).click()
+      await card(page).getByRole('heading', { name: 'Which name?' }).waitFor()
     }, { as: 'owner' })
   }
 }

@@ -141,6 +141,28 @@ describe('the interview over AG-UI, with the scripted model', () => {
     expect(facts(brandOf(ctx).doc).colours).toHaveLength(2)
   })
 
+  it('a yes that solves a contradiction rewords the earlier decision and marks what rests on it', () => {
+    writeDecision(ctx, { settles: ['purpose.problem'], text: 'Nobody works on Sunday.', approved: true })
+    writeDecision(ctx, { settles: ['purpose.values'], text: 'We rest.', restsOn: [1], approved: true })
+    const offered: Shown = { id: 'p1', name: 'propose_topic', raw: JSON.stringify({ decisions: [{ settles: ['audience.who'], text: 'We come every day.' }] }), args: {} as Shown['args'] }
+    const messages = reply(offered, { approved: true, decisions: [{ text: 'We come every day.' }], changes: [{ n: 1, text: 'One person is on call on Sunday.', why: 'It could not both be true.' }] })
+    applyAnswer(messages, ctx)
+    applyAnswer(messages, ctx)
+    expect(decisionsOf(brandOf(ctx).doc).map(d => [d.n, d.status, d.text]).sort()).toEqual([[1, 'approved', 'One person is on call on Sunday.'], [2, 'approved', 'We rest.'], [3, 'approved', 'We come every day.']])
+    expect(ctx.store.listReviews(ctx.projectId)).toEqual([{ decision: 2, because: 1, why: '' }])
+  })
+
+  it('a collaborator cannot reword the owner\'s decision, and can leave the contradiction to the owner', () => {
+    writeDecision(ctx, { settles: ['purpose.problem'], text: 'Nobody works on Sunday.', approved: true })
+    ctx.store.assignSection(ctx.projectId, 'Audience', cas.user.id)
+    const offered: Shown = { id: 'p1', name: 'propose_topic', raw: JSON.stringify({ decisions: [{ settles: ['audience.who'], text: 'We come every day.' }] }), args: {} as Shown['args'] }
+    const say = (more: object) => JSON.parse(String(applyAnswer(reply(offered, { approved: true, ...more }), cas).at(-1)!.content))
+    expect(say({ changes: [{ n: 1, text: 'Open on Sunday.', why: 'x' }] })).toMatchObject({ approved: false, problem: expect.stringContaining('not yours') })
+    expect(decisionsOf(brandOf(ctx).doc)).toHaveLength(1)
+    say({ leave: [{ line: 0, because: 1, why: 'Sunday.' }] })
+    expect(ctx.store.listReviews(ctx.projectId)).toEqual([{ decision: 2, because: 1, why: 'Sunday.' }])
+  })
+
   it('a skipped card writes nothing, is a named gap, and the rest goes on', async () => {
     const first = shown(await run(ctx, [user]))!
     const offered = shown(await run(ctx, reply(first, { answers: [{ id: 'audience.who', skipped: true }, ...answers(first).answers.slice(1)] })))!
