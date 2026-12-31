@@ -32,7 +32,7 @@ This directory is the maintained source for verifying the user-facing behaviour 
 - [Admin: model keys](./admin-keys.md) covers the per-user model keys, their secrecy and the installation-key switch.
 - [Home](./home.md) covers the way into the app from `/`: the identity, the source link and the button to the interview.
 - [Marketing page](./marketing.md) covers the page in English, Dutch and French: copy, pictures, language switch, layout and footer.
-- [Interview](./interview.md) covers the 36 questions of strategy and identity: the card, accept, edit, skip, the reason for asking and the draft decisions.
+- [Interview](./interview.md) covers the eleven topics and what each still needs, what a decision rests on, the card, accept, edit, skip, the reason for asking and the draft decisions.
 - [Brand book](./brand-book.md) covers the book of a project and its exchange as `brand.md`: export, import, and the refusal of an invalid file with its lines.
 - [Context](./context.md) covers what the owner tells Blazonry before the interview (own words, websites) and the rule that a recommendation rests only on that and on earlier decisions.
 - [Approval, presentation and feedback](./presentation.md) covers approving decisions, the rule for changing an approved one, the presentation file, and what readers send back.

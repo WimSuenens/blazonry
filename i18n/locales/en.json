@@ -49,7 +49,7 @@
     "message": "Could you install Blazonry for us? It turns our brand into decisions we can check, and makes the files from them. It is open source and runs on our own server: {url}",
     "copied": "The message is copied. Paste it in an email.",
     "notCopied": "The browser did not allow copying. Select the message below.",
-    "own": "Your own brand takes 36 questions.",
+    "own": "Your own brand has eleven parts. How many questions it takes depends on your answers.",
     "before": "A brand has eleven parts. {name} has approved eight. You decide the last three.",
     "after": "All eleven parts are approved. These are example files of a company that does not exist.",
     "choose": "Choose an example brand",
@@ -441,6 +441,55 @@
     "type": "Type",
     "imagery": "Imagery"
   },
+  "gaps": {
+    "open": "Still needed: {needs}.",
+    "skipped": "Put aside: {needs}.",
+    "none": "Complete."
+  },
+  "needs": {
+    "audience": {
+      "who": "who buys",
+      "moment": "the buying situation",
+      "meet": "the first meeting"
+    },
+    "purpose": {
+      "problem": "why the work matters",
+      "values": "what you always do"
+    },
+    "positioning": {
+      "alternatives": "the alternatives",
+      "proofs": "the promise with proof"
+    },
+    "personality": {
+      "traits": "the character",
+      "sentences": "how sentences are written",
+      "trouble": "the tone when it goes wrong"
+    },
+    "core": {
+      "line": "the core line"
+    },
+    "naming": {
+      "name": "the name"
+    },
+    "colour": {
+      "sector": "fit in or stand out",
+      "palette": "the palette",
+      "shares": "where each colour goes"
+    },
+    "type": {
+      "families": "the two families",
+      "licence": "licence and sizes"
+    },
+    "logo": {
+      "sign": "the fixed sign"
+    },
+    "imagery": {
+      "shows": "what images show"
+    },
+    "rules": {
+      "never": "what the brand never does"
+    }
+  },
   "interview": {
     "title": "Interview",
     "start": "Start the interview",
@@ -452,9 +501,9 @@
     "retry": "Try again",
     "keyRefused": "The model provider refused the key. Ask the administrator to check it.",
     "noAccess": "You cannot interview this project.",
-    "progress": "{answered} of {total} questions answered, {skipped} skipped.",
+    "progress": "{complete} of {topics} parts complete.",
     "waiting": "What is left rests on sections that someone else is answering: {sections}. Come back when they are done.",
-    "done": "Every question is answered. The decisions stay drafts until the owners approve them.",
+    "done": "Every part is complete. The decisions stay drafts until the owners approve them.",
     "nothing": "No section is handed to you. Ask the owner.",
     "noContext": "You have not told us about the company yet. The first questions are open.",
     "addContext": "Add context"
@@ -468,7 +517,7 @@
     "fonts": "Fonts",
     "changes": "Changes",
     "noDecisions": "No decision yet.",
-    "sectionProgress": "{answered} of {total} questions answered, {skipped} skipped.",
+    "restsOn": "Rests on",
     "edit": "Edit",
     "save": "Save",
     "cancel": "Cancel",
@@ -775,7 +824,7 @@
       },
       "decide": {
         "none": "No questions for you",
-        "some": "{answered} of {total} questions answered"
+        "some": "{complete} of {topics} parts complete"
       },
       "draw": {
         "done": "Your logo is in place",

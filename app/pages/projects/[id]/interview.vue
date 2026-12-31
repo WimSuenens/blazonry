@@ -24,7 +24,11 @@ const begin = async () => {
 }
 const sectionName = (heading: string) => t(`sections.${sectionKey(heading)}`)
 const stop = computed(() => (error.value ? explainStop(error.value) : null))
-const hasProgress = computed(() => (state.value?.mine.answered ?? 0) + (state.value?.mine.skipped ?? 0) > 0)
+const hasProgress = computed(() => state.value?.mine.touched ?? false)
+// The topics this person answers. During the interview only the one in hand is shown.
+const { user } = useAuth()
+const mine = computed(() => state.value?.progress.filter(p => (state.value!.access === 'owner' ? !p.assigneeId : p.assigneeId === user.value?.id)) ?? [])
+const gaps = computed(() => (started.value ? mine.value.filter(p => p.section === state.value?.next?.section) : mine.value).filter(p => p.open.length + p.skipped.length))
 </script>
 
 <template>
@@ -44,8 +48,14 @@ const hasProgress = computed(() => (state.value?.mine.answered ?? 0) + (state.va
         class="mt-2 text-muted"
         data-testid="progress"
       >
-        {{ t('interview.progress', { answered: state.mine.answered, total: state.mine.total, skipped: state.mine.skipped }) }}
+        {{ t('interview.progress', { ...state.mine }) }}
       </p>
+
+      <TopicGaps
+        v-if="started && gaps.length"
+        class="mt-4"
+        :topics="gaps"
+      />
 
       <p
         v-if="!state.hasContext && !hasProgress && state.access === 'owner'"
@@ -87,6 +97,11 @@ const hasProgress = computed(() => (state.value?.mine.answered ?? 0) + (state.va
       >
         {{ hasProgress ? t('interview.continue') : t('interview.start') }}
       </UButton>
+      <TopicGaps
+        v-if="!started && gaps.length"
+        class="mt-8"
+        :topics="gaps"
+      />
     </template>
 
     <UAlert

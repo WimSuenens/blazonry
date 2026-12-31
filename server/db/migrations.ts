@@ -181,5 +181,44 @@ export const migrations: Migration[] = [
         PRIMARY KEY (project_id, kind, ref)
       );
     `
+  },
+  {
+    id: 6,
+    name: 'topics instead of a fixed list of questions, and what a decision rests on',
+    sql: `
+      -- The decisions a decision rests on, by number. The brand.md format has no place for it, so it is kept here.
+      CREATE TABLE decision_links (
+        project_id TEXT NOT NULL REFERENCES projects (id) ON DELETE CASCADE,
+        decision INTEGER NOT NULL,
+        rests_on INTEGER NOT NULL,
+        PRIMARY KEY (project_id, decision, rests_on)
+      );
+
+      -- What a decision settles (see NEEDS in server/interview/topics.ts).
+      CREATE TABLE decision_needs (
+        project_id TEXT NOT NULL REFERENCES projects (id) ON DELETE CASCADE,
+        decision INTEGER NOT NULL,
+        need_id TEXT NOT NULL,
+        PRIMARY KEY (project_id, decision, need_id)
+      );
+
+      -- A project that had finished a section under the fixed list keeps it finished: what a topic asks for since then
+      -- is counted as settled there. question_states now holds needs, under the ids they had as questions.
+      INSERT OR IGNORE INTO question_states (project_id, question_id, state, user_id, updated_at)
+      SELECT s.project_id, n.column2, 'answered', MIN(s.user_id), MAX(s.updated_at)
+      FROM (VALUES ('audience', 'audience.moment', 4), ('purpose', 'purpose.values', 3), ('personality', 'personality.trouble', 4), ('colour', 'colour.sector', 4)) AS n
+      JOIN question_states s ON s.question_id LIKE n.column1 || '.%'
+      GROUP BY s.project_id, n.column2, n.column3
+      HAVING COUNT(*) = n.column3 AND SUM(s.state = 'answered') > 0;
+
+      -- The interview now asks about the logo. A book that has a Logo decision has the answer.
+      INSERT OR IGNORE INTO question_states (project_id, question_id, state, user_id, updated_at)
+      SELECT b.project_id, 'logo.sign', 'answered', p.owner_id, b.updated_at
+      FROM brand_docs b JOIN projects p ON p.id = b.project_id
+      WHERE EXISTS (
+        SELECT 1 FROM json_each(b.doc, '$.sections') s, json_each(s.value, '$.lines') l
+        WHERE json_extract(s.value, '$.heading') = 'Logo' AND json_extract(l.value, '$.d') IS NOT NULL
+      );
+    `
   }
 ]

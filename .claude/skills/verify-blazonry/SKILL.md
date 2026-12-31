@@ -45,6 +45,7 @@ node .claude/skills/verify-blazonry/scripts/drive.mjs "$RUN_ID" <journey>
 | `front-door` | [marketing](features/marketing.md) | browser `/` with the marketing page off (its own instance: `VERIFY_MARKETING=false launch.sh`, then `onboarding`) |
 | `home` | [home](features/home.md) | browser `/`, header button as a visitor |
 | `marketing-locales` | [marketing](features/marketing.md) | browser `/`, `/nl`, `/fr`, header language links |
+| `topics` | [interview](features/interview.md) | owner, a new project from the first card to the last, then `/brand` |
 | `interview-accept` | [interview](features/interview.md) | owner, a new project's `/interview`, "Accept recommendation" |
 | `interview-edit` | [interview](features/interview.md) | owner, a new project's `/interview`, "Edit", "Use my answer" |
 | `interview-skip-why` | [interview](features/interview.md) | owner, "Why do we ask this?", "Skip" |

@@ -20,7 +20,7 @@ Licence: [AGPL-3.0](LICENSE).
 One project per company. The owner and the people they invite work through these steps; each ends in files that go into one `branding/` folder:
 
 1. **Context**: a description and websites, so the interview never invents a fact about the company.
-2. **Interview**: 36 questions, one card at a time, each with a recommended answer. Answers become numbered decisions (`brand.md`).
+2. **Interview**: eleven parts, one card at a time. How many questions it takes depends on the answers. Answers become numbered decisions (`brand.md`), and each remembers which earlier decisions it rests on.
 3. **Approval and presentation**: the owners approve decisions; a presentation lets readers comment and send proposals back.
 4. **Style guide, tokens, fonts**: `style-guide.html` (from an approved book), design tokens as JSON and CSS, open fonts embedded with their licence text.
 5. **Logo and icons**: logo concepts drawn by the model and checked against the palette. Icons come from a library set, measured against the decided stroke, or are drawn for the brand.
@@ -70,11 +70,12 @@ Data lives in `BLAZONRY_DATA_DIR` (`blazonry.db`, `secret.key`). Back up the who
 
 ### The interview and the brand book
 
-Each project has a brand book. The owner answers 36 questions of strategy and identity, one card at a time, in the order of the [branding plugin](https://github.com/WimSuenens/agent-plugins): Purpose, Audience, Positioning, Personality and tone, Core message, Rules, Naming, Colour, Type and Imagery. Every card has a recommended answer and a note, "Why do we ask this?". An answer becomes a numbered draft decision; a skipped question writes nothing and comes back last. The Logo comes later.
+Each project has a brand book. The interview works through its eleven parts: Audience, Purpose, Positioning, Personality and tone, Core message, Naming, Colour, Type, Logo, Imagery and Rules. There is no fixed list of questions. The server knows what each part must yield and names what is still needed; the interviewer chooses the question, follows up on a thin answer, and leaves out what the owner already said. A card has a recommended answer when there is something to base it on, and a note, "Why do we ask this?". An answer becomes a numbered draft decision; a skipped question writes nothing and comes back last.
 
 - Before the interview the owner adds **context**: a description in their own words and websites that Blazonry reads. The interview recommends answers only from that and from earlier decisions. With neither, a question is open. Addresses inside a private network are not read (`BLAZONRY_CONTEXT_ALLOW_PRIVATE=true` lifts that). What you add goes to the model provider.
 - The book is `brand.md` in format 1 of the plugin: export it from the brand page, or import one. An import is checked like the plugin checks it and refused with its line numbers when it is not valid. Export, import and export again gives the same file.
 - The owner can hand a section to a collaborator. That person interviews only that section; the owner interviews the rest.
+- A decision remembers the earlier decisions it rests on; the brand page shows them. That is kept in the database, not in `brand.md`: after an import it stays for the decisions that came back word for word. Removing a decision opens what it settled again.
 - The owners approve decisions one at a time or all at once. A change to an approved decision needs a reason, takes it back to draft and raises the version.
 
 ### Running a built server

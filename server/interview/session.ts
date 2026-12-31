@@ -4,9 +4,9 @@
 import { contrastRatio, shownRatio } from '../../app/utils/contrast'
 import type { Store } from '../utils/store'
 import { basisOf, compileContext } from '../context/compile'
-import { QUESTIONS, SECTION_ORDER, questionById } from './bank'
-import type { Question } from './bank'
-import { addDecision, checkText, decisionsOf, facts, highestNumber, parseDoc, serializeDoc, setList, setScalar, skeleton, syncStatus } from './brand'
+import { NEEDS, needById } from './topics'
+import type { Need } from './topics'
+import { addDecision, checkText, decisionsOf, facts, highestNumber, parseDoc, removeDecision, serializeDoc, setList, setScalar, skeleton, syncStatus } from './brand'
 import type { Colour, Doc, Font } from './brand'
 import { mineSections, plan } from './plan'
 import type { Viewer } from './plan'
@@ -33,7 +33,7 @@ function commit(ctx: Ctx, doc: Doc, nextDecision: number) {
   ctx.store.saveBrand(ctx.projectId, doc, nextDecision)
 }
 
-function mustHold(ctx: Ctx, question: Question) {
+function mustHold(ctx: Ctx, question: Need) {
   const assignments = ctx.store.listAssignments(ctx.projectId)
   if (mineSections(viewer(ctx), assignments).has(question.section)) return
   const holder = assignments.find(a => a.section === question.section)
@@ -49,10 +49,13 @@ export function interviewState(ctx: Ctx) {
   const decisions = decisionsOf(doc)
   const sources = ctx.store.listContext(ctx.projectId)
   const basis = basisOf({ sources: sources.length }, decisions.length)
+  const links = ctx.store.listDecisionLinks(ctx.projectId)
+  // Without the example: a model copies the facts of another company from it, whatever it is told.
+  const shown = (need: Need) => ({ id: need.id, title: need.title, ask: need.ask, why: need.why, writes: need.writes })
   return {
     phase: p.phase,
     brand: { name: brand.name, language: brand.language, status: brand.status },
-    next: p.next ? { id: p.next.id, section: p.next.section, title: p.next.title, ask: p.next.ask, why: p.next.why, example: basis === 'none' ? undefined : p.next.example, writes: p.next.writes, revisit: p.phase === 'revisit', basis, earlier: decisions.map(d => ({ id: `D${d.n}`, section: d.section, text: d.text })) } : undefined,
+    next: p.next ? { section: p.next.section, revisit: p.phase === 'revisit', basis, needs: p.next.needs.map(shown), extras: p.next.extras.map(shown), earlier: decisions.map(d => ({ id: `D${d.n}`, section: d.section, text: d.text, restsOn: links.filter(l => l.decision === d.n).map(l => `D${l.restsOn}`) })) } : undefined,
     context: { sources: sources.length, text: compileContext(sources) },
     waiting: p.waiting,
     mine: p.mine,
@@ -60,29 +63,41 @@ export function interviewState(ctx: Ctx) {
   }
 }
 
-export function writeDecision(ctx: Ctx, input: { question: string, text: string }) {
-  const question = questionById(input.question)
-  if (!question) throw new Refused(`There is no question "${input.question}".`)
-  mustHold(ctx, question)
+// One decision settles one need or more, all of the same topic, and remembers the decisions it rests on. A second
+// decision for a need that is already settled is fine: a follow-up question may give one.
+export function writeDecision(ctx: Ctx, input: { settles: string[], text: string, restsOn?: number[] }) {
+  const needs = [...new Set(input.settles)].map((id) => {
+    const found = needById(id)
+    if (!found) throw new Refused(`There is no need "${id}".`)
+    return found
+  })
+  const [first] = needs
+  if (!first) throw new Refused('Say which need this decision settles.')
+  if (needs.some(n => n.section !== first.section)) throw new Refused('One decision belongs to one topic. Write a decision for each topic.')
+  mustHold(ctx, first)
   return ctx.store.transaction(() => {
     const brand = brandOf(ctx)
     const number = Math.max(brand.nextDecision, highestNumber(brand.doc)) + 1
+    // A link only names a decision that is in the book: whatever else a model names is left out.
+    const known = new Set(decisionsOf(brand.doc).map(d => d.n))
+    const restsOn = [...new Set(input.restsOn ?? [])].filter(n => known.has(n))
     try {
-      addDecision(brand.doc, question.section, input.text, number)
+      addDecision(brand.doc, first.section, input.text, number)
     } catch (error) {
       throw new Refused((error as Error).message)
     }
     commit(ctx, brand.doc, number)
-    ctx.store.setQuestionState(ctx.projectId, question.id, 'answered', ctx.user.id)
-    return { id: `D${number}`, status: 'draft' as const }
+    ctx.store.linkDecision(ctx.projectId, number, { needs: needs.map(n => n.id), restsOn })
+    for (const n of needs) ctx.store.setQuestionState(ctx.projectId, n.id, 'answered', ctx.user.id)
+    return { id: `D${number}`, status: 'draft' as const, section: first.section, restsOn: restsOn.map(n => `D${n}`) }
   })
 }
 
 // Skipping puts the question aside: no decision is written, the interview moves on, and the question comes back
 // after the others. Skipping a skipped question again sends it to the back of the line.
 export function skipQuestion(ctx: Ctx, questionId: string) {
-  const question = questionById(questionId)
-  if (!question) throw new Refused(`There is no question "${questionId}".`)
+  const question = needById(questionId)
+  if (!question) throw new Refused(`There is no need "${questionId}".`)
   mustHold(ctx, question)
   if (ctx.store.listQuestionStates(ctx.projectId).some(s => s.questionId === questionId && s.state === 'answered')) return
   ctx.store.setQuestionState(ctx.projectId, questionId, 'skipped', ctx.user.id)
@@ -138,8 +153,17 @@ export function editBook(ctx: Ctx, change: (doc: Doc) => void) {
   })
 }
 
+// Take a decision out of the book. What it settled is open again, unless another decision settles it too.
+export function dropDecision(ctx: Ctx, n: number, why?: string) {
+  return ctx.store.transaction(() => {
+    editBook(ctx, doc => removeDecision(doc, n, why))
+    ctx.store.clearQuestionStates(ctx.projectId, ctx.store.unlinkDecision(ctx.projectId, n))
+  })
+}
+
 // Replace the book with an imported one. The numbers already given stay taken, and the progress follows the text: a
-// question is answered when its section holds a decision, which is all a file can tell us.
+// need is settled when its section holds a decision, which is all a file can tell us. What a decision rests on is not
+// in the file, so it is kept only for a decision that comes back word for word.
 export function importBook(ctx: Ctx, text: string): { issues: { line: number, message: string }[], warnings: { line: number, message: string }[] } {
   const checked = checkText(text)
   if (checked.issues.length) return { issues: checked.issues, warnings: checked.warnings }
@@ -148,12 +172,11 @@ export function importBook(ctx: Ctx, text: string): { issues: { line: number, me
     const { doc } = parseDoc(text)
     const next = Math.max(before?.nextDecision ?? 0, highestNumber(doc))
     ctx.store.saveBrand(ctx.projectId, doc, next)
+    const was = new Map(before ? decisionsOf(before.doc).map(d => [d.n, d.text]) : [])
+    ctx.store.keepLinks(ctx.projectId, decisionsOf(doc).filter(d => was.get(d.n) === d.text).map(d => d.n))
     const filled = new Set(doc.sections.filter(s => s.lines.some(l => 'd' in l)).map(s => s.heading))
-    const known = QUESTIONS.map(item => item.id)
-    ctx.store.clearQuestionStates(ctx.projectId, known)
-    for (const item of QUESTIONS) if (filled.has(item.section)) ctx.store.setQuestionState(ctx.projectId, item.id, 'answered', ctx.user.id)
+    ctx.store.clearQuestionStates(ctx.projectId, NEEDS.map(item => item.id))
+    for (const item of NEEDS) if (filled.has(item.section)) ctx.store.setQuestionState(ctx.projectId, item.id, 'answered', ctx.user.id)
   })
   return { issues: [], warnings: checked.warnings }
 }
-
-export const sectionsOf = () => SECTION_ORDER.map(s => s.section)

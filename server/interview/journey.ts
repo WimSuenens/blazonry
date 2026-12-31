@@ -1,5 +1,7 @@
 // Where a project stands on its route: tell, decide, draw, approve, use. Pure: facts go in, the state of each step and
 // the one next step come out. No step is ever locked; a step only says how far it is.
+import type { Tally } from './plan'
+
 export const STEPS = ['tell', 'decide', 'draw', 'approve', 'use'] as const
 export type StepId = typeof STEPS[number]
 export type StepState = 'empty' | 'started' | 'done'
@@ -7,8 +9,8 @@ export type StepState = 'empty' | 'started' | 'done'
 export interface JourneyFacts {
   access: 'owner' | 'member' | 'admin-read'
   sources: number
-  questions: { total: number, answered: number, skipped: number, open: number }
-  mineOpen: number // questions this person can answer now or later; the others are handed to someone else
+  topics: Tally // the whole book for the owner, the topics handed to them for a collaborator
+  mineOpen: number // what this person can still settle; the rest is handed to someone else
   logo: boolean
   drafts: number
   decided: number // decisions, draft or approved
@@ -16,10 +18,10 @@ export interface JourneyFacts {
 }
 
 export function journey(f: JourneyFacts): { steps: { id: StepId, state: StepState }[], next: StepId | null } {
-  const touched = f.questions.answered + f.questions.skipped > 0
+  const { touched } = f.topics
   const state: Record<StepId, StepState> = {
     tell: f.sources ? 'done' : 'empty',
-    decide: f.questions.total > 0 && f.questions.open === 0 ? 'done' : touched ? 'started' : 'empty',
+    decide: f.topics.topics > 0 && f.topics.open === 0 ? 'done' : touched ? 'started' : 'empty',
     draw: f.logo ? 'done' : 'empty',
     approve: f.approved ? 'done' : f.decided ? 'started' : 'empty',
     use: f.approved ? 'done' : 'empty'

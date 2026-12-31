@@ -1,10 +1,11 @@
 import fs from 'node:fs'
 import { DatabaseSync } from 'node:sqlite'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { QUESTIONS } from '../../server/interview/bank'
-import { checkText, decisionsOf, facts, removeDecision, serializeDoc } from '../../server/interview/brand'
-import { Refused, brandOf, editBook, importBook, interviewState, measureContrast, setColours, setFonts, setName, skipQuestion, writeDecision } from '../../server/interview/session'
+import { checkText, decisionsOf, facts, serializeDoc } from '../../server/interview/brand'
+import { Refused, brandOf, dropDecision, importBook, interviewState, measureContrast, setColours, setFonts, setName, skipQuestion, writeDecision } from '../../server/interview/session'
 import type { Ctx } from '../../server/interview/session'
+import { migrations } from '../../server/db/migrations'
+import { MUSTS } from '../../server/interview/topics'
 import { createStore, migrate } from '../../server/utils/store'
 import type { Store } from '../../server/utils/store'
 
@@ -24,51 +25,118 @@ beforeEach(() => {
   cas = { store, projectId: project.id, projectName: 'Bike shop', user: c, kind: 'member' }
 })
 
+const needs = (who: Ctx) => interviewState(who).next?.needs.map(n => n.id)
+
 describe('writing decisions', () => {
   it('writes the answer under the section of its question, as a draft, and moves the interview on', () => {
-    expect(interviewState(owner).next?.id).toBe('purpose.problem')
-    expect(writeDecision(owner, { question: 'purpose.problem', text: 'It repairs bicycles that can still be saved.' })).toEqual({ id: 'D1', status: 'draft' })
-    expect(interviewState(owner).next?.id).toBe('purpose.refuse')
+    expect(needs(owner)).toEqual(['audience.who', 'audience.moment', 'audience.meet'])
+    expect(writeDecision(owner, { settles: ['purpose.problem'], text: 'It repairs bicycles that can still be saved.' })).toEqual({ id: 'D1', status: 'draft', section: 'Purpose', restsOn: [] })
+    writeDecision(owner, { settles: ['audience.who', 'audience.moment'], text: 'Daily cyclists in Ghent whose chain just broke.' })
+    expect(needs(owner)).toEqual(['audience.meet'])
     const text = serializeDoc(brandOf(owner).doc)
     expect(text).toContain('## Purpose\n- D1 [draft] It repairs bicycles that can still be saved.')
     expect(checkText(text).issues).toEqual([])
     expect(facts(brandOf(owner).doc).status).toBe('draft')
   })
 
-  it('refuses a question that does not exist and an answer that would break the file', () => {
-    expect(() => writeDecision(owner, { question: 'nope', text: 'x' })).toThrow(Refused)
-    expect(() => writeDecision(owner, { question: 'purpose.problem', text: '# A heading' })).toThrow(Refused)
-    expect(() => writeDecision(owner, { question: 'purpose.problem', text: '   ' })).toThrow(Refused)
+  it('refuses a need that does not exist, two topics in one decision, and an answer that would break the file', () => {
+    expect(() => writeDecision(owner, { settles: ['nope'], text: 'x' })).toThrow(Refused)
+    expect(() => writeDecision(owner, { settles: [], text: 'x' })).toThrow(Refused)
+    expect(() => writeDecision(owner, { settles: ['purpose.problem', 'audience.who'], text: 'x' })).toThrow(/one topic/)
+    expect(() => writeDecision(owner, { settles: ['purpose.problem'], text: '# A heading' })).toThrow(Refused)
+    expect(() => writeDecision(owner, { settles: ['purpose.problem'], text: '   ' })).toThrow(Refused)
     expect(decisionsOf(brandOf(owner).doc)).toEqual([])
     expect(store.listQuestionStates(owner.projectId)).toEqual([])
   })
 
   it('never reuses a number, even after a decision is removed', () => {
-    writeDecision(owner, { question: 'purpose.problem', text: 'One.' })
-    writeDecision(owner, { question: 'purpose.refuse', text: 'Two.' })
-    editBook(owner, doc => removeDecision(doc, 2))
-    expect(writeDecision(owner, { question: 'purpose.number', text: 'Three.' }).id).toBe('D3')
+    writeDecision(owner, { settles: ['purpose.problem'], text: 'One.' })
+    writeDecision(owner, { settles: ['purpose.refuse'], text: 'Two.' })
+    dropDecision(owner, 2)
+    expect(writeDecision(owner, { settles: ['purpose.number'], text: 'Three.' }).id).toBe('D3')
+  })
+})
+
+describe('what a decision rests on', () => {
+  beforeEach(() => {
+    writeDecision(owner, { settles: ['audience.who'], text: 'One.' })
+    writeDecision(owner, { settles: ['purpose.values'], text: 'Two.' })
+  })
+  const earlier = () => interviewState(owner).next?.earlier.map(d => [d.id, d.restsOn])
+
+  it('is kept by number, and only names decisions that are in the book', () => {
+    expect(writeDecision(owner, { settles: ['positioning.proofs'], text: 'Three.', restsOn: [2, 1, 2, 3, 99] }).restsOn).toEqual(['D2', 'D1'])
+    expect(earlier()).toEqual(expect.arrayContaining([['D1', []], ['D2', []], ['D3', ['D1', 'D2']]]))
+  })
+
+  it('goes with a decision that is removed, and what that decision settled is a gap again', () => {
+    writeDecision(owner, { settles: ['positioning.proofs'], text: 'Three.', restsOn: [1, 2] })
+    dropDecision(owner, 2)
+    expect(earlier()).toEqual([['D1', []], ['D3', ['D1']]])
+    expect(interviewState(owner).progress.find(p => p.section === 'Purpose')?.open).toEqual(['purpose.problem', 'purpose.values'])
+  })
+
+  it('leaves a need settled while another decision still settles it', () => {
+    writeDecision(owner, { settles: ['purpose.values'], text: 'A follow-up.' })
+    dropDecision(owner, 2)
+    expect(interviewState(owner).progress.find(p => p.section === 'Purpose')?.open).toEqual(['purpose.problem'])
+  })
+
+  it('survives an import for the decisions that come back word for word', () => {
+    writeDecision(owner, { settles: ['positioning.proofs'], text: 'Three.', restsOn: [1, 2] })
+    importBook(owner, serializeDoc(brandOf(owner).doc).replace('Two.', 'Two, changed.'))
+    expect(store.listDecisionLinks(owner.projectId)).toEqual([{ decision: 3, restsOn: 1 }])
+  })
+})
+
+describe('a project from before the topics', () => {
+  // The database as it was: every migration but the last, with a book and the answers to the fixed questions.
+  const old = (questions: string[], sections: object[]) => {
+    const db = new DatabaseSync(':memory:')
+    db.exec('PRAGMA foreign_keys = ON')
+    db.exec('CREATE TABLE _migrations (id INTEGER PRIMARY KEY, name TEXT NOT NULL, applied_at TEXT NOT NULL)')
+    for (const m of migrations.filter(m => m.id < 6)) {
+      db.exec(m.sql)
+      db.prepare('INSERT INTO _migrations VALUES (?, ?, ?)').run(m.id, m.name, 'then')
+    }
+    const before = createStore(db)
+    const user = before.createUser({ email: 'o@example.org', name: 'Olga', role: 'owner' })
+    const project = before.createProject(user.id, 'Old shop')
+    before.saveBrand(project.id, { front: [], preamble: [], sections, trailing: true } as never, 1)
+    for (const id of questions) before.setQuestionState(project.id, id, 'answered', user.id)
+    migrate(db)
+    return Object.fromEntries(createStore(db).listQuestionStates(project.id).map(s => [s.questionId, s.state]))
+  }
+
+  it('keeps a finished section finished, and only asks for the rest', () => {
+    const states = old(['purpose.problem', 'purpose.refuse', 'purpose.number', 'audience.who'], [{ heading: 'Logo', lines: [{ d: 1, s: 'approved', t: 'Fins.' }] }])
+    expect(states['purpose.values']).toBe('answered')
+    expect(states['audience.moment']).toBeUndefined()
+    expect(states['logo.sign']).toBe('answered')
+  })
+
+  it('asks about the logo when the book says nothing about it', () => {
+    expect(old(['purpose.problem'], [{ heading: 'Logo', lines: [{ x: '' }] }])['logo.sign']).toBeUndefined()
   })
 })
 
 describe('skipping', () => {
-  it('writes nothing, moves on, and brings the question back after the others', () => {
-    skipQuestion(owner, 'purpose.problem')
+  it('writes nothing, moves on, and brings the need back after the others', () => {
+    skipQuestion(owner, 'audience.who')
     expect(decisionsOf(brandOf(owner).doc)).toEqual([])
-    const state = interviewState(owner)
-    expect(state.next?.id).toBe('purpose.refuse')
-    expect(state.progress[0]).toMatchObject({ section: 'Purpose', skipped: 1, answered: 0, open: 2 })
+    expect(needs(owner)).toEqual(['audience.moment', 'audience.meet'])
+    expect(interviewState(owner).progress[0]).toMatchObject({ section: 'Audience', skipped: ['audience.who'], settled: 0 })
 
-    for (const q of QUESTIONS.filter(q => q.id !== 'purpose.problem')) writeDecision(owner, { question: q.id, text: `Answer to ${q.id}.` })
+    for (const n of MUSTS.filter(n => n.id !== 'audience.who')) writeDecision(owner, { settles: [n.id], text: `Answer to ${n.id}.` })
     const back = interviewState(owner)
     expect(back.phase).toBe('revisit')
-    expect(back.next).toMatchObject({ id: 'purpose.problem', revisit: true })
-    writeDecision(owner, { question: 'purpose.problem', text: 'Now answered.' })
+    expect(back.next).toMatchObject({ section: 'Audience', revisit: true, needs: [{ id: 'audience.who' }] })
+    writeDecision(owner, { settles: ['audience.who'], text: 'Now answered.' })
     expect(interviewState(owner).phase).toBe('done')
   })
 
   it('does not undo an answer', () => {
-    writeDecision(owner, { question: 'purpose.problem', text: 'Answered.' })
+    writeDecision(owner, { settles: ['purpose.problem'], text: 'Answered.' })
     skipQuestion(owner, 'purpose.problem')
     expect(store.listQuestionStates(owner.projectId)[0]).toMatchObject({ questionId: 'purpose.problem', state: 'answered' })
   })
@@ -77,13 +145,13 @@ describe('skipping', () => {
 describe('handing a section to a collaborator', () => {
   it('lets the collaborator answer that section only, and the owner everything else', () => {
     store.assignSection(owner.projectId, 'Audience', cas.user.id)
-    expect(interviewState(cas).next?.id).toBe('audience.who')
-    expect(writeDecision(cas, { question: 'audience.who', text: 'City cyclists in Ghent aged 25 to 55.' }).id).toBe('D1')
-    expect(() => writeDecision(cas, { question: 'purpose.problem', text: 'Not mine.' })).toThrow(/not yours/)
-    expect(() => writeDecision(owner, { question: 'audience.decide', text: 'Not the owner\'s now.' })).toThrow(/with someone else/)
+    expect(needs(cas)?.[0]).toBe('audience.who')
+    expect(writeDecision(cas, { settles: ['audience.who'], text: 'City cyclists in Ghent aged 25 to 55.' }).id).toBe('D1')
+    expect(() => writeDecision(cas, { settles: ['purpose.problem'], text: 'Not mine.' })).toThrow(/not yours/)
+    expect(() => writeDecision(owner, { settles: ['audience.decide'], text: 'Not the owner\'s now.' })).toThrow(/with someone else/)
     expect(() => skipQuestion(cas, 'purpose.problem')).toThrow(Refused)
     expect(interviewState(owner).next?.section).toBe('Purpose')
-    expect(interviewState(owner).progress.find(p => p.section === 'Audience')).toMatchObject({ assignee: 'Cas', answered: 1 })
+    expect(interviewState(owner).progress.find(p => p.section === 'Audience')).toMatchObject({ assignee: 'Cas', settled: 1 })
   })
 
   it('goes back to the owner when the collaborator leaves the project', () => {
@@ -94,7 +162,7 @@ describe('handing a section to a collaborator', () => {
 
   it('gives a collaborator with no section nothing to answer', () => {
     expect(interviewState(cas).phase).toBe('nothing')
-    expect(() => writeDecision(cas, { question: 'purpose.problem', text: 'x' })).toThrow(Refused)
+    expect(() => writeDecision(cas, { settles: ['purpose.problem'], text: 'x' })).toThrow(Refused)
   })
 })
 
@@ -130,9 +198,9 @@ describe('importing a brand book', () => {
     expect(importBook(owner, own).issues).toEqual([])
     expect(serializeDoc(brandOf(owner).doc)).toBe(own)
     expect(store.getBrand(owner.projectId)!.nextDecision).toBe(38)
-    expect(interviewState(owner).progress.find(p => p.section === 'Purpose')).toMatchObject({ answered: 3 })
+    expect(interviewState(owner).progress.find(p => p.section === 'Purpose')).toMatchObject({ open: [], settled: 2 })
     expect(interviewState(owner).phase).toBe('done')
-    expect(writeDecision(owner, { question: 'purpose.problem', text: 'More.' }).id).toBe('D39')
+    expect(writeDecision(owner, { settles: ['purpose.problem'], text: 'More.' }).id).toBe('D39')
   })
 
   it('refuses a file that fails the checks, with its lines, and changes nothing', () => {

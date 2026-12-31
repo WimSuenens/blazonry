@@ -49,7 +49,7 @@
     "message": "Kun je Blazonry voor ons installeren? Het zet ons merk om in beslissingen die we kunnen toetsen en maakt er de bestanden van. Het is open source en draait op onze eigen server: {url}",
     "copied": "Het bericht is gekopieerd. Plak het in een e-mail.",
     "notCopied": "De browser liet kopiëren niet toe. Selecteer het bericht hieronder.",
-    "own": "Je eigen merk vraagt 36 vragen.",
+    "own": "Je eigen merk heeft elf onderdelen. Het aantal vragen hangt af van je antwoorden.",
     "before": "Een merk heeft elf onderdelen. {name} keurde er acht goed. Jij beslist de laatste drie.",
     "after": "Alle elf onderdelen zijn goedgekeurd. Dit zijn voorbeeldbestanden van een zaak die niet bestaat.",
     "choose": "Kies een voorbeeldmerk",
@@ -441,6 +441,55 @@
     "type": "Lettertype",
     "imagery": "Beeld"
   },
+  "gaps": {
+    "open": "Nog nodig: {needs}.",
+    "skipped": "Opzijgezet: {needs}.",
+    "none": "Volledig."
+  },
+  "needs": {
+    "audience": {
+      "who": "wie koopt",
+      "moment": "de koopsituatie",
+      "meet": "de eerste ontmoeting"
+    },
+    "purpose": {
+      "problem": "waarom het werk ertoe doet",
+      "values": "wat je altijd doet"
+    },
+    "positioning": {
+      "alternatives": "de alternatieven",
+      "proofs": "de belofte met bewijs"
+    },
+    "personality": {
+      "traits": "het karakter",
+      "sentences": "hoe zinnen geschreven zijn",
+      "trouble": "de toon als het misgaat"
+    },
+    "core": {
+      "line": "de kernzin"
+    },
+    "naming": {
+      "name": "de naam"
+    },
+    "colour": {
+      "sector": "aansluiten of opvallen",
+      "palette": "het palet",
+      "shares": "waar elke kleur komt"
+    },
+    "type": {
+      "families": "de twee lettertypes",
+      "licence": "licentie en groottes"
+    },
+    "logo": {
+      "sign": "het vaste teken"
+    },
+    "imagery": {
+      "shows": "wat beelden tonen"
+    },
+    "rules": {
+      "never": "wat het merk nooit doet"
+    }
+  },
   "interview": {
     "title": "Interview",
     "start": "Het interview starten",
@@ -452,9 +501,9 @@
     "retry": "Probeer opnieuw",
     "keyRefused": "De modelaanbieder heeft de sleutel geweigerd. Vraag de beheerder hem na te kijken.",
     "noAccess": "Je kunt dit project niet interviewen.",
-    "progress": "{answered} van {total} vragen beantwoord, {skipped} overgeslagen.",
+    "progress": "{complete} van {topics} onderdelen volledig.",
     "waiting": "Wat overblijft hangt af van secties die iemand anders beantwoordt: {sections}. Kom terug als ze klaar zijn.",
-    "done": "Elke vraag is beantwoord. De beslissingen blijven concept tot de eigenaars ze goedkeuren.",
+    "done": "Elk onderdeel is volledig. De beslissingen blijven concept tot de eigenaars ze goedkeuren.",
     "nothing": "Je hebt geen sectie gekregen. Vraag het aan de eigenaar.",
     "noContext": "Je hebt nog niets over het bedrijf verteld. De eerste vragen zijn open.",
     "addContext": "Context toevoegen"
@@ -468,7 +517,7 @@
     "fonts": "Lettertypes",
     "changes": "Wijzigingen",
     "noDecisions": "Nog geen beslissing.",
-    "sectionProgress": "{answered} van {total} vragen beantwoord, {skipped} overgeslagen.",
+    "restsOn": "Steunt op",
     "edit": "Bewerken",
     "save": "Bewaren",
     "cancel": "Annuleren",
@@ -775,7 +824,7 @@
       },
       "decide": {
         "none": "Geen vragen voor jou",
-        "some": "{answered} van {total} vragen beantwoord"
+        "some": "{complete} van {topics} onderdelen volledig"
       },
       "draw": {
         "done": "Je logo staat klaar",
