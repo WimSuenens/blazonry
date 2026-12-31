@@ -373,6 +373,15 @@ const proposal = page => page.getByTestId('proposal')
 const confirm = async (page) => {
   await proposal(page).getByRole('button', { name: /^Confirm/ }).click()
   await proposal(page).waitFor({ state: 'hidden', timeout: 90_000 })
+  await direct(page)
+}
+// Once the tone is decided the owner chooses how the company looks and sounds.
+const directionCard = page => page.getByTestId('direction-card')
+async function direct(page) {
+  if (!await directionCard(page).count()) return
+  await directionCard(page).getByRole('radio').first().check()
+  await directionCard(page).getByRole('button', { name: 'Choose this direction' }).click()
+  await directionCard(page).waitFor({ state: 'detached' })
 }
 
 async function startInterview(page, ctx, projectId) {
@@ -569,6 +578,146 @@ journeys.topics = {
       await page.getByTestId('phase').waitFor()
       const book = await (await page.request.get(`${ctx.url}/api/projects/${projectId}/brand.md`)).text()
       assert.match(book, /^status: approved$/m, 'a complete interview does not lead to an approved book')
+    }, { as: 'owner' })
+  }
+}
+
+// The drawing next to the interview: it starts hatched, grows with every decision, and says which decision did it.
+journeys.scene = {
+  feature: 'scene',
+  entry: 'browser: a project\'s /interview, the drawing next to the questions, from empty to the end',
+  async run(ctx) {
+    needPerson('owner')
+    await inBrowser(ctx, async (page, shoot) => {
+      // A part that was just decided fades in: a picture waits for it.
+      const snap = async (name) => {
+        await page.waitForTimeout(600)
+        await shoot(name)
+      }
+      const projectId = await newProject(page, ctx, `Scene ${stamp}`, BIKE_CONTEXT)
+      const scene = page.getByTestId('scene')
+      const slots = status => scene.locator(`[data-testid=scene-drawing] [data-slot][data-status=${status}]`)
+      const cause = scene.getByTestId('scene-cause')
+      const stored = async () => (await page.request.get(`${ctx.url}/api/projects/${projectId}/scene`)).json()
+      const next = () => card(page).or(proposal(page)).or(directionCard(page)).or(page.getByTestId('phase')).first().waitFor()
+      const upTo = async (title, texts = {}) => {
+        for (;;) {
+          await next()
+          if (await directionCard(page).count() || await page.getByTestId('phase').count()) return
+          if (await proposal(page).count()) {
+            await proposal(page).getByRole('button', { name: /^Confirm/ }).click()
+            await proposal(page).waitFor({ state: 'hidden', timeout: 90_000 })
+            continue
+          }
+          if (await card(page).locator('h2').innerText() === title) return
+          await answerRound(page, texts)
+        }
+      }
+
+      // Nothing is decided: every part is hatched, and no decision has a number yet.
+      await page.goto(`${ctx.url}/projects/${projectId}/interview`)
+      await scene.waitFor()
+      assert.equal(await slots('open').count(), 5)
+      assert.equal(await scene.locator('[data-tag]').count(), 0)
+      assert.equal(await scene.getByTestId('scene-legend').innerText(), 'Hatched parts are not decided yet.')
+      await snap('1-empty')
+      await scene.getByText('Van', { exact: true }).click()
+      assert.equal(await scene.getAttribute('data-place'), 'van')
+      await scene.getByText('Website', { exact: true }).click()
+
+      // An answer is drawn while it is typed, with a dashed line: it is not a decision yet.
+      await page.getByRole('button', { name: 'Start the interview' }).click()
+      const PURPOSE = 'Nobody works on Sunday, so repairs are planned in the week.'
+      await upTo('Why does this work matter?')
+      await card(page).getByRole('textbox', { name: 'Your answer' }).fill(PURPOSE)
+      await scene.locator('[data-slot=purpose][data-status=draft]').waitFor()
+      assert.equal((await stored()).parts.purpose, undefined, 'a typed answer was stored')
+      await snap('2-while-typing')
+
+      // Approved: it stands there with its number, and the page says which decision did it.
+      await upTo('What are the alternatives?', { 'Why does this work matter?': PURPOSE })
+      await cause.getByText('the purpose (D4)').waitFor()
+      await scene.locator('[data-slot=purpose][data-status=approved]').waitFor()
+      await scene.locator('[data-tag=purpose]').click()
+      assert.match(await scene.getByTestId('scene-decision').innerText(), /^D4, the purpose\n/)
+      assert.ok((await scene.getByTestId('scene-decision').innerText()).includes(PURPOSE))
+      await snap('3-purpose-approved')
+
+      // After the tone: three directions in grey. A click on a drawing chooses it. Nothing goes on before the choice.
+      await upTo('nothing')
+      await directionCard(page).waitFor()
+      const variants = scene.getByTestId('scene-variant')
+      assert.equal(await variants.count(), 3)
+      assert.ok(await directionCard(page).getByRole('button', { name: 'Choose this direction' }).isDisabled())
+      assert.equal((await stored()).colours.length, 0)
+      await snap('4-three-directions')
+      await variants.filter({ hasText: 'Precise' }).click()
+      assert.ok(await directionCard(page).getByRole('radio', { name: /^Precise/ }).isChecked())
+      await variants.filter({ hasText: 'Familiar' }).click()
+      await snap('5-one-chosen')
+      await directionCard(page).getByRole('button', { name: 'Choose this direction' }).click()
+      await card(page).waitFor()
+      assert.equal((await stored()).direction, 'close')
+      assert.equal(await scene.getAttribute('data-direction'), 'close')
+
+      // A contradiction has a red outline on both sides, until the owner has chosen.
+      await upTo('Which core line?')
+      await answerRound(page, { 'Which core line?': 'Core line: "Here for you every day."' })
+      await proposal(page).getByRole('button', { name: /^Confirm/ }).click()
+      await page.getByTestId('contradiction').waitFor()
+      assert.deepEqual(await scene.locator('[data-slot]:has([data-wrong])').evaluateAll(all => all.map(e => e.getAttribute('data-slot')).sort()), ['line', 'purpose'])
+      await snap('6-contradiction')
+      await page.getByTestId('solution').filter({ hasText: 'Keep the new line' }).click()
+      await page.getByTestId('reviews').waitFor()
+      assert.equal(await scene.locator('[data-wrong]').count(), 0)
+      await slots('review').first().waitFor()
+      assert.match(await cause.innerText(), /^Changed: the purpose \(D4\), the core line \(D\d+\)\.$/)
+      await snap('7-look-again')
+      await page.getByRole('button', { name: 'Mark all as still right' }).click()
+      await page.getByTestId('reviews').waitFor({ state: 'detached' })
+      assert.equal(await slots('review').count(), 0)
+
+      // Two palettes on the same drawing.
+      await upTo('Which palette?')
+      if (!await card(page).count()) throw new Error('the palette was never asked')
+      assert.ok(await variants.count() >= 2, 'the palettes are not next to each other')
+      await variants.last().click()
+      assert.ok(await card(page).getByTestId('option').getByRole('radio').last().isChecked(), 'a click on the drawing does not choose')
+      await snap('8-palettes')
+
+      // The end: every surface, and the way back through the decisions.
+      await upTo('nothing')
+      await page.getByTestId('phase').waitFor()
+      await scene.getByTestId('scene-more').waitFor()
+      assert.equal(await scene.getByTestId('scene-more').locator('svg').count(), 5)
+      assert.equal(await slots('open').count(), 0)
+      assert.equal(await scene.getByTestId('scene-legend').count(), 0, 'a legend for hatching that is not there')
+      await snap('9-complete')
+      const rewind = scene.getByTestId('scene-rewind')
+      await rewind.fill('0')
+      assert.equal(await slots('open').count(), 5)
+      await cause.getByText('Nothing is decided yet.').waitFor()
+      await rewind.fill('4')
+      await snap('10-back-in-time')
+      await scene.getByRole('button', { name: 'Play it back' }).click()
+      await scene.getByTestId('scene-more').waitFor({ timeout: 30_000 })
+      await scene.getByRole('button', { name: 'Play it back' }).waitFor()
+
+      // The direction can be chosen again, and stays after a reload.
+      await scene.getByTestId('scene-direction').click()
+      await directionCard(page).getByRole('radio', { name: /^Plain/ }).check()
+      await directionCard(page).getByRole('button', { name: 'Choose this direction' }).click()
+      await directionCard(page).waitFor({ state: 'detached' })
+      await page.reload()
+      await page.locator('[data-testid=scene][data-direction=plain]').waitFor()
+      await scene.getByTestId('scene-list').locator('summary').click()
+      assert.ok(await scene.getByTestId('scene-list').locator('li').count() >= 10)
+      await snap('11-other-direction')
+      for (const place of ['Van', 'Shop']) {
+        await scene.getByText(place, { exact: true }).click()
+        await page.waitForTimeout(600)
+        await scene.getByTestId('scene-drawing').screenshot({ path: path.join(ctx.out, `scene-${place}.png`) })
+      }
     }, { as: 'owner' })
   }
 }
@@ -1718,8 +1867,11 @@ journeys.shield = {
     needPerson('owner')
     await inBrowser(ctx, async (page, snap) => {
       const panel = page.getByTestId('brand-panel')
-      const field = (section, status) => panel.locator(`[data-section="${section}"][data-status="${status}"]`)
-      const enamel = section => panel.locator(`[data-section="${section}"] [data-part="enamel"]`).evaluate(e => getComputedStyle(e).fill)
+      const body = panel.locator('#brand-panel-body')
+      // In the interview the panel is a bar with a small shield; the rest opens upward.
+      const small = (section, status) => panel.getByTestId('bar-shield').locator(`[data-section="${section}"][data-status="${status}"]`)
+      const field = (section, status) => body.locator(`[data-section="${section}"][data-status="${status}"]`)
+      const enamel = section => body.locator(`[data-section="${section}"] [data-part="enamel"]`).evaluate(e => getComputedStyle(e).fill)
       const projectId = await newProject(page, ctx, `Shield ${stamp}`, BIKE_CONTEXT)
       await page.reload()
       await panel.getByTestId('shield-count').getByText('0 of 11 parts approved').waitFor()
@@ -1732,8 +1884,8 @@ journeys.shield = {
         const sent = await page.request.post(`${ctx.url}/api/projects/${projectId}/brand`, { data: { text: plain.replace('## Purpose\n', `## Purpose\n${lines}`), replace: true } })
         assert.equal(sent.status(), 200, await sent.text())
         await page.goto(`${ctx.url}/projects/${projectId}/interview`)
-        await field('Purpose', 'draft').waitFor()
-        return panel.locator('[data-section="Purpose"] [data-on]').count()
+        await small('Purpose', 'draft').waitFor()
+        return body.locator('[data-section="Purpose"] [data-on]').count()
       }
       await purpose(3)
       await snap('1-drafts')
@@ -1742,6 +1894,8 @@ journeys.shield = {
       await page.getByRole('button', { name: /the interview$/ }).click()
       await answerRound(page)
       await confirm(page)
+      await small('Audience', 'approved').waitFor()
+      await panel.getByTestId('brand-panel-handle').click()
       await field('Audience', 'approved').waitFor()
       await panel.getByTestId('shield-count').getByText('1 of 11 parts approved').waitFor()
       assert.equal(await enamel('Audience'), 'rgb(26, 27, 34)', 'the shield is Sable until Colour is approved')
@@ -1972,7 +2126,17 @@ journeys['real-model'] = {
         const wait = async () => {
           for (let i = 0; i < 480; i++) {
             assert.equal(await page.getByRole('alert').count(), 0, `the interview stopped: ${await page.getByRole('alert').allInnerTexts()}`)
-            if (await card(page).or(proposal(page)).or(page.getByTestId('phase')).or(page.getByRole('button', { name: 'Continue the interview' })).count()) return
+            if (await card(page).or(proposal(page)).or(page.getByTestId('phase')).or(page.getByRole('button', { name: 'Continue the interview' })).filter({ visible: true }).count()) return
+            // A real model may find a contradiction: it is recorded, and the first way out is taken.
+            const clash = page.getByTestId('contradiction')
+            const again = page.getByRole('button', { name: 'Mark all as still right' })
+            if (await clash.count()) {
+              log.cards.push({ run: label, contradiction: await clash.innerText() })
+              save()
+              await snap(`${label}-contradiction-${log.cards.length}`, page)
+              await clash.getByTestId('solution').or(clash.getByRole('button', { name: 'Both hold, change nothing' })).first().click()
+            } else if (await again.count()) await again.click()
+            else await direct(page)
             await page.waitForTimeout(250)
           }
           throw new Error('nothing to answer after two minutes')
@@ -1987,7 +2151,7 @@ journeys['real-model'] = {
             await page.getByRole('button', { name: 'Continue the interview' }).click()
             continue
           }
-          await snap(`${label}-${turn}`)
+          await snap(`${label}-${turn}`, page)
           if (await proposal(page).count()) {
             log.cards.push({ run: label, language, proposal: await proposal(page).innerText() })
             save()

@@ -9,7 +9,7 @@ Next to every task stands the brand as it is now: a shield of eleven fields, one
 - `shield-sheet` the sheet shows the name, the core line, the colours, the fonts and the logo as soon as each exists, and marks what is not approved.
 - `shield-open` a click on a field or a line of the sheet opens its decisions. The owner approves them there, one at a time or all drafts at once; the page next to it follows. Collaborators and a reading administrator see no approve buttons.
 - `shield-wall` `/projects` shows each project as its shield.
-- `shield-phone` below 1280 px wide the panel is a bar at the bottom that opens upward.
+- `shield-phone` below 1280 px wide, and on every width in the interview, the panel is a bar at the bottom that opens upward. In the interview the bar carries a small shield (`bar-shield`).
 
 ## How to get to it (user POV)
 

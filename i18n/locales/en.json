@@ -996,6 +996,82 @@
     "openBook": "Open the brand book",
     "approveOne": "Approve {number}"
   },
+  "scene": {
+    "title": "The first encounter",
+    "place": "Where you see the brand",
+    "places": {
+      "site": "Website",
+      "van": "Van",
+      "shop": "Shop"
+    },
+    "noMoment": "The moment somebody needs you is not decided yet.",
+    "empty": "Nothing is decided yet.",
+    "changed": "Changed: {list}.",
+    "or": "Or",
+    "legend": {
+      "open": "Hatched parts are not decided yet.",
+      "draft": "A dashed line waits for approval.",
+      "review": "Look again at the parts that are hatched over their text.",
+      "conflict": "The parts with a red outline contradict each other."
+    },
+    "list": "Decisions on this sheet ({count})",
+    "back": "Back in time",
+    "play": "Play it back",
+    "pause": "Pause",
+    "parts": {
+      "who": "who buys",
+      "moment": "the buying situation",
+      "meet": "the first meeting",
+      "purpose": "the purpose",
+      "values": "the values",
+      "alternatives": "the alternatives",
+      "proof": "the promise",
+      "complaint": "the tone when it goes wrong",
+      "line": "the core line",
+      "name": "the name",
+      "colour": "the colours",
+      "type": "the typefaces",
+      "logo": "the logo"
+    },
+    "say": {
+      "purpose": "purpose",
+      "values": "values",
+      "proof": "promise",
+      "line": "core line",
+      "name": "name",
+      "message": "When something goes wrong",
+      "bill": "Invoice",
+      "contact": {
+        "none": "Contact",
+        "plain": "Contact us",
+        "close": "Talk to us",
+        "exact": "Send a request"
+      }
+    },
+    "direction": {
+      "what": "the direction",
+      "title": "How does this company look and sound?",
+      "body": "Three directions, in grey. You decide on colour and type later.",
+      "kept": "The two you do not choose stay available. You can change this later.",
+      "choose": "Choose this direction",
+      "later": "Decide later",
+      "keep": "Keep it as it is",
+      "change": "Change the direction",
+      "unsaved": "Your choice was not saved. Try again.",
+      "plain": {
+        "name": "Plain",
+        "text": "Large letters, few words. Says what happens and when."
+      },
+      "close": {
+        "name": "Familiar",
+        "text": "Calm and centred. Speaks like somebody who has come by for years."
+      },
+      "exact": {
+        "name": "Precise",
+        "text": "Everything in rules and columns. Shows that it adds up."
+      }
+    }
+  },
   "passkey": {
     "notAllowed": "No passkey was used. This device has none for Blazonry, or the request was closed.",
     "already": "This device already holds a passkey for this account.",

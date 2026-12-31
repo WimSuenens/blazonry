@@ -4,6 +4,7 @@
 import { contrastRatio, shownRatio } from '../../app/utils/contrast'
 import type { Store } from '../utils/store'
 import { basisOf, compileContext, startGiven } from '../context/compile'
+import { DIRECTIONS } from './scene'
 import { NEEDS, needById } from './topics'
 import type { Need } from './topics'
 import { addDecision, approveDecisions, checkText, decisionsOf, editDecision, facts, highestNumber, parseDoc, removeDecision, serializeDoc, setList, setScalar, skeleton, syncStatus } from './brand'
@@ -51,6 +52,7 @@ export function interviewState(ctx: Ctx) {
   const start = ctx.store.getStart(ctx.projectId)
   const told = sources.length + Number(startGiven(start))
   const basis = basisOf({ sources: told }, decisions.length)
+  const direction = ctx.store.getDirection(ctx.projectId)
   const given = ctx.store.listNeedAnswers(ctx.projectId)
   const links = ctx.store.listDecisionLinks(ctx.projectId)
   // Without the example: a model copies the facts of another company from it, whatever it is told.
@@ -59,6 +61,7 @@ export function interviewState(ctx: Ctx) {
     phase: p.phase,
     brand: { name: brand.name, language: brand.language, status: brand.status },
     next: p.next ? { sections: p.next.sections, revisit: p.phase === 'revisit', basis, needs: p.next.needs.map(shown), extras: p.next.extras.map(shown), earlier: decisions.map(d => ({ id: `D${d.n}`, section: d.section, text: d.text, restsOn: links.filter(l => l.decision === d.n).map(l => `D${l.restsOn}`) })) } : undefined,
+    direction: direction ? `${direction}: ${DIRECTIONS[direction]}` : undefined,
     context: { sources: told, text: compileContext(sources, start) },
     waiting: p.waiting,
     mine: p.mine,

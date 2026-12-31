@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // The cards of one round, one at a time. Nothing leaves the page before the last card: then all answers go together.
 const props = defineProps<{ cards: Card[], last: string }>()
-const emit = defineEmits<{ answers: [RoundAnswer[]] }>()
+// `preview`: the answer as it stands on the card in hand, for the drawing next to it.
+const emit = defineEmits<{ answers: [RoundAnswer[]], preview: [{ card: Card, text: string, choice: number | null }] }>()
 const { t, te } = useI18n()
 
 const OWN = -1
@@ -22,6 +23,9 @@ const answerAt = (i: number) => {
   const { choice, text } = fields[i]!
   return choice === null ? '' : choice === OWN ? text.trim() : valueOf(props.cards[i]!.options[choice]!)
 }
+watch([at, () => field.value.choice, () => field.value.text], () => emit('preview', { card: card.value, text: answerAt(at.value), choice: field.value.choice }), { immediate: true })
+// A choice made on the drawing itself.
+defineExpose({ choose: (i: number) => field.value.choice = i })
 const origin = computed(() => [
   !card.value.options.length && t('round.recommended'),
   card.value.from.length && t('round.from', { source: card.value.from.map(f => (f === 'context' ? t('round.context') : f)).join(', ') })

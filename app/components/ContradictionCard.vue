@@ -2,11 +2,12 @@
 // Decisions that cannot both hold, one contradiction at a time. The owner decides; every text that would be written is
 // on screen before it is.
 const props = defineProps<{ contradictions: Contradiction[], owner: boolean }>()
-const emit = defineEmits<{ solved: [Solved], back: [] }>()
+const emit = defineEmits<{ solved: [Solved], back: [], show: [string[]] }>()
 const { t } = useI18n()
 
 const at = ref(0)
 const now = computed(() => props.contradictions[at.value]!)
+watch(now, c => emit('show', c.parties.map(p => p.id)), { immediate: true })
 const texts = reactive<Record<string, string>>(Object.fromEntries(props.contradictions.flatMap(c => c.parties.map(p => [p.id, p.text]))))
 const changed = reactive<Record<string, string>>({})
 const leave = ref<Solved['leave']>([])

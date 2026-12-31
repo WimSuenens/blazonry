@@ -1,3 +1,4 @@
+import type { Direction } from '../interview/scene'
 import type { Start } from '../context/compile'
 import { randomUUID } from 'node:crypto'
 import type { DatabaseSync } from 'node:sqlite'
@@ -208,6 +209,9 @@ export function createStore(db: DatabaseSync, now: () => Date = () => new Date()
       for (const id of input.needs) run('INSERT INTO decision_needs (project_id, decision, need_id) VALUES (?, ?, ?)', projectId, decision, id)
       for (const n of input.restsOn) run('INSERT INTO decision_links (project_id, decision, rests_on) VALUES (?, ?, ?)', projectId, decision, n)
     },
+    listDecisionNeeds: (projectId: string) => q('SELECT decision, need_id FROM decision_needs WHERE project_id = ? ORDER BY decision', projectId).map(r => ({ decision: r.decision as number, need: r.need_id as string })),
+    getDirection: (projectId: string) => (one('SELECT direction FROM project_directions WHERE project_id = ?', projectId)?.direction as Direction | undefined) ?? null,
+    setDirection: (projectId: string, direction: Direction) => run('INSERT INTO project_directions (project_id, direction) VALUES (?, ?) ON CONFLICT (project_id) DO UPDATE SET direction = excluded.direction', projectId, direction),
     listAssumptions: (projectId: string) => q('SELECT decision FROM decision_assumptions WHERE project_id = ? ORDER BY decision', projectId).map(r => r.decision as number),
     clearAssumption: (projectId: string, decision: number) => run('DELETE FROM decision_assumptions WHERE project_id = ? AND decision = ?', projectId, decision),
     // decisions that need another look
