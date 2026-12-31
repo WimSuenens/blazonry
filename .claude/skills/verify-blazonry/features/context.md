@@ -6,6 +6,7 @@ Before the interview the owner tells Blazonry what they know about the company: 
 
 - `context-text` the owner adds a description (`Your description`, `Add the description`).
 - `context-url` the owner adds a website (`Web address`, `Read the website`); Blazonry keeps what a reader would see: title, description, headings and text, capped.
+- `context-start` (`start-form`) three questions about where the owner stands: why now, what exists, what customers recognise (`Save your answers`, `start-saved`). They count as a source and the interviewer reads them first.
 - `context-edit` the owner edits what the interview reads (`What the interview reads`, `Save`) and removes a source (`Remove`).
 - `context-refuse` an address inside the network, a login in the address, an unusual port or another scheme is refused in plain words, and nothing is added.
 - `context-basis` the state says what a recommendation rests on (`context`, `decisions`, `none`); with `none` the card has no recommendation and the state holds no example.
@@ -19,8 +20,8 @@ Before the interview the owner tells Blazonry what they know about the company: 
 
 Preconditions: a launched instance, the owner exists (`onboarding`).
 
-- **Run.** `node .claude/skills/verify-blazonry/scripts/drive.mjs "$RUN_ID" context`. The journey makes a project, sees the banner `You have not told us about the company yet.`, adds a description, edits and saves it, tries four addresses (this instance's own URL, `127.0.0.1`, the cloud metadata address, `ftp://`) and gets a message each time with no source added, starts the interview and finds `Recommended answer`, removes the source and finds the state without context again.
-- **Other journeys.** Every journey that accepts a recommendation adds context first through `POST /api/projects/<id>/context`. `interview-skip-why` and `agent-stream` also assert the open card for a project without context.
+- **Run.** `node .claude/skills/verify-blazonry/scripts/drive.mjs "$RUN_ID" context`. The journey makes a project, sees the banner `You have not told us about the company yet.`, adds a description, edits and saves it, answers two of the three start questions and finds them after a reload, tries four addresses (this instance's own URL, `127.0.0.1`, the cloud metadata address, `ftp://`) and gets a message each time with no source added, starts the interview and finds a recommendation, removes the source, empties the start questions and finds the state without context again.
+- **Other journeys.** Every journey that takes a recommendation adds context first through `POST /api/projects/<id>/context`. `interview-skip-why` and `agent-stream` also assert open cards for a project without context.
 - **Proof.** `.verify/artifacts/<run-id>/context/1-no-context.png` to `5-removed.png` (with `.aria.txt`).
 
 ## Gotchas

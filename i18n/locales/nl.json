@@ -193,7 +193,7 @@
   },
   "how": {
     "title": "Van niets naar een goedgekeurd merk",
-    "intro": "Drie delen, in volgorde. Bij elke vraag hoort een aanbevolen antwoord en jij beslist.",
+    "intro": "Drie delen, in volgorde. Bij de meeste vragen staat een aanbevolen antwoord, en jij beslist.",
     "strategy": {
       "title": "Strategie",
       "text": "Doel, doelgroep, positionering, persoonlijkheid, kernboodschap en regels."
@@ -503,10 +503,72 @@
     "noAccess": "Je kunt dit project niet interviewen.",
     "progress": "{complete} van {topics} onderdelen volledig.",
     "waiting": "Wat overblijft hangt af van secties die iemand anders beantwoordt: {sections}. Kom terug als ze klaar zijn.",
-    "done": "Elk onderdeel is volledig. De beslissingen blijven concept tot de eigenaars ze goedkeuren.",
+    "done": "Elk onderdeel is volledig. De beslissingen staan in je merkboek.",
     "nothing": "Je hebt geen sectie gekregen. Vraag het aan de eigenaar.",
     "noContext": "Je hebt nog niets over het bedrijf verteld. De eerste vragen zijn open.",
     "addContext": "Context toevoegen"
+  },
+  "round": {
+    "count": "Kaart {n} van {total}",
+    "next": "Volgende",
+    "previous": "Vorige",
+    "send": "Toon wat je begrijpt",
+    "own": "Iets anders",
+    "recommended": "Dit is een aanbevolen antwoord. Verander wat niet klopt.",
+    "from": "Het komt uit {source}.",
+    "context": "wat je ons vertelde",
+    "contrast": "Tekstcontrast {ratio}",
+    "hint": "Geef een hint",
+    "nextHint": "Geef nog een hint",
+    "example": "Toon een voorbeeld uit een ander vak"
+  },
+  "hints": {
+    "purpose": {
+      "problem": {
+        "a": "Als je morgen sluit, wat zijn klanten dan kwijt?",
+        "b": "Denk aan een opdracht waar je blij mee was. Wat veranderde er voor die klant?",
+        "c": "Wat zouden mensen doen als niemand dit aanbood?",
+        "example": "Een bakker schreef: “Niemand in deze straat moet rijden voor goed brood.”"
+      },
+      "values": {
+        "a": "Wanneer weigerde je voor het laatst geld, en waarom?",
+        "b": "Wat deed je gisterochtend precies? Waarom op die manier?",
+        "c": "Als je hiervoor klanten verloor, zou je het dan nog doen?",
+        "example": "Een bakker schreef: “Wat ’s avonds overblijft, gaat naar het buurthuis en niet in de korting.”"
+      }
+    },
+    "personality": {
+      "traits": {
+        "a": "Wat zeggen vaste klanten over je als je er niet bij bent?",
+        "b": "Met welk bedrijf wil je nooit verward worden?",
+        "c": "Hoe neem je de telefoon op een slechte dag op?",
+        "example": "Een loodgieter schreef: “Kalm, precies en kort. Niet jolig, niet deftig.”"
+      }
+    }
+  },
+  "proposal": {
+    "title": "Dit begrijp ik nu",
+    "details": "Kloppen deze details?",
+    "derived": "Niet gevraagd: afgeleid uit je andere beslissingen.",
+    "line": "De beslissing",
+    "checked": "We vroegen dit aan klanten.",
+    "assumption": "Tot dan staat het gemarkeerd als aanname.",
+    "approve": "Bevestig en keur goed",
+    "confirm": "Bevestig",
+    "change": "Iets veranderen",
+    "changeLabel": "Wat moet er anders?",
+    "send": "Verstuur de verandering"
+  },
+  "customers": {
+    "title": "Vraag het vijf klanten",
+    "text": "Deze beslissingen zijn aannames over je klanten: {decisions}. Met deze vijf vragen toets je ze.",
+    "questions": {
+      "a": "Wat was er net gebeurd toen je ons zocht?",
+      "b": "Wat had je gedaan als wij niet konden komen?",
+      "c": "Waaraan herken je ons?",
+      "d": "Hoe zou je ons aan een buur beschrijven?",
+      "e": "Wat beloofden we, en klopte dat?"
+    }
   },
   "book": {
     "title": "Merkboek van {name}",
@@ -538,13 +600,16 @@
     "approve": "Goedkeuren",
     "approveAll": "Keur het concept goed | Keur alle {count} concepten goed",
     "why": "Waarom verandert dit?",
-    "whyText": "Dit besluit is goedgekeurd. Je reden komt onder Changes in het bestand en het besluit wordt weer een concept."
+    "whyText": "Dit besluit is goedgekeurd. Je reden komt onder Changes in het bestand en het besluit wordt weer een concept.",
+    "assumption": "Een aanname over je klanten.",
+    "asked": "Markeer als nagevraagd",
+    "askedOne": "Markeer {number} als nagevraagd"
   },
   "context": {
     "title": "Context",
     "intro": "Vertel Blazonry wat je al over het bedrijf weet. Het interview doet aanbevelingen op basis hiervan en van je eerdere beslissingen, en op niets anders.",
     "privacy": "Wat je hier toevoegt gaat naar de modelaanbieder die het interview uitvoert.",
-    "notDecision": "Niets hiervan wordt een beslissing tot je een antwoord aanvaardt.",
+    "notDecision": "Niets hiervan wordt een beslissing tot je het goedkeurt.",
     "empty": "Nog niets. Zonder context zijn de eerste vragen open.",
     "textTitle": "Beschrijf het bedrijf",
     "textLabel": "Je beschrijving",
@@ -561,7 +626,17 @@
     "saved": "Bewaard.",
     "remove": "Verwijderen",
     "readOnly": "Alleen de eigenaar wijzigt de context.",
-    "full": "Een project heeft hoogstens 12 bronnen."
+    "full": "Een project heeft hoogstens 12 bronnen.",
+    "start": {
+      "title": "Waar je staat",
+      "reason": "Waarom heb je dit nu nodig?",
+      "reasonWhy": "Een nieuwe website vraagt andere beslissingen dan een wagen die volgende week bestickerd wordt.",
+      "existing": "Wat is er al?",
+      "existingWhy": "Een naam, een logo, een kleur, een wagen.",
+      "recognised": "Waaraan herkennen klanten je?",
+      "recognisedWhy": "We stellen niet voor dat op te geven zonder het te zeggen.",
+      "save": "Bewaar je antwoorden"
+    }
   },
   "presentation": {
     "title": "Presentatie van {name}",
@@ -853,7 +928,7 @@
       },
       "decide": {
         "title": "Beantwoord de vragen.",
-        "text": "Bij elke vraag staat waarom we ze stellen. Elk antwoord wordt een genummerde conceptbeslissing.",
+        "text": "Bij elke vraag staat waarom we ze stellen. Je keurt elk onderdeel goed zodra het duidelijk is.",
         "action": "Naar het interview gaan"
       },
       "draw": {

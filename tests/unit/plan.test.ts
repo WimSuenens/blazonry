@@ -30,22 +30,22 @@ describe('the topics', () => {
 describe('what to ask about next', () => {
   it('gives the topic with everything it still needs, and what may be worth asking', () => {
     const p = plan(input({ states: answered('audience.who') }))
-    expect(p.next?.section).toBe('Audience')
+    expect(p.next?.sections).toEqual(['Audience'])
     expect(p.next?.needs.map(n => n.id)).toEqual(['audience.moment', 'audience.meet'])
     expect(p.next?.extras.map(n => n.id)).toEqual(['audience.decide', 'audience.not'])
   })
 
   it('names the gaps, and never holds a topic open for an extra', () => {
     const p = plan(input({ states: answered(...mustsOf('Audience')) }))
-    expect(p.next?.section).toBe('Purpose')
+    expect(p.next?.sections).toEqual(['Purpose'])
     expect(p.progress[0]).toMatchObject({ section: 'Audience', open: [], skipped: [], settled: 3 })
     expect(p.progress[1]).toMatchObject({ section: 'Purpose', open: ['purpose.problem', 'purpose.values'] })
     expect(p.mine).toMatchObject({ topics: 11, complete: 1, touched: true })
   })
 
   it('holds a topic back until the topics it rests on are settled', () => {
-    expect(plan(input({ states: answered(...mustsOf('Audience', 'Purpose')) })).next?.section).toBe('Positioning')
-    expect(plan(input({ states: answered(...mustsOf('Audience', 'Positioning')) })).next?.section).toBe('Purpose')
+    expect(plan(input({ states: answered(...mustsOf('Audience', 'Purpose')) })).next?.sections).toEqual(['Positioning'])
+    expect(plan(input({ states: answered(...mustsOf('Audience', 'Positioning')) })).next?.sections).toEqual(['Purpose'])
   })
 
   it('treats a skipped need as put aside: it moves on, stays a gap, and comes back at the end, longest-skipped first', () => {
@@ -61,6 +61,13 @@ describe('what to ask about next', () => {
     expect(mid.progress[0]).toMatchObject({ open: ['audience.moment'], skipped: ['audience.meet'], settled: 1 })
   })
 
+  it('brings topics with nothing but details together, so they are approved in one go', () => {
+    const p = plan(input({ states: answered(...MUSTS.map(n => n.id).filter(id => !['imagery.shows', 'rules.never'].includes(id))) }))
+    expect(p.next).toMatchObject({ sections: ['Imagery', 'Rules'], needs: [{ id: 'imagery.shows' }, { id: 'rules.never' }], extras: [] })
+    // A topic with a question of its own stays by itself, details included.
+    expect(plan(input({ states: answered(...mustsOf('Audience', 'Purpose', 'Positioning', 'Personality and tone', 'Core message', 'Naming')) })).next?.sections).toEqual(['Colour'])
+  })
+
   it('does not bring back an extra that was skipped', () => {
     expect(plan(input({ states: [...answered(...MUSTS.map(n => n.id)), { questionId: 'purpose.refuse', state: 'skipped', at: '2026-01-01T00:00:00Z' }] })).phase).toBe('done')
   })
@@ -72,10 +79,10 @@ describe('handing a topic to a collaborator', () => {
 
   it('takes the topic out of the owner\'s interview, and into the collaborator\'s', () => {
     const forOwner = plan(input({ assignments }))
-    expect(forOwner.next?.section).toBe('Purpose')
+    expect(forOwner.next?.sections).toEqual(['Purpose'])
     expect(forOwner.mine.topics).toBe(10)
     const forCas = plan(input({ assignments, viewer: cas }))
-    expect(forCas.next?.section).toBe('Audience')
+    expect(forCas.next?.sections).toEqual(['Audience'])
     expect(forCas.mine).toMatchObject({ topics: 1, complete: 0 })
     expect(forOwner.progress.find(p => p.section === 'Audience')?.assignee).toBe('cas')
   })
@@ -84,7 +91,7 @@ describe('handing a topic to a collaborator', () => {
     const p = plan(input({ assignments, states: answered(...mustsOf('Purpose')) }))
     expect(p.phase).toBe('waiting')
     expect(p.waiting.find(w => w.section === 'Positioning')?.for).toEqual(['Audience'])
-    expect(plan(input({ assignments, states: answered(...mustsOf('Purpose', 'Audience')) })).next?.section).toBe('Positioning')
+    expect(plan(input({ assignments, states: answered(...mustsOf('Purpose', 'Audience')) })).next?.sections).toEqual(['Positioning'])
   })
 
   it('gives a collaborator with nothing handed to them nothing to ask', () => {

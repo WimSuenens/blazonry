@@ -2,9 +2,9 @@ import { DatabaseSync } from 'node:sqlite'
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { RunAgentInput } from '@ag-ui/core'
 import { checkText, decisionsOf, facts, serializeDoc } from '../../server/interview/brand'
-import { applySkip } from '../../server/interview/skip'
-import type { Message } from '../../server/interview/skip'
-import { brandOf, interviewState, writeDecision } from '../../server/interview/session'
+import { applyAnswer } from '../../server/interview/answers'
+import type { Message } from '../../server/interview/answers'
+import { brandOf, dropDecision, interviewState, setColours, writeDecision } from '../../server/interview/session'
 import type { Ctx } from '../../server/interview/session'
 import { MUSTS } from '../../server/interview/topics'
 import { createInterviewer, withoutReasoning } from '../../server/utils/interviewer'
@@ -13,11 +13,7 @@ import { streamRun } from '../../server/utils/stream-run'
 import { collect } from './collect'
 import type { AgUiEvent } from './collect'
 
-const askQuestion = {
-  name: 'ask_question',
-  description: 'Show the owner a question card.',
-  parameters: { type: 'object', properties: { id: { type: 'string' }, section: { type: 'string' }, title: { type: 'string' }, body: { type: 'string' }, recommendation: { type: 'string' }, why: { type: 'string' } }, required: ['id', 'title', 'body', 'why'] }
-}
+const tools = ['ask_round', 'propose_topic'].map(name => ({ name, description: name, parameters: { type: 'object', properties: {} } }))
 
 let ctx: Ctx
 let cas: Ctx
@@ -35,32 +31,37 @@ beforeEach(() => {
   cas = { ...ctx, user: c, kind: 'member' }
 })
 
-const input = (messages: RunAgentInput['messages']): RunAgentInput => ({ threadId: 't1', runId: crypto.randomUUID(), messages, tools: [askQuestion], context: [], state: {}, forwardedProps: {} })
+const input = (messages: RunAgentInput['messages']): RunAgentInput => ({ threadId: 't1', runId: crypto.randomUUID(), messages, tools, context: [], state: {}, forwardedProps: {} })
 const types = (events: AgUiEvent[]) => events.map(e => e.type)
 const joined = (events: AgUiEvent[], type: string, field: string) => events.filter(e => e.type === type).map(e => String(e[field])).join('')
 const said = (events: AgUiEvent[]) => events.filter(e => e.type === 'TEXT_MESSAGE_CHUNK' || e.type === 'TEXT_MESSAGE_CONTENT').map(e => String(e.delta)).join('')
-const card = (events: AgUiEvent[]) => {
-  const start = events.findLast(e => e.type === 'TOOL_CALL_START' && e.toolCallName === 'ask_question') as { toolCallId: string } | undefined
+type Card = { id: string, title: string, recommendation: string, why: string, options?: { label: string }[] }
+type Decision = { settles: string[], text: string, rests_on: number[] }
+interface Shown { id: string, name: string, raw: string, args: { cards: Card[], decisions: Decision[], understood: string } }
+// What the browser draws at the end of a run: a round of cards or a proposal.
+const shown = (events: AgUiEvent[]): Shown | undefined => {
+  const start = events.findLast(e => e.type === 'TOOL_CALL_START' && ['ask_round', 'propose_topic'].includes(String(e.toolCallName))) as { toolCallId: string, toolCallName: string } | undefined
   if (!start) return undefined
-  const args = JSON.parse(joined(events.filter(e => (e.type === 'TOOL_CALL_ARGS' || e.type === 'TOOL_CALL_START') && (e.toolCallId === start.toolCallId)), 'TOOL_CALL_ARGS', 'delta'))
-  return { toolCallId: start.toolCallId, args, raw: JSON.stringify(args) }
+  const raw = joined(events.filter(e => e.toolCallId === start.toolCallId), 'TOOL_CALL_ARGS', 'delta')
+  return { id: start.toolCallId, name: start.toolCallName, raw, args: JSON.parse(raw) }
 }
+const cards = (events: AgUiEvent[]) => shown(events)?.args.cards?.map(c => c.id)
 
-// One run, as the route makes it: the skip is applied by the server first, a fresh interviewer takes the thread.
+// One run, as the route makes it: the server acts on the owner's word first, a fresh interviewer takes the thread.
 async function run(who: Ctx, messages: Message[]) {
-  applySkip(messages, who)
   const { agent } = createInterviewer(who)
-  return collect(agent, input(messages as RunAgentInput['messages']))
+  return collect(agent, input(applyAnswer(messages, who) as RunAgentInput['messages']))
 }
 
 const user = { id: 'm1', role: 'user', content: 'Continue the interview.' }
-// The thread as the browser sends it: the server's own look-up is in it too, before the owner's answer.
-const answerTo = (asked: NonNullable<ReturnType<typeof card>>, value: object): Message[] => [
+const reply = (to: Shown, value: object): Message[] => [
   user,
-  { id: `a-${asked.toolCallId}`, role: 'assistant', toolCalls: [{ id: 'look-up', function: { name: 'get_interview_state', arguments: '{}' } }, { id: asked.toolCallId, function: { name: 'ask_question', arguments: asked.raw } }] },
-  { id: 'look-up-result', role: 'tool', toolCallId: 'look-up', content: JSON.stringify(interviewState(ctx)) },
-  { id: `t-${asked.toolCallId}`, role: 'tool', toolCallId: asked.toolCallId, content: JSON.stringify(value) }
+  { id: `a-${to.id}`, role: 'assistant', toolCalls: [{ id: to.id, function: { name: to.name, arguments: to.raw } }] },
+  { id: `t-${to.id}`, role: 'tool', toolCallId: to.id, content: JSON.stringify(value) }
 ]
+const typed: Record<string, string> = { 'purpose.problem': 'It repairs what can still be saved.', 'purpose.values': 'We repair before we replace.', 'personality.traits': 'Honest, handy, calm; not tough, not trendy.' }
+const answers = (to: Shown) => ({ answers: to.args.cards.map(c => ({ id: c.id, answer: c.recommendation || typed[c.id] || 'City cyclists in Ghent.' })) })
+const yes = (to: Shown) => ({ approved: true, decisions: to.args.decisions.map(d => ({ text: d.text })) })
 
 describe('what a recommendation rests on', () => {
   const bare = () => {
@@ -69,13 +70,10 @@ describe('what a recommendation rests on', () => {
     return { ...ctx, projectId: project.id, projectName: 'Nameless' } satisfies Ctx
   }
 
-  it('without context or decisions the card has no recommendation', async () => {
+  it('without context or decisions no card has a recommendation', async () => {
     const who = bare()
-    const state = interviewState(who)
-    expect(state.next).toMatchObject({ basis: 'none' })
-    expect(state.context).toEqual({ sources: 0, text: '' })
-    const first = card(await run(who, [user]))!
-    expect(first.args).toMatchObject({ id: 'audience.who', recommendation: '' })
+    expect(interviewState(who)).toMatchObject({ next: { basis: 'none' }, context: { sources: 0, text: '' } })
+    expect(shown(await run(who, [user]))!.args.cards.map(c => c.recommendation)).toEqual(['', '', ''])
   })
 
   it('the owner\'s context is what the interviewer reads, and the recommendation returns', async () => {
@@ -84,15 +82,7 @@ describe('what a recommendation rests on', () => {
     const state = interviewState(who)
     expect(state.next?.basis).toBe('context')
     expect(state.context.text).toContain('From the website https://shop.example/')
-    expect(state.context.text).toContain('We fix bikes.')
-    expect(card(await run(who, [user]))!.args.recommendation).not.toBe('')
-  })
-
-  it('after a first decision the next question rests on the decisions', async () => {
-    const who = bare()
-    const first = card(await run(who, [user]))!
-    await run(who, answerTo(first, { answer: 'We repair bicycles that can still be saved.' }))
-    expect(interviewState(who).next?.basis).toBe('decisions')
+    expect(shown(await run(who, [user]))!.args.cards[0]!.recommendation).not.toBe('')
   })
 
   it('a decision with a placeholder in brackets is refused', async () => {
@@ -102,59 +92,97 @@ describe('what a recommendation rests on', () => {
 })
 
 describe('the interview over AG-UI, with the scripted model', () => {
-  it('first run: asks for the first need of the first topic, with its reason, and stops for the answer', async () => {
+  it('first run: asks a round about the first topic, with reasons, and stops for the answers', async () => {
     const events = await run(ctx, [user])
     expect(types(events)[0]).toBe('RUN_STARTED')
     expect(types(events).at(-1)).toBe('RUN_FINISHED')
-    expect(card(events)!.args).toMatchObject({ id: 'audience.who', section: 'Audience', title: 'Who buys?', recommendation: expect.stringContaining('cyclists'), why: expect.stringContaining('real person') })
+    expect(shown(events)).toMatchObject({ name: 'ask_round' })
+    expect(shown(events)!.args.cards).toMatchObject([{ id: 'audience.who', title: 'Who buys?', recommendation: expect.stringContaining('cyclists'), why: expect.stringContaining('real person') }, { id: 'audience.moment' }, { id: 'audience.meet' }])
   })
 
-  it('the answer becomes a draft decision in the brand book, and the next question follows', async () => {
-    const first = card(await run(ctx, [user]))!
-    const second = await run(ctx, answerTo(first, { answer: 'Daily cyclists in Ghent.' }))
-    expect(decisionsOf(brandOf(ctx).doc)).toEqual([{ n: 1, status: 'draft', text: 'Daily cyclists in Ghent.', section: 'Audience' }])
-    expect(types(second)).toContain('TOOL_CALL_RESULT')
-    expect(said(second)).toBe('Written down as a draft decision.')
-    expect(card(second)!.args.id).toBe('audience.moment')
-    expect(types(second).at(-1)).toBe('RUN_FINISHED')
-  })
-
-  it('a skipped question writes nothing, moves on, and is asked again after the others', async () => {
-    const first = card(await run(ctx, [user]))!
-    const after = await run(ctx, answerTo(first, { skipped: true }))
+  it('answers lead to a proposal and write nothing yet; the owner\'s yes writes the lines on screen, approved', async () => {
+    const first = shown(await run(ctx, [user]))!
+    const offered = shown(await run(ctx, reply(first, answers(first))))!
+    expect(offered.name).toBe('propose_topic')
+    expect(offered.args.decisions.map(d => d.settles)).toEqual([['audience.who'], ['audience.moment'], ['audience.meet']])
     expect(decisionsOf(brandOf(ctx).doc)).toEqual([])
-    expect(card(after)!.args.id).toBe('audience.moment')
+
+    const lines = offered.args.decisions.map(d => ({ text: d.text }))
+    lines[0] = { text: 'Daily cyclists in Ghent.' }
+    const after = await run(ctx, reply(offered, { approved: true, decisions: [{ ...lines[0]!, checked: true }, ...lines.slice(1)] }))
+    expect(decisionsOf(brandOf(ctx).doc)).toHaveLength(3)
+    expect(decisionsOf(brandOf(ctx).doc)[0]).toEqual({ n: 1, status: 'approved', text: 'Daily cyclists in Ghent.', section: 'Audience' })
+    expect(ctx.store.listAssumptions(ctx.projectId)).toEqual([2, 3])
+    expect(cards(after)).toEqual(['purpose.problem', 'purpose.values'])
+  })
+
+  it('the same yes twice, after a failed run, writes once', async () => {
+    const first = shown(await run(ctx, [user]))!
+    const offered = shown(await run(ctx, reply(first, answers(first))))!
+    applyAnswer(reply(offered, yes(offered)), ctx)
+    applyAnswer(reply(offered, yes(offered)), ctx)
+    expect(decisionsOf(brandOf(ctx).doc)).toHaveLength(3)
+  })
+
+  it('a proposal that cannot be written is refused whole, and the model hears why', () => {
+    const proposal = (args: object): Shown => ({ id: 'p1', name: 'propose_topic', raw: JSON.stringify(args), args: args as Shown['args'] })
+    const said = (args: object) => JSON.parse(String(applyAnswer(reply(proposal(args), { approved: true }), ctx).at(-1)!.content))
+    const good = { settles: ['audience.who'], text: 'Cyclists.' }
+    expect(said({ decisions: [good, { settles: ['naming.name'], text: 'The name is Spokes.' }] })).toMatchObject({ approved: false, problem: expect.stringContaining('"name"') })
+    expect(said({ decisions: [good, { settles: ['audience.meet'], text: 'At [place].' }] }).problem).toMatch(/placeholder/)
+    expect(said({ decisions: [good, { settles: ['nope'], text: 'x' }] }).problem).toMatch(/no need/)
+    expect(said({}).problem).toMatch(/not complete/)
+    // Empty fields a topic does not ask for are no reason to refuse.
+    expect(said({ decisions: [good], name: '', colours: [], fonts: [] })).not.toHaveProperty('problem')
+    dropDecision(ctx, 1, 'Only for this test.')
+    setColours(ctx, [{ role: 'background', name: 'Paper', hex: '#FFFFFF' }, { role: 'text', name: 'Ink', hex: '#000000' }])
+    expect(said({ decisions: [{ settles: ['colour.palette'], text: 'Copper.' }], colours: [{ role: 'primary', name: 'Copper', hex: '#B5532B' }, { role: 'text', name: 'Ink', hex: '#000000' }] }).problem).toMatch(/background/)
+    expect(decisionsOf(brandOf(ctx).doc)).toEqual([])
+    expect(facts(brandOf(ctx).doc).colours).toHaveLength(2)
+  })
+
+  it('a skipped card writes nothing, is a named gap, and the rest goes on', async () => {
+    const first = shown(await run(ctx, [user]))!
+    const offered = shown(await run(ctx, reply(first, { answers: [{ id: 'audience.who', skipped: true }, ...answers(first).answers.slice(1)] })))!
+    expect(offered.args.decisions.map(d => d.settles[0])).toEqual(['audience.moment', 'audience.meet'])
     expect(interviewState(ctx).progress[0]).toMatchObject({ skipped: ['audience.who'], open: ['audience.moment', 'audience.meet'] })
   })
 
-  it('a collaborator interviews only the section handed to them', async () => {
-    ctx.store.assignSection(ctx.projectId, 'Audience', cas.user.id)
-    expect(card(await run(cas, [user]))!.args.id).toBe('audience.who')
-    expect(card(await run(ctx, [user]))!.args.section).toBe('Purpose')
+  it('an owner who comes back after answering gets the proposal, not the questions again', async () => {
+    const first = shown(await run(ctx, [user]))!
+    applyAnswer(reply(first, answers(first)), ctx)
+    expect(shown(await run(ctx, [user]))!.name).toBe('propose_topic')
   })
 
-  it('settles every topic: a draft decision per need that knows what it rests on, a valid brand.md with name, palette and fonts, then done', async () => {
+  it('a collaborator interviews only the topic handed to them, and their yes stays a draft', async () => {
+    ctx.store.assignSection(ctx.projectId, 'Audience', cas.user.id)
+    const first = shown(await run(cas, [user]))!
+    expect(first.args.cards[0]!.id).toBe('audience.who')
+    const offered = shown(await run(cas, reply(first, answers(first))))!
+    await run(cas, reply(offered, yes(offered)))
+    expect(decisionsOf(brandOf(ctx).doc).map(d => d.status)).toEqual(['draft', 'draft', 'draft'])
+    expect(cards(await run(ctx, [user]))).toEqual(['purpose.problem', 'purpose.values'])
+  })
+
+  it('settles every topic: approved decisions that know what they rest on, a valid book with name, palette and fonts, then done', async () => {
     let events = await run(ctx, [user])
-    for (let i = 0; i < MUSTS.length; i++) {
-      const asked = card(events)
-      expect(asked, `need ${i + 1} of ${MUSTS.length}`).toBeDefined()
-      expect(asked!.args.id).toBe(MUSTS[i]!.id)
-      events = await run(ctx, answerTo(asked!, { answer: asked!.args.recommendation }))
+    const asked: string[] = []
+    for (let i = 0; i < 40 && shown(events); i++) {
+      const now = shown(events)!
+      if (now.name === 'ask_round') asked.push(...now.args.cards.map(c => c.id))
+      events = await run(ctx, reply(now, now.name === 'ask_round' ? answers(now) : yes(now)))
     }
-    expect(card(events)).toBeUndefined()
     expect(said(events)).toContain('Every part is complete')
+    // Details are never asked, and no need is asked twice.
+    expect(asked).toEqual(MUSTS.filter(n => n.trait !== 'detail').map(n => n.id))
     const doc = brandOf(ctx).doc
     expect(decisionsOf(doc)).toHaveLength(MUSTS.length)
-    expect(decisionsOf(doc).every(d => d.status === 'draft')).toBe(true)
     expect(new Set(decisionsOf(doc).map(d => d.section)).size).toBe(11)
-    expect(facts(doc)).toMatchObject({ name: 'Spokes', status: 'draft', colours: [{ role: 'background' }, { role: 'text' }, { role: 'primary' }, { role: 'secondary' }, { role: 'highlight' }], fonts: [{ family: 'Fraunces', fallback: 'serif' }, { family: 'Inter', fallback: 'sans-serif' }] })
-    const text = serializeDoc(doc)
-    expect(checkText(text).issues).toEqual([])
-    expect(text).toContain('# Spokes')
+    expect(facts(doc)).toMatchObject({ name: 'Spokes', status: 'approved', version: 1, colours: [{ role: 'background' }, { role: 'text' }, { role: 'primary' }, { role: 'secondary' }, { role: 'highlight' }], fonts: [{ family: 'Fraunces', fallback: 'serif' }, { family: 'Inter', fallback: 'sans-serif' }] })
+    expect(checkText(serializeDoc(doc)).issues).toEqual([])
     expect(interviewState(ctx).phase).toBe('done')
-    // The first proof was built on who buys and on why the work matters.
-    const numberOf = (id: string) => MUSTS.findIndex(n => n.id === id) + 1
-    expect(ctx.store.listDecisionLinks(ctx.projectId).filter(l => l.decision === numberOf('positioning.proofs')).map(l => l.restsOn)).toEqual([numberOf('audience.who'), numberOf('purpose.problem')])
+    const proof = decisionsOf(doc).filter(d => d.section === 'Positioning')[1]!.n
+    expect(ctx.store.listDecisionLinks(ctx.projectId).filter(l => l.decision === proof).map(l => l.restsOn)).toEqual([1, 4])
   }, 60_000)
 
   it('never shows the model the example answers, which are facts of another company', () => {

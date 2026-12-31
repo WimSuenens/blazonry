@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import { DatabaseSync } from 'node:sqlite'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { checkText, decisionsOf, facts, serializeDoc } from '../../server/interview/brand'
-import { Refused, brandOf, dropDecision, importBook, interviewState, measureContrast, setColours, setFonts, setName, skipQuestion, writeDecision } from '../../server/interview/session'
+import { Refused, brandOf, dropDecision, importBook, interviewState, keepAnswer, measureContrast, setColours, setFonts, setName, skipQuestion, writeDecision } from '../../server/interview/session'
 import type { Ctx } from '../../server/interview/session'
 import { migrations } from '../../server/db/migrations'
 import { MUSTS } from '../../server/interview/topics'
@@ -89,6 +89,40 @@ describe('what a decision rests on', () => {
   })
 })
 
+describe('what is known before a topic is approved', () => {
+  it('keeps an answer until its need is settled or put aside', () => {
+    keepAnswer(owner, 'audience.who', ' Families in Ghent. ')
+    keepAnswer(owner, 'audience.meet', 'On the phone.')
+    const given = () => interviewState(owner).next?.needs.map(n => n.given)
+    expect(given()).toEqual(['Families in Ghent.', undefined, 'On the phone.'])
+    skipQuestion(owner, 'audience.meet')
+    writeDecision(owner, { settles: ['audience.who'], text: 'Families in Ghent.' })
+    expect(store.listNeedAnswers(owner.projectId).size).toBe(0)
+    expect(() => keepAnswer(cas, 'audience.who', 'x')).toThrow(Refused)
+  })
+
+  it('reads where the owner stands before anything else, and that is a basis to recommend from', () => {
+    expect(interviewState(owner)).toMatchObject({ context: { sources: 0, text: '' }, next: { basis: 'none' } })
+    store.addContext(owner.projectId, { kind: 'text', title: 'Description', extract: 'We fix bikes.' })
+    store.setStart(owner.projectId, { reason: 'A new website.', existing: '', recognised: 'The orange van.' })
+    const { context, next } = interviewState(owner)
+    expect(next?.basis).toBe('context')
+    expect(context.sources).toBe(2)
+    expect(context.text).toMatch(/^### Why the owner needs the brand now\nA new website\.\n\n### What customers recognise.*\nThe orange van\.\n\n### The owner's own words/)
+  })
+})
+
+describe('an assumption about customers', () => {
+  it('stays with its decision until the owner checked it, and goes when the decision goes', () => {
+    writeDecision(owner, { settles: ['audience.who'], text: 'One.', assumption: true })
+    writeDecision(owner, { settles: ['audience.meet'], text: 'Two.', assumption: true })
+    expect(store.listAssumptions(owner.projectId)).toEqual([1, 2])
+    store.clearAssumption(owner.projectId, 1)
+    dropDecision(owner, 2)
+    expect(store.listAssumptions(owner.projectId)).toEqual([])
+  })
+})
+
 describe('a project from before the topics', () => {
   // The database as it was: every migration but the last, with a book and the answers to the fixed questions.
   const old = (questions: string[], sections: object[]) => {
@@ -130,7 +164,7 @@ describe('skipping', () => {
     for (const n of MUSTS.filter(n => n.id !== 'audience.who')) writeDecision(owner, { settles: [n.id], text: `Answer to ${n.id}.` })
     const back = interviewState(owner)
     expect(back.phase).toBe('revisit')
-    expect(back.next).toMatchObject({ section: 'Audience', revisit: true, needs: [{ id: 'audience.who' }] })
+    expect(back.next).toMatchObject({ sections: ['Audience'], revisit: true, needs: [{ id: 'audience.who' }] })
     writeDecision(owner, { settles: ['audience.who'], text: 'Now answered.' })
     expect(interviewState(owner).phase).toBe('done')
   })
@@ -150,7 +184,7 @@ describe('handing a section to a collaborator', () => {
     expect(() => writeDecision(cas, { settles: ['purpose.problem'], text: 'Not mine.' })).toThrow(/not yours/)
     expect(() => writeDecision(owner, { settles: ['audience.decide'], text: 'Not the owner\'s now.' })).toThrow(/with someone else/)
     expect(() => skipQuestion(cas, 'purpose.problem')).toThrow(Refused)
-    expect(interviewState(owner).next?.section).toBe('Purpose')
+    expect(interviewState(owner).next?.sections).toEqual(['Purpose'])
     expect(interviewState(owner).progress.find(p => p.section === 'Audience')).toMatchObject({ assignee: 'Cas', settled: 1 })
   })
 

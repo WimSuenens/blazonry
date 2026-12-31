@@ -29,14 +29,10 @@ test('without context the first question is open: no recommendation, an answer b
   await expect(page.getByTestId('no-context')).toContainText('You have not told us about the company yet.')
   await page.getByRole('button', { name: 'Start the interview' }).click()
   await expect(card(page).getByRole('heading', { name: 'Who buys?' })).toBeVisible()
-  await expect(card(page).getByText('Recommended answer')).toHaveCount(0)
-  await expect(card(page).getByRole('button', { name: 'Accept recommendation' })).toHaveCount(0)
-  await expect(card(page).getByRole('button', { name: 'Use my answer' })).toBeDisabled()
+  await expect(card(page).getByTestId('recommended')).toHaveCount(0)
+  await expect(card(page).getByRole('button', { name: 'Next' })).toBeDisabled()
   await card(page).getByRole('textbox', { name: 'Your answer' }).fill('City cyclists in Ghent who ride daily.')
-  await card(page).getByRole('button', { name: 'Use my answer' }).click()
-  // The owner has now decided something, so the next question may rest on it.
-  await expect(card(page).getByRole('heading', { name: 'What had just happened?' })).toBeVisible()
-  await expect(card(page).getByText('Recommended answer')).toBeVisible()
+  await expect(card(page).getByRole('button', { name: 'Next' })).toBeEnabled()
 })
 
 test('the owner adds a description and a website, edits what is read, and removes a source', async ({ page }) => {
@@ -44,6 +40,14 @@ test('the owner adds a description and a website, edits what is read, and remove
   await page.getByRole('link', { name: 'Context shop' }).click()
   await page.getByRole('navigation', { name: 'Your route' }).getByRole('link', { name: 'Tell' }).click()
   await expect(page.getByTestId('context-empty')).toBeVisible()
+
+  // Where the owner stands, kept after a reload.
+  await expect(page.getByRole('button', { name: 'Save your answers' })).toBeDisabled()
+  await page.getByLabel('What do customers recognise you by?').fill('The orange van.')
+  await page.getByRole('button', { name: 'Save your answers' }).click()
+  await expect(page.getByTestId('start-saved')).toBeVisible()
+  await page.reload()
+  await expect(page.getByLabel('What do customers recognise you by?')).toHaveValue('The orange van.')
 
   await page.getByLabel('Your description').fill('We repair bicycles in Ghent for people who ride daily.')
   await page.getByRole('button', { name: 'Add the description' }).click()

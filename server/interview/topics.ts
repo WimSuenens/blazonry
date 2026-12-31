@@ -18,6 +18,10 @@ export interface Need {
   why: string // "Why do we ask this?"
   example: string
   writes?: Writes // the answer also fills this part of the front matter
+  // How it is asked. `own`: the owner answers first, with hints and without a recommendation. `alone`: a choice you have
+  // to see, so it is the only card of its round. `detail`: an agreement for production, not asked but derived and shown
+  // for approval. `customers`: a statement about customers, an assumption until somebody asked them.
+  trait?: 'own' | 'alone' | 'detail' | 'customers'
 }
 
 // What a topic waits for: the topics that must be settled first, because their decisions are what its recommendations
@@ -39,6 +43,13 @@ export const TOPICS: { section: SectionName, waitsFor: SectionName[] }[] = [
 const need = (must: boolean) => (section: SectionName, id: string, title: string, ask: string, why: string, example: string, writes?: Writes): Need => ({ id: `${section.toLowerCase().split(' ')[0]}.${id}`, section, must, title, ask, why, example, ...(writes ? { writes } : {}) })
 const must = need(true)
 const extra = need(false)
+
+const TRAITS: Record<string, Need['trait']> = {
+  'audience.who': 'customers', 'audience.moment': 'customers', 'audience.meet': 'customers', 'positioning.alternatives': 'customers',
+  'purpose.problem': 'own', 'purpose.values': 'own', 'personality.traits': 'own',
+  'colour.palette': 'alone', 'type.families': 'alone', 'logo.sign': 'alone',
+  'colour.shares': 'detail', 'type.licence': 'detail', 'imagery.shows': 'detail', 'rules.never': 'detail'
+}
 
 export const NEEDS: Need[] = [
   must('Audience', 'who', 'Who buys?', 'Who buys: one sentence with an age range, a place and a behaviour.',
@@ -159,7 +170,7 @@ export const NEEDS: Need[] = [
   extra('Rules', 'core', 'Where does the core line appear?', 'Where must the core line always appear, and where never?',
     'A rule about placement is one a reviewer can check on a finished page.',
     'The core line is at the top or bottom of every page and never over a photo. Exception: none.')
-]
+].map(item => ({ ...item, trait: TRAITS[item.id] }))
 
 export const MUSTS = NEEDS.filter(item => item.must)
 export const needById = (id: string) => NEEDS.find(item => item.id === id)

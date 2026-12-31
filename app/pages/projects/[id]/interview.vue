@@ -3,16 +3,20 @@ definePageMeta({ layout: 'workshop' })
 const { t } = useI18n()
 const localePath = useLocalePath()
 const id = String(useRoute().params.id)
-const { busy, error, state, question, decisions, said, refresh, start, answer, retry } = useInterview(id)
+const { busy, error, state, round, proposal, answered, said, refresh, start, answer, retry } = useInterview(id)
 const { journey } = useJourney(id)
-// A decision approved in the brand panel is approved here too.
-const written = computed(() => decisions.value.map(d => ({ ...d, section: sectionName(d.section), status: journey.value?.approved.includes(Number(d.id.slice(1))) ? 'approved' : d.status })))
+// What was written since this page opened. A decision approved in the brand panel is approved here too.
+const first = ref(0)
+const written = computed(() => (state.value?.decisions ?? []).filter(d => d.n > first.value).sort((a, b) => b.n - a.n)
+  .map(d => ({ id: `D${d.n}`, text: d.text, section: sectionName(d.section), status: journey.value?.approved.includes(d.n) ? 'approved' : d.status })))
+const assumptions = computed(() => (state.value?.decisions ?? []).filter(d => state.value!.assumptions.includes(d.n)))
 const started = ref(false)
 const failed = ref(false)
 
 onMounted(async () => {
   try {
     await refresh()
+    first.value = Math.max(0, ...state.value!.decisions.map(d => d.n))
   } catch {
     failed.value = true
   }
@@ -28,7 +32,14 @@ const hasProgress = computed(() => state.value?.mine.touched ?? false)
 // The topics this person answers. During the interview only the one in hand is shown.
 const { user } = useAuth()
 const mine = computed(() => state.value?.progress.filter(p => (state.value!.access === 'owner' ? !p.assigneeId : p.assigneeId === user.value?.id)) ?? [])
-const gaps = computed(() => (started.value ? mine.value.filter(p => p.section === state.value?.next?.section) : mine.value).filter(p => p.open.length + p.skipped.length))
+const gaps = computed(() => (started.value ? mine.value.filter(p => state.value?.next?.sections.includes(p.section)) : mine.value).filter(p => p.open.length + p.skipped.length))
+
+// Back from the proposal to the cards of this topic.
+const back = ref(false)
+watch(proposal, () => {
+  back.value = false
+})
+const stuck = computed(() => started.value && !busy.value && !stop.value && !round.value && !proposal.value && ['ask', 'revisit'].includes(state.value?.phase ?? ''))
 </script>
 
 <template>
@@ -121,24 +132,47 @@ const gaps = computed(() => (started.value ? mine.value.filter(p => p.section ==
     >
       {{ t('interview.retry') }}
     </UButton>
-    <p
-      v-if="said"
-      class="mt-6 text-sm text-muted"
-      data-testid="agent-said"
-    >
-      {{ said }}
-    </p>
-    <QuestionCard
-      v-if="question"
-      :key="question.toolCallId"
+    <template v-if="stuck">
+      <p
+        v-if="said"
+        class="mt-6"
+        data-testid="agent-said"
+      >
+        {{ said }}
+      </p>
+      <UButton
+        class="mt-4"
+        @click="start"
+      >
+        {{ t('interview.continue') }}
+      </UButton>
+    </template>
+    <RoundCards
+      v-else-if="round"
+      :key="round.key"
       class="mt-4"
-      :section="sectionName(question.section)"
-      :title="question.title"
-      :body="question.body"
-      :recommendation="question.recommendation"
-      :why="question.why"
-      :busy="busy"
-      @answer="answer(question, $event)"
+      :cards="round.cards"
+      :last="t('round.send')"
+      @answers="answer(round.key, { answers: $event })"
+    />
+    <RoundCards
+      v-else-if="proposal && back"
+      class="mt-4"
+      :cards="answered"
+      :last="t('round.send')"
+      @answers="answer(proposal.key, { answers: $event })"
+    />
+    <TopicProposal
+      v-else-if="proposal"
+      :key="proposal.key"
+      class="mt-4"
+      :proposal="proposal"
+      :sections="(state?.next?.sections ?? []).map(sectionName)"
+      :owner="state?.access === 'owner'"
+      :can-go-back="answered.length > 0"
+      @approve="answer(proposal.key, { approved: true, decisions: $event })"
+      @back="back = true"
+      @change="answer(proposal.key, { change: $event })"
     />
     <p
       v-else-if="busy"
@@ -154,8 +188,13 @@ const gaps = computed(() => (started.value ? mine.value.filter(p => p.section ==
       {{ t('interview.working') }}
     </p>
 
+    <CustomerQuestions
+      v-if="state?.phase === 'done' && assumptions.length"
+      class="mt-10"
+      :assumptions="assumptions"
+    />
     <section
-      v-if="decisions.length"
+      v-if="written.length"
       class="mt-10"
     >
       <h2 class="font-serif text-h3">

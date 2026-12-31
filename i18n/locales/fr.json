@@ -193,7 +193,7 @@
   },
   "how": {
     "title": "De rien à une marque approuvée",
-    "intro": "Trois parties, dans l’ordre. Chaque question s’accompagne d’une réponse recommandée, et vous décidez.",
+    "intro": "Trois parties, dans l’ordre. La plupart des questions ont une réponse recommandée, et vous décidez.",
     "strategy": {
       "title": "Stratégie",
       "text": "Raison d’être, public, positionnement, personnalité, message central et règles."
@@ -503,10 +503,72 @@
     "noAccess": "Vous ne pouvez pas mener l'entretien de ce projet.",
     "progress": "Parties complètes : {complete} sur {topics}.",
     "waiting": "Ce qui reste dépend de sections que quelqu'un d'autre traite : {sections}. Revenez quand elles sont finies.",
-    "done": "Chaque partie est complète. Les décisions restent des brouillons jusqu'à l'approbation des propriétaires.",
+    "done": "Chaque partie est complète. Les décisions sont dans votre livre de marque.",
     "nothing": "Aucune section ne vous est confiée. Demandez au propriétaire.",
     "noContext": "Vous n'avez encore rien dit de l'entreprise. Les premières questions sont ouvertes.",
     "addContext": "Ajouter du contexte"
+  },
+  "round": {
+    "count": "Carte {n} sur {total}",
+    "next": "Suivant",
+    "previous": "Précédent",
+    "send": "Montrer ce que vous comprenez",
+    "own": "Autre chose",
+    "recommended": "Ceci est une réponse recommandée. Changez ce qui n’est pas juste.",
+    "from": "Elle vient de {source}.",
+    "context": "ce que vous nous avez dit",
+    "contrast": "Contraste du texte {ratio}",
+    "hint": "Donner un indice",
+    "nextHint": "Donner un autre indice",
+    "example": "Montrer un exemple d’un autre métier"
+  },
+  "hints": {
+    "purpose": {
+      "problem": {
+        "a": "Si vous fermez demain, que perdent vos clients ?",
+        "b": "Pensez à un travail dont vous étiez content. Qu’est-ce qui a changé pour ce client ?",
+        "c": "Que feraient les gens si personne ne proposait cela ?",
+        "example": "Un boulanger a écrit : « Personne dans cette rue ne doit rouler pour du bon pain. »"
+      },
+      "values": {
+        "a": "Quand avez-vous refusé de l’argent pour la dernière fois, et pourquoi ?",
+        "b": "Qu’avez-vous fait exactement hier matin ? Pourquoi de cette façon ?",
+        "c": "Si cela vous coûtait des clients, le feriez-vous encore ?",
+        "example": "Un boulanger a écrit : « Ce qui reste le soir va à la maison de quartier, pas en promotion. »"
+      }
+    },
+    "personality": {
+      "traits": {
+        "a": "Que disent de vous vos clients fidèles en votre absence ?",
+        "b": "Avec quelle entreprise ne voulez-vous jamais être confondu ?",
+        "c": "Comment répondez-vous au téléphone un mauvais jour ?",
+        "example": "Un plombier a écrit : « Calme, précis et bref. Ni jovial, ni guindé. »"
+      }
+    }
+  },
+  "proposal": {
+    "title": "Voici ce que je comprends",
+    "details": "Ces détails sont-ils justes ?",
+    "derived": "Pas demandé : déduit de vos autres décisions.",
+    "line": "La décision",
+    "checked": "Nous l’avons demandé à des clients.",
+    "assumption": "D’ici là, elle est marquée comme hypothèse.",
+    "approve": "Confirmer et approuver",
+    "confirm": "Confirmer",
+    "change": "Changer quelque chose",
+    "changeLabel": "Qu’est-ce qui doit changer ?",
+    "send": "Envoyer le changement"
+  },
+  "customers": {
+    "title": "Demandez à cinq clients",
+    "text": "Ces décisions sont des hypothèses sur vos clients : {decisions}. Ces cinq questions les vérifient.",
+    "questions": {
+      "a": "Que venait-il de se passer quand vous nous avez cherchés ?",
+      "b": "Qu’auriez-vous fait si nous n’avions pas pu venir ?",
+      "c": "À quoi nous reconnaissez-vous ?",
+      "d": "Comment nous décririez-vous à un voisin ?",
+      "e": "Qu’avons-nous promis, et était-ce vrai ?"
+    }
   },
   "book": {
     "title": "Charte de marque de {name}",
@@ -538,13 +600,16 @@
     "approve": "Approuver",
     "approveAll": "Approuver le brouillon | Approuver les {count} brouillons",
     "why": "Pourquoi cela change-t-il ?",
-    "whyText": "Cette décision est approuvée. Votre raison va sous Changes dans le fichier, et la décision redevient un brouillon."
+    "whyText": "Cette décision est approuvée. Votre raison va sous Changes dans le fichier, et la décision redevient un brouillon.",
+    "assumption": "Une hypothèse sur vos clients.",
+    "asked": "Marquer comme vérifiée",
+    "askedOne": "Marquer {number} comme vérifiée"
   },
   "context": {
     "title": "Contexte",
     "intro": "Dites à Blazonry ce que vous savez déjà de l'entreprise. L'entretien recommande des réponses à partir de cela et de vos décisions précédentes, et de rien d'autre.",
     "privacy": "Ce que vous ajoutez ici part chez le fournisseur du modèle qui mène l'entretien.",
-    "notDecision": "Rien de tout cela ne devient une décision tant que vous n'acceptez pas une réponse.",
+    "notDecision": "Rien ici ne devient une décision avant votre approbation.",
     "empty": "Rien pour l'instant. Sans contexte, les premières questions sont ouvertes.",
     "textTitle": "Décrire l'entreprise",
     "textLabel": "Votre description",
@@ -561,7 +626,17 @@
     "saved": "Enregistré.",
     "remove": "Supprimer",
     "readOnly": "Seul le propriétaire modifie le contexte.",
-    "full": "Un projet compte au plus 12 sources."
+    "full": "Un projet compte au plus 12 sources.",
+    "start": {
+      "title": "Où vous en êtes",
+      "reason": "Pourquoi en avez-vous besoin maintenant ?",
+      "reasonWhy": "Un nouveau site demande d’autres décisions qu’une camionnette à décorer la semaine prochaine.",
+      "existing": "Qu’est-ce qui existe déjà ?",
+      "existingWhy": "Un nom, un logo, une couleur, une camionnette.",
+      "recognised": "À quoi vos clients vous reconnaissent-ils ?",
+      "recognisedWhy": "Nous ne proposons pas d’y renoncer sans le dire.",
+      "save": "Enregistrer vos réponses"
+    }
   },
   "presentation": {
     "title": "Présentation de {name}",
@@ -853,7 +928,7 @@
       },
       "decide": {
         "title": "Répondez aux questions.",
-        "text": "Chaque question dit pourquoi nous la posons. Chaque réponse devient une décision numérotée, en brouillon.",
+        "text": "Chaque question dit pourquoi nous la posons. Vous approuvez chaque partie dès qu’elle est claire.",
         "action": "Aller à l’entretien"
       },
       "draw": {

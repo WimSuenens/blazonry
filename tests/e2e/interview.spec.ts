@@ -14,7 +14,7 @@ const openProject = async (page: Page) => {
 }
 const card = (page: Page) => page.getByTestId('question-card')
 
-test('the owner accepts, edits and skips, and the book shows what was written', async ({ page }) => {
+test('the owner answers a round, edits, skips and confirms, and the book shows what was written', async ({ page }) => {
   await openProject(page)
   // What the owner knows about the company, so the interview has something to recommend from.
   const projectId = new URL(page.url()).pathname.split('/').pop()
@@ -34,26 +34,47 @@ test('the owner accepts, edits and skips, and the book shows what was written', 
   // The reason for asking is on the card, closed until asked for.
   await card(page).getByText('Why do we ask this?').click()
   await expect(card(page).getByTestId('why')).toContainText('needs a real person in mind')
-  await card(page).getByRole('button', { name: 'Accept recommendation' }).click()
+  await expect(page.getByTestId('card-count')).toHaveText('Card 1 of 3')
+  await expect(card(page).getByRole('textbox', { name: 'Your answer' })).toHaveValue(/City cyclists/)
+  await card(page).getByRole('button', { name: 'Next' }).click()
 
-  await expect(page.getByTestId('agent-said')).toHaveText('Written down as a draft decision.')
-  await expect(card(page).getByRole('heading', { name: 'What had just happened?' })).toBeVisible()
-  await card(page).getByRole('button', { name: 'Edit' }).click()
+  // One card at a time, and nothing is lost by going back.
+  await expect(card(page).getByRole('heading', { name: 'What had just happened?' })).toBeFocused()
   await card(page).getByRole('textbox', { name: 'Your answer' }).fill('The chain just broke on the way to work.')
-  await card(page).getByRole('button', { name: 'Use my answer' }).click()
-
-  await expect(card(page).getByRole('heading', { name: 'Where do they first meet you?' })).toBeVisible()
+  await card(page).getByRole('button', { name: 'Previous' }).click()
+  await expect(card(page).getByRole('heading', { name: 'Who buys?' })).toBeVisible()
+  await card(page).getByRole('button', { name: 'Next' }).click()
+  await expect(card(page).getByRole('textbox', { name: 'Your answer' })).toHaveValue('The chain just broke on the way to work.')
+  await card(page).getByRole('button', { name: 'Next' }).click()
   await card(page).getByRole('button', { name: 'Skip' }).click()
-  // Skipped: nothing written, the interview moves on.
+
+  // What was understood, and nothing is written before the owner says yes.
+  const proposal = page.getByTestId('proposal')
+  await expect(proposal.getByRole('heading', { name: 'This is what I understand' })).toBeVisible()
+  await expect(proposal.getByTestId('proposed')).toHaveCount(2)
+  await expect(page.getByTestId('decision')).toHaveCount(0)
+  await proposal.getByRole('button', { name: 'Edit' }).first().click()
+  await proposal.getByRole('textbox', { name: 'The decision' }).fill('Daily cyclists in Ghent.')
+  await proposal.getByRole('checkbox').first().check()
+  await proposal.getByRole('button', { name: 'Confirm and approve' }).click()
+
   await expect(card(page).getByRole('heading', { name: 'Why does this work matter?' })).toBeVisible()
   await expect(page.getByTestId('decision')).toHaveCount(2)
   await expect(page.getByTestId('progress')).toHaveText('0 of 11 parts complete.')
   await expect(page.getByTestId('topic-gaps').locator('dt')).toHaveCount(1)
   await expect(page.getByTestId('gaps-purpose')).toContainText('Still needed: why the work matters, what you always do.')
+  // The owner answers this one first: hints, one at a time, and no recommendation.
+  await expect(card(page).getByTestId('recommended')).toHaveCount(0)
+  await card(page).getByRole('button', { name: 'Give a hint' }).click()
+  await expect(card(page).getByTestId('hint')).toHaveCount(1)
 
   await page.goto(page.url().replace('/interview', '/brand'))
   const audience = page.getByTestId('section-audience')
   await expect(audience.getByTestId('decision')).toHaveCount(2)
+  await expect(audience).toContainText('Daily cyclists in Ghent.')
+  await expect(audience.getByTestId('assumption')).toHaveCount(1)
+  await page.getByRole('button', { name: 'Mark D2 as checked' }).click()
+  await expect(audience.getByTestId('assumption')).toHaveCount(0)
   await expect(audience).toContainText('The chain just broke on the way to work.')
   await expect(audience).toContainText('Put aside: the first meeting.')
   await expect(page.getByTestId('book-facts')).toHaveText('Status draft, version 1, language en.')
@@ -80,10 +101,11 @@ test('the collaborator answers only that section, and the owner then goes on', a
   await cas.getByRole('link', { name: 'Start the interview' }).click()
   await expect(cas.getByTestId('topic-gaps').locator('dt')).toHaveText(['Purpose'])
   await cas.getByRole('button', { name: 'Start the interview' }).click()
-  for (const title of ['Why does this work matter?', 'What do you always do, also when it costs money?']) {
-    await expect(card(cas).getByRole('heading', { name: title })).toBeVisible()
-    await card(cas).getByRole('button', { name: 'Accept recommendation' }).click()
-  }
+  await card(cas).getByRole('textbox', { name: 'Your answer' }).fill('It repairs bicycles that can still be saved.')
+  await card(cas).getByRole('button', { name: 'Next' }).click()
+  await card(cas).getByRole('textbox', { name: 'Your answer' }).fill('We call before we replace a part.')
+  await card(cas).getByRole('button', { name: 'Show what you understand' }).click()
+  await cas.getByRole('button', { name: 'Confirm', exact: true }).click()
   await expect(cas.getByTestId('phase')).toContainText('Every part is complete')
   // The collaborator has no way into the owner's questions.
   const refused = await cas.request.post(cas.url().replace(/\/projects.*/, '') + '/api/projects/none/interview', { data: {} })
@@ -104,7 +126,7 @@ test('the brand book leaves as brand.md and comes back unchanged; an invalid fil
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name: 'Export brand.md' }).click()])
   const exported = fs.readFileSync((await download.path())!, 'utf8')
   expect(exported).toMatch(/^---\nformat: 1\nstatus: draft\nversion: 1\nlanguage: en\nname: /)
-  expect(exported).toContain('## Audience\n- D1 [draft] ')
+  expect(exported).toContain('## Audience\n- D1 [approved] ')
   expect(exported).toContain('The chain just broke on the way to work.')
   expect(exported).toMatch(/## Purpose\n- D\d+ \[draft\] It repairs bicycles/)
 
@@ -122,7 +144,7 @@ test('the brand book leaves as brand.md and comes back unchanged; an invalid fil
   const [again] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name: 'Export brand.md' }).click()])
   expect(fs.readFileSync((await again.path())!, 'utf8')).toBe(exported)
 
-  const broken = exported.replace('- D2 [draft]', '- D1 [draft]')
+  const broken = exported.replace('- D2 [approved]', '- D1 [approved]')
   await file.setInputFiles({ name: 'brand.md', mimeType: 'text/markdown', buffer: Buffer.from(broken) })
   await page.getByRole('button', { name: 'Import the file' }).click()
   await expect(page.getByTestId('import-issues')).toContainText('decision D1 appears twice')

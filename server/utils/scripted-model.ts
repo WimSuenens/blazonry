@@ -19,12 +19,6 @@ function lastToolResult(prompt: PromptMessage[]): { toolName: string, toolCallId
   return { toolName: String(part.toolName), toolCallId: String(part.toolCallId), value: output && 'value' in output ? output.value : output }
 }
 
-function answerText(value: unknown): string {
-  const parsed = typeof value === 'string' ? safeJson(value) : value
-  if (parsed && typeof parsed === 'object' && 'answer' in parsed) return String((parsed as { answer: unknown }).answer)
-  return typeof value === 'string' ? value : JSON.stringify(value)
-}
-
 function safeJson(text: string): unknown {
   try {
     return JSON.parse(text)
@@ -63,16 +57,6 @@ function reply(parts: Part[], finishReason: 'stop' | 'tool-calls') {
   }
 }
 
-// The input of an earlier call of the assistant, found by its id.
-function callInput(prompt: PromptMessage[], toolCallId: string): Record<string, unknown> {
-  for (const message of prompt) {
-    if (message.role !== 'assistant' || !Array.isArray(message.content)) continue
-    const part = (message.content as Part[]).find(p => p.type === 'tool-call' && p.toolCallId === toolCallId)
-    if (part) return (typeof part.input === 'string' ? safeJson(part.input) : part.input) as Record<string, unknown>
-  }
-  return {}
-}
-
 type Json = Record<string, unknown>
 const asObject = (value: unknown): Json => {
   const parsed = typeof value === 'string' ? safeJson(value) : value
@@ -81,48 +65,58 @@ const asObject = (value: unknown): Json => {
 
 const text = (id: string, delta: string): Part[] => [{ type: 'text-start', id }, { type: 'text-delta', id, delta }, { type: 'text-end', id }]
 
-// What the scripted model fills in where a real model would use judgment: the palette and the fonts of the example
-// answers of the topics, and a name taken from "The name is X."
+// What the scripted model fills in where a real model would use judgment: two palettes to choose from, the fonts of the
+// example answers, and a name taken from "The name is X."
 const PALETTE = [
   { role: 'background', name: 'Paper', hex: '#F5F2EA' }, { role: 'text', name: 'Ink', hex: '#1A1B22' },
   { role: 'primary', name: 'Copper', hex: '#B5532B' }, { role: 'secondary', name: 'Pine', hex: '#1F4D3A' }, { role: 'highlight', name: 'Yellow', hex: '#F2C94C' }
 ]
+const swap = (hex: string) => PALETTE.map(c => (c.role === 'primary' ? { ...c, name: 'Pine', hex } : c.role === 'secondary' ? { ...c, name: 'Copper', hex: '#B5532B' } : c))
+const PALETTES = [{ label: byId.get('colour.palette')!.example, colours: PALETTE }, { label: 'Background Paper, text Ink, primary Pine, secondary Copper, highlight Yellow.', colours: swap('#1F4D3A') }]
 const FONTS = [{ role: 'heading', family: 'Fraunces', licence: 'open', fallback: 'serif' }, { role: 'body', family: 'Inter', licence: 'open', fallback: 'sans-serif' }]
 
-// Where the interview stood when the owner was asked: the newest state in the thread.
-function earlierOf(prompt: PromptMessage[]): { id: string, section: string }[] {
-  for (const message of [...prompt].reverse()) {
-    if (message.role !== 'tool' || !Array.isArray(message.content)) continue
-    for (const part of [...message.content as Part[]].reverse()) {
-      const output = asObject((part.output as { value?: unknown } | undefined)?.value)
-      const next = asObject((asObject(output.state).next ?? output.next))
-      if (Array.isArray(next.earlier)) return next.earlier as { id: string, section: string }[]
-    }
-  }
-  return []
+type Need = { id: string, title: string, ask: string, why: string, trait?: string, given?: string, writes?: string }
+type Next = { sections: string[], basis: string, needs: Need[], earlier: { id: string, section: string }[] }
+const example = (id: string) => byId.get(id)?.example ?? ''
+
+function round(next: Next, needs: Need[]): Part[] {
+  const alone = needs.find(n => n.trait === 'alone')
+  const cards = (needs[0] === alone && alone ? [alone] : needs.filter(n => n.trait !== 'alone')).slice(0, 3).map(n => ({
+    id: n.id, title: n.title, body: n.ask, why: n.why,
+    recommendation: next.basis === 'none' || n.trait === 'own' ? '' : example(n.id),
+    from: next.basis === 'context' ? ['context'] : next.earlier.slice(0, 1).map(d => d.id),
+    ...(n.id === 'colour.palette' ? { options: PALETTES } : {})
+  }))
+  return toolCall(`call-ask-${cards.map(c => c.id).join('-')}`, 'ask_round', { cards })
 }
 
-// The first decision of each topic this one waits for: where a real model would judge which ones it was built on.
-function restsOn(prompt: PromptMessage[], id: string): number[] {
-  const section = byId.get(id)?.section
-  const earlier = earlierOf(prompt)
-  return (TOPICS.find(t => t.section === section)?.waitsFor ?? []).flatMap(s => earlier.find(d => d.section === s) ?? []).map(d => Number(d.id.slice(1)))
-}
-
-// The first need of the topic. It asks no extras and no follow-ups: that takes judgment.
-function ask(topic: Json): Part[] {
-  const next: Json = { ...asObject((topic.needs as Json[])[0]), section: topic.section, revisit: topic.revisit, basis: topic.basis }
-  return toolCall(`call-ask-${String(next.id)}-${next.revisit ? 'again' : 'first'}`, 'ask_question', { id: next.id, section: next.section, title: next.title, body: next.ask, recommendation: next.basis === 'none' ? '' : byId.get(String(next.id))?.example, why: next.why })
+// One line per need: what the owner said, or the example for a detail. It rests on the first decision of each topic
+// this one waits for, where a real model would judge which ones it was built on.
+function propose(next: Next, attempt: number): Part[] {
+  const textOf = (n: Need) => n.given ?? example(n.id)
+  const given = (id: string) => next.needs.find(n => n.id === id)
+  const name = given('naming.name')
+  return toolCall(`call-propose-${next.sections.join('-').replaceAll(' ', '-')}-${attempt}`, 'propose_topic', {
+    understood: `This is what I understand about ${next.sections.join(' and ')}.`,
+    decisions: next.needs.map(n => ({
+      settles: [n.id],
+      text: textOf(n),
+      rests_on: (TOPICS.find(t => t.section === byId.get(n.id)?.section)?.waitsFor ?? []).flatMap(s => next.earlier.find(d => d.section === s) ?? []).map(d => Number(d.id.slice(1)))
+    })),
+    ...(name ? { name: /\bis\s+([^\s.,;]+)/.exec(textOf(name))?.[1] ?? textOf(name) } : {}),
+    ...(given('colour.palette') ? { colours: PALETTES.find(p => textOf(given('colour.palette')!).startsWith(p.label))?.colours ?? PALETTE } : {}),
+    ...(given('type.licence') ? { fonts: FONTS } : {})
+  })
 }
 
 const ending: Record<string, string> = {
-  done: 'Every part is complete. The decisions are drafts until the owners approve them.',
+  done: 'Every part is complete.',
   waiting: 'What is left rests on a part somebody else is answering. Come back when it is done.',
   nothing: 'No part is handed to you. Ask the owner.'
 }
 
-// Walks the real interview: asks the first need of the topic the state gives, writes what the owner answers, fills the front matter
-// where a need asks for it, and says so. A skipped question is not written; the next state shows what is next.
+// Walks the real interview: a round of cards for what the topic still needs, then a proposal, then the next topic. It
+// asks no extras and no follow-ups: that takes judgment.
 export function scriptedModel() {
   return {
     specificationVersion: 'v2' as const,
@@ -134,36 +128,13 @@ export function scriptedModel() {
     },
     doStream({ prompt }: { prompt: PromptMessage[] }) {
       const result = lastToolResult(prompt)
-      const call = (name: string, input: object) => Promise.resolve(reply(toolCall(`call-${name}-${prompt.length}`, name, input), 'tool-calls'))
-      const next = (state: Json | undefined, lead: string) => {
-        const parts: Part[] = lead ? text(`text-${prompt.length}`, lead) : []
-        if (state?.next) return Promise.resolve(reply([...parts, ...ask(state.next as Json)], 'tool-calls'))
-        return Promise.resolve(reply([...parts, ...text(`end-${prompt.length}`, ending[String(state?.phase)] ?? 'That is all for now.')], 'stop'))
-      }
-      if (!result) return call('get_interview_state', {})
-
-      if (result.toolName === 'get_interview_state') return next(asObject(result.value), '')
-
-      if (result.toolName === 'ask_question') {
-        const asked = callInput(prompt, result.toolCallId)
-        const value = asObject(result.value)
-        if (value.skipped) return call('get_interview_state', {})
-        return call('write_decision', { settles: [asked.id], text: answerText(result.value), rests_on: restsOn(prompt, String(asked.id)) })
-      }
-
-      if (result.toolName === 'write_decision' || result.toolName.startsWith('set_')) {
-        const value = asObject(result.value)
-        const written = result.toolName === 'write_decision' ? callInput(prompt, result.toolCallId) : null
-        const writes = written ? byId.get(String((written.settles as string[])[0]))?.writes : undefined
-        if (writes === 'name') {
-          const name = /\bis\s+([^\s.,;]+)/.exec(String(written!.text))?.[1]
-          if (name) return call('set_name', { name })
-        }
-        if (writes === 'colours') return call('set_colours', { colours: PALETTE })
-        if (writes === 'fonts') return call('set_fonts', { fonts: FONTS })
-        return next(value.state as Json | undefined, 'Written down as a draft decision.')
-      }
-      return next(undefined, '')
+      if (!result) return Promise.resolve(reply(toolCall(`call-get_interview_state-${prompt.length}`, 'get_interview_state', {}), 'tool-calls'))
+      const value = asObject(result.value)
+      const state = result.toolName === 'get_interview_state' ? value : asObject(value.state)
+      const next = state.next as Next | undefined
+      if (!next) return Promise.resolve(reply(text(`end-${prompt.length}`, ending[String(state.phase)] ?? 'That is all for now.'), 'stop'))
+      const open = next.needs.filter(n => !n.given && n.trait !== 'detail')
+      return Promise.resolve(reply(open.length ? round(next, open) : propose(next, prompt.length), 'tool-calls'))
     }
   }
 }
