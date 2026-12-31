@@ -210,9 +210,17 @@ export function createStore(db: DatabaseSync, now: () => Date = () => new Date()
     },
     listAssumptions: (projectId: string) => q('SELECT decision FROM decision_assumptions WHERE project_id = ? ORDER BY decision', projectId).map(r => r.decision as number),
     clearAssumption: (projectId: string, decision: number) => run('DELETE FROM decision_assumptions WHERE project_id = ? AND decision = ?', projectId, decision),
+    // decisions that need another look
+    listReviews: (projectId: string) => q('SELECT decision, because, why FROM decision_reviews WHERE project_id = ? ORDER BY decision, because', projectId).map(r => ({ decision: r.decision as number, because: r.because as number, why: r.why as string })),
+    addReview: (projectId: string, decision: number, because: number, why: string) => run('INSERT INTO decision_reviews (project_id, decision, because, why) VALUES (?, ?, ?, ?) ON CONFLICT (project_id, decision, because) DO UPDATE SET why = excluded.why', projectId, decision, because, why),
+    clearReviews: (projectId: string, decision: number) => run('DELETE FROM decision_reviews WHERE project_id = ? AND decision = ?', projectId, decision),
+    // Only what rests on it directly: when one of those changes too, its own dependents follow.
+    reviewDependents: (projectId: string, decision: number) => run('INSERT OR IGNORE INTO decision_reviews (project_id, decision, because, why) SELECT project_id, decision, rests_on, \'\' FROM decision_links WHERE project_id = ? AND rests_on = ?', projectId, decision),
     // Forgets a decision; returns the needs that no other decision settles.
     unlinkDecision(projectId: string, decision: number): string[] {
       const needs = q('SELECT need_id FROM decision_needs a WHERE project_id = ? AND decision = ? AND NOT EXISTS (SELECT 1 FROM decision_needs b WHERE b.project_id = a.project_id AND b.need_id = a.need_id AND b.decision <> a.decision)', projectId, decision).map(r => r.need_id as string)
+      this.reviewDependents(projectId, decision)
+      run('DELETE FROM decision_reviews WHERE project_id = ? AND decision = ?', projectId, decision)
       run('DELETE FROM decision_needs WHERE project_id = ? AND decision = ?', projectId, decision)
       run('DELETE FROM decision_assumptions WHERE project_id = ? AND decision = ?', projectId, decision)
       run('DELETE FROM decision_links WHERE project_id = ? AND (decision = ? OR rests_on = ?)', projectId, decision, decision)
@@ -223,6 +231,7 @@ export function createStore(db: DatabaseSync, now: () => Date = () => new Date()
       const kept = JSON.stringify(decisions)
       run('DELETE FROM decision_needs WHERE project_id = ? AND decision NOT IN (SELECT value FROM json_each(?))', projectId, kept)
       run('DELETE FROM decision_assumptions WHERE project_id = ? AND decision NOT IN (SELECT value FROM json_each(?))', projectId, kept)
+      run('DELETE FROM decision_reviews WHERE project_id = ? AND decision NOT IN (SELECT value FROM json_each(?))', projectId, kept)
       run('DELETE FROM decision_links WHERE project_id = ? AND (decision NOT IN (SELECT value FROM json_each(?)) OR rests_on NOT IN (SELECT value FROM json_each(?)))', projectId, kept, kept)
     },
 

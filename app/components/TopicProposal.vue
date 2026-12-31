@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // What the interviewer understood of a topic, and the lines that go into the book when the owner says yes. The lines on
 // screen are the lines that are written.
-const props = defineProps<{ proposal: Proposal, sections: string[], owner: boolean, canGoBack: boolean }>()
+const props = defineProps<{ proposal: Proposal, sections: string[], owner: boolean, canGoBack: boolean, checking: boolean }>()
 const emit = defineEmits<{ approve: [{ text: string, checked: boolean }[]], back: [], change: [string] }>()
 const { t } = useI18n()
 
@@ -123,10 +123,19 @@ const ready = computed(() => lines.every(l => l.text.trim()))
         {{ t('proposal.send') }}
       </UButton>
     </form>
+    <p
+      v-if="checking"
+      class="mt-3 text-sm text-muted"
+      role="status"
+      data-testid="comparing"
+    >
+      {{ t('contradiction.comparing') }}
+    </p>
     <template #footer>
       <div class="flex flex-wrap gap-2">
         <UButton
-          :disabled="!ready"
+          :disabled="!ready || checking"
+          :loading="checking"
           @click="emit('approve', lines.map(l => ({ text: l.text.trim(), checked: l.checked })))"
         >
           {{ owner ? t('proposal.approve') : t('proposal.confirm') }}
@@ -135,6 +144,7 @@ const ready = computed(() => lines.every(l => l.text.trim()))
           v-if="canGoBack"
           color="neutral"
           variant="outline"
+          :disabled="checking"
           @click="emit('back')"
         >
           {{ t('round.previous') }}

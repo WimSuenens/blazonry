@@ -120,6 +120,33 @@ test('the collaborator answers only that section, and the owner then goes on', a
   await expect(card(page).getByRole('heading', { name: 'What are the alternatives?' })).toBeVisible()
 })
 
+test('two decisions that cannot both hold: the owner sees both before anything is written, and chooses', async ({ page }) => {
+  const made = await (await page.request.post('/api/projects', { data: { name: 'Sunday shop', language: 'en' } })).json()
+  const api = `/api/projects/${made.id}`
+  const book = await (await page.request.get(`${api}/brand.md`)).text()
+  const sent = await page.request.post(`${api}/brand`, { data: { text: book.replace('## Purpose\n', '## Purpose\n- D1 [draft] Nobody works on Sunday.\n'), replace: true } })
+  expect(sent.ok(), await sent.text()).toBe(true)
+
+  await page.goto(`/projects/${made.id}/interview`)
+  await page.getByRole('button', { name: /the interview$/ }).click()
+  await card(page).getByRole('textbox', { name: 'Your answer' }).fill('Cyclists in Ghent who need us every day.')
+  await card(page).getByRole('button', { name: 'Next' }).click()
+  await card(page).getByRole('button', { name: 'Skip' }).click()
+  await card(page).getByRole('button', { name: 'Skip' }).click()
+  await page.getByRole('button', { name: 'Confirm and approve' }).click()
+
+  const clash = page.getByTestId('contradiction')
+  await expect(clash.getByTestId('party')).toHaveCount(2)
+  await expect(page.getByTestId('decision')).toHaveCount(0)
+  await clash.getByRole('button', { name: 'Reword it myself' }).click()
+  await clash.getByRole('textbox', { name: 'D1' }).fill('One person is on call on Sunday.')
+  await clash.getByRole('button', { name: 'Use my text' }).click()
+  await expect(page.getByTestId('decision')).toHaveCount(1)
+  const after = await (await page.request.get(`${api}/brand.md`)).text()
+  expect(after).toContain('- D1 [approved] One person is on call on Sunday.')
+  expect(after).toContain('- D2 [approved] Cyclists in Ghent who need us every day.')
+})
+
 test('the brand book leaves as brand.md and comes back unchanged; an invalid file is refused with its lines', async ({ page }) => {
   await openProject(page)
   await page.getByRole('navigation', { name: 'Your route' }).getByRole('link', { name: 'Approve' }).click()

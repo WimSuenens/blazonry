@@ -6,7 +6,7 @@ import type { Store } from '../utils/store'
 import { basisOf, compileContext, startGiven } from '../context/compile'
 import { NEEDS, needById } from './topics'
 import type { Need } from './topics'
-import { addDecision, approveDecisions, checkText, decisionsOf, facts, highestNumber, parseDoc, removeDecision, serializeDoc, setList, setScalar, skeleton, syncStatus } from './brand'
+import { addDecision, approveDecisions, checkText, decisionsOf, editDecision, facts, highestNumber, parseDoc, removeDecision, serializeDoc, setList, setScalar, skeleton, syncStatus } from './brand'
 import type { Colour, Doc, Font } from './brand'
 import { mineSections, plan } from './plan'
 import type { Viewer } from './plan'
@@ -167,6 +167,37 @@ export function editBook(ctx: Ctx, change: (doc: Doc) => void) {
     change(brand.doc)
     commit(ctx, brand.doc, Math.max(brand.nextDecision, highestNumber(brand.doc)))
   })
+}
+
+// Give a decision another text. What rests on it needs another look; nothing else is touched. On the page of the book an
+// approved decision goes back to draft. In the interview the owner's word is the approval.
+export function changeDecision(ctx: Ctx, n: number, text: string, why?: string, approve = false) {
+  return ctx.store.transaction(() => {
+    const before = decisionsOf(brandOf(ctx).doc).find(d => d.n === n)
+    editBook(ctx, (doc) => {
+      editDecision(doc, n, text, why)
+      if (approve) approveDecisions(doc, [n])
+    })
+    ctx.store.clearReviews(ctx.projectId, n)
+    if (before!.text !== decisionsOf(brandOf(ctx).doc).find(d => d.n === n)!.text) ctx.store.reviewDependents(ctx.projectId, n)
+  })
+}
+
+const CHANGED: Record<string, (n: number) => string> = { nl: n => `D${n} is gewijzigd.`, fr: n => `D${n} a changé.` }
+
+// The answer to "does this still hold?": it does, or here is what it should say.
+export function reviewDecision(ctx: Ctx, n: number, text?: string) {
+  const { doc } = brandOf(ctx)
+  const decision = decisionsOf(doc).find(d => d.n === n)
+  const because = ctx.store.listReviews(ctx.projectId).find(r => r.decision === n)?.because
+  if (!decision || because === undefined) throw new Refused(`D${n} does not need another look.`)
+  if (ctx.kind !== 'owner') mustTouch(ctx, decision.section)
+  if (!text || text === decision.text) return ctx.store.clearReviews(ctx.projectId, n)
+  try {
+    changeDecision(ctx, n, text, (CHANGED[facts(doc).language] ?? (x => `D${x} changed.`))(because), ctx.kind === 'owner')
+  } catch (error) {
+    throw new Refused((error as Error).message)
+  }
 }
 
 // Take a decision out of the book. What it settled is open again, unless another decision settles it too.

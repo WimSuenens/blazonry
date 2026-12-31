@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import { DatabaseSync } from 'node:sqlite'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { checkText, decisionsOf, facts, serializeDoc } from '../../server/interview/brand'
-import { Refused, brandOf, dropDecision, importBook, interviewState, keepAnswer, measureContrast, setColours, setFonts, setName, skipQuestion, writeDecision } from '../../server/interview/session'
+import { Refused, brandOf, dropDecision, importBook, interviewState, changeDecision, reviewDecision, keepAnswer, measureContrast, setColours, setFonts, setName, skipQuestion, writeDecision } from '../../server/interview/session'
 import type { Ctx } from '../../server/interview/session'
 import { migrations } from '../../server/db/migrations'
 import { MUSTS } from '../../server/interview/topics'
@@ -109,6 +109,39 @@ describe('what is known before a topic is approved', () => {
     expect(next?.basis).toBe('context')
     expect(context.sources).toBe(2)
     expect(context.text).toMatch(/^### Why the owner needs the brand now\nA new website\.\n\n### What customers recognise.*\nThe orange van\.\n\n### The owner's own words/)
+  })
+})
+
+describe('a decision that changes', () => {
+  const book = () => decisionsOf(brandOf(owner).doc).sort((a, b) => a.n - b.n)
+  beforeEach(() => {
+    writeDecision(owner, { settles: ['audience.who'], text: 'One.', approved: true })
+    writeDecision(owner, { settles: ['purpose.problem'], text: 'Two.', restsOn: [1], approved: true })
+    writeDecision(owner, { settles: ['positioning.proofs'], text: 'Three.', restsOn: [2], approved: true })
+  })
+  it('asks another look at what rests on it directly, and touches nothing else', () => {
+    changeDecision(owner, 1, 'One, reworded.', 'Because.', true)
+    expect(store.listReviews(owner.projectId)).toEqual([{ decision: 2, because: 1, why: '' }])
+    expect(book().map(d => [d.text, d.status])).toEqual([['One, reworded.', 'approved'], ['Two.', 'approved'], ['Three.', 'approved']])
+    // It holds: done. Reworded: approved by the owner's word, and the next one follows.
+    reviewDecision(owner, 2, 'Two, reworded.')
+    expect(store.listReviews(owner.projectId)).toEqual([{ decision: 3, because: 2, why: '' }])
+    reviewDecision(owner, 3)
+    expect(store.listReviews(owner.projectId)).toEqual([])
+    expect(book()[1]).toMatchObject({ text: 'Two, reworded.', status: 'approved' })
+    expect(() => reviewDecision(owner, 3)).toThrow(Refused)
+  })
+  it('the same text asks nothing; a decision that goes leaves its dependents to look at', () => {
+    changeDecision(owner, 1, 'One.', 'Because.')
+    expect(store.listReviews(owner.projectId)).toEqual([])
+    dropDecision(owner, 1, 'Because.')
+    expect(store.listReviews(owner.projectId)).toEqual([{ decision: 2, because: 1, why: '' }])
+    dropDecision(owner, 2, 'Because.')
+    expect(store.listReviews(owner.projectId)).toEqual([{ decision: 3, because: 2, why: '' }])
+  })
+  it('a collaborator looks only at their own topics', () => {
+    changeDecision(owner, 1, 'Other.', 'Because.')
+    expect(() => reviewDecision(cas, 2)).toThrow(Refused)
   })
 })
 

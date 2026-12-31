@@ -1,7 +1,8 @@
 import { z } from 'zod'
 import { decisionsOf } from './brand'
-import { Refused, brandOf, interviewState, keepAnswer, setColours, setFonts, setName, skipQuestion, writeDecision } from './session'
+import { Refused, brandOf, interviewState, changeDecision, keepAnswer, setColours, setFonts, setName, skipQuestion, writeDecision } from './session'
 import type { Ctx } from './session'
+import { mineSections } from './plan'
 import { needById } from './topics'
 
 export type Message = { id: string, role: string, toolCallId?: string, content?: unknown, toolCalls?: { id: string, function: { name: string, arguments: string } }[] }
@@ -24,7 +25,10 @@ const proposal = z.object({
 const reply = z.object({
   answers: z.array(z.object({ id: z.string(), answer: z.string().optional(), skipped: z.boolean().optional() })).max(20).optional(),
   approved: z.boolean().optional(),
-  decisions: z.array(z.object({ text: z.string().max(2000), checked: z.boolean().optional() })).optional()
+  decisions: z.array(z.object({ text: z.string().max(2000), checked: z.boolean().optional() })).optional(),
+  // How a contradiction was solved: earlier decisions that get another text, and lines a collaborator leaves to the owner.
+  changes: z.array(z.object({ n: z.number().int(), text: z.string().max(2000), why: z.string().max(300) })).max(20).default([]),
+  leave: z.array(z.object({ line: z.number().int().min(0), because: z.number().int(), why: z.string().max(300) })).max(20).default([])
 })
 
 // A run starts when the browser adds the owner's word to the thread. The server acts on it before the model is asked
@@ -38,7 +42,7 @@ export function applyAnswer(messages: Message[], ctx: Ctx): Message[] {
   const said = json(last.content)
   const parsed = reply.safeParse(said)
   if (!parsed.success) return messages
-  const { answers, approved, decisions } = parsed.data
+  const { answers, approved, decisions, changes, leave } = parsed.data
   let problem: string | undefined
   for (const a of answers ?? []) {
     try {
@@ -50,7 +54,7 @@ export function applyAnswer(messages: Message[], ctx: Ctx): Message[] {
   }
   if (approved && call.function.name === 'propose_topic') {
     try {
-      approve(ctx, json(call.function.arguments), decisions ?? [])
+      approve(ctx, json(call.function.arguments), decisions ?? [], changes, leave)
     } catch (error) {
       if (!(error instanceof Refused)) throw error
       problem = `Nothing was written. ${error.message}`
@@ -60,13 +64,27 @@ export function applyAnswer(messages: Message[], ctx: Ctx): Message[] {
 }
 
 // All of it or nothing. The owner's yes approves; a collaborator's yes writes drafts, which the owner approves later.
-function approve(ctx: Ctx, args: unknown, lines: { text: string, checked?: boolean }[]) {
+type Reply = z.infer<typeof reply>
+function approve(ctx: Ctx, args: unknown, lines: NonNullable<Reply['decisions']>, changes: Reply['changes'], leave: Reply['leave']) {
   const parsed = proposal.safeParse(args)
   if (!parsed.success) throw new Refused(`The proposal is not complete: ${parsed.error.issues.map(i => `${i.path.join('.')} ${i.message}`).join('; ')}`)
   const p = parsed.data
   const writes = new Set(p.decisions.flatMap(d => d.settles).map(id => needById(id)?.writes))
   for (const key of ['name', 'colours', 'fonts'] as const) if (writes.has(key) && !p[key]) throw new Refused(`Give "${key}" with this proposal: the need asks for it.`)
   ctx.store.transaction(() => {
+    for (const c of changes) {
+      const now = decisionsOf(brandOf(ctx).doc).find(d => d.n === c.n)
+      if (!now) throw new Refused(`D${c.n} does not exist.`)
+      if (ctx.kind !== 'owner' && !mineSections({ userId: ctx.user.id, kind: ctx.kind }, ctx.store.listAssignments(ctx.projectId)).has(now.section)) throw new Refused(`The section "${now.section}" is not yours to change.`)
+      if (now.text === c.text.replace(/\s+/g, ' ').trim()) continue
+      try {
+        changeDecision(ctx, c.n, c.text, c.why, ctx.kind === 'owner')
+      } catch (error) {
+        throw new Refused((error as Error).message)
+      }
+    }
+    // Reworded together: none of them needs another look because of the others.
+    for (const c of changes) ctx.store.clearReviews(ctx.projectId, c.n)
     if (writes.has('name')) setName(ctx, p.name!)
     if (writes.has('colours')) setColours(ctx, p.colours!)
     if (writes.has('fonts')) setFonts(ctx, p.fonts!.map(f => ({ ...f })))
@@ -77,7 +95,8 @@ function approve(ctx: Ctx, args: unknown, lines: { text: string, checked?: boole
       const section = needs[0]?.section
       const settled = new Set(ctx.store.listQuestionStates(ctx.projectId).filter(s => s.state === 'answered').map(s => s.questionId))
       if (d.settles.every(id => settled.has(id)) && decisionsOf(brandOf(ctx).doc).some(x => x.section === section && x.text === text.replace(/\s+/g, ' ').trim())) return
-      writeDecision(ctx, { settles: d.settles, text, restsOn: d.rests_on ?? [], approved: ctx.kind === 'owner', assumption: needs.some(n => n?.trait === 'customers') && !lines[i]?.checked })
+      const written = writeDecision(ctx, { settles: d.settles, text, restsOn: d.rests_on ?? [], approved: ctx.kind === 'owner', assumption: needs.some(n => n?.trait === 'customers') && !lines[i]?.checked })
+      for (const l of leave) if (l.line === i) ctx.store.addReview(ctx.projectId, Number(written.id.slice(1)), l.because, l.why)
     })
   })
 }
