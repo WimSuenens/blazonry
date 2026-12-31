@@ -73,8 +73,9 @@ export function clashing(sheet: Sheet, ids: string[], pending: Pending[]): Part[
 // Where a customer meets the company first is told in a sentence: the first place it names is drawn.
 const NAMES: Record<Place, RegExp> = {
   site: /\b(web ?site|site|online|google|internet|search\w*|zoek\w*|opzoek\w*|recherche\w*|instagram|facebook|linkedin)\b/i,
-  van: /\b(vans?|trucks?|bestelwagens?|bestelbus\w*|camionnettes?|wagens?|voertuig\w*|véhicules?)\b/i,
-  shop: /\b(shops?|stores?|showroom|storefront|workshop|counter|winkels?|zaak|etalage|toonbank|atelier|boutiques?|magasins?|vitrines?|comptoir)\b/i
+  // The Dutch "van" is no vehicle: in English it follows a word such as "our" or "delivery".
+  van: /\b((?:the|a|our|your|their|delivery|company|white) van|vans|trucks?|bestelwagens?|bestelbus\w*|camionnettes?|wagens?|voertuig\w*|véhicules?)\b/i,
+  shop: /\b(shops?|stores?|showroom|storefront|workshops?|counter|winkels?|werkplaats\w*|gevel|zaak|etalage|toonbank|atelier|boutiques?|magasins?|vitrines?|comptoir)\b/i
 }
 export function placeOf(text: string | undefined): Place {
   const found = PLACES.map(place => ({ place, at: text?.search(NAMES[place]) ?? -1 })).filter(f => f.at >= 0).sort((a, b) => a.at - b.at)

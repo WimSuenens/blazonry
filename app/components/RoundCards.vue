@@ -52,7 +52,10 @@ function next(skipped = false) {
 </script>
 
 <template>
-  <UCard data-testid="question-card">
+  <UCard
+    data-testid="question-card"
+    :data-need="card.id"
+  >
     <template #header>
       <p class="flex justify-between gap-4 text-sm text-muted">
         <span>{{ t(`sections.${card.id.split('.')[0]}`) }}</span>

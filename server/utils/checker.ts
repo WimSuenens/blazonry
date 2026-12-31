@@ -15,7 +15,8 @@ export function checkerFor(model: Model | undefined): Judge {
 }
 
 // The scripted model knows one contradiction: nobody works on Sunday, and we are there every day.
-const scriptedJudge: Judge = async ({ subjects: [line], others, wide }) => {
+const scriptedJudge: Judge = async ({ subjects: [line], others, wide, solve }) => {
+  if (solve) return JSON.stringify({ options: [] })
   const closed = /nobody works on sunday/i
   const daily = /every day/i
   const other = wide ? undefined : others.find(o => (closed.test(line!.text) && daily.test(o.text)) || (daily.test(line!.text) && closed.test(o.text)))

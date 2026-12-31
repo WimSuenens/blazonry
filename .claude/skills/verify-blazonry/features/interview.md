@@ -47,6 +47,8 @@ Preconditions:
 ## Gotchas
 
 - The scripted checker knows one contradiction (`server/utils/checker.ts`). What a script can count (words per sentence, exclamation marks, forbidden words, colours outside the palette) is checked with any model. How well a real model finds the others: `EVAL_MODEL=<provider/model> pnpm vitest run tests/unit/contradict-model.test.ts` with the provider key in the environment (14 planted lines, about 28 short calls; skipped otherwise). Read `.verify/artifacts/contradictions.txt` afterwards.
+- A contradiction without a usable solution is asked for once more, by itself. When that gives nothing, `Reword it myself` is what is left.
+- Purpose, values, proof and core line are written as the company says them to a customer ("We repair within a day"), because the drawing shows them on a website or a door. Whether a model keeps to that is read in the `real-model` journey: `VERIFY_ONLY=words` and `VERIFY_ONLY=core`.
 - Only the interview compares. A text changed on `/brand` or a file that is imported is not compared; a change there does mark what rests on it.
 - The scripted model asks each need once and gives fixed answers: it never asks an extra or a follow-up, and never settles two needs with one line, so nothing here proves the quality of a real model's recommendations, options or proposals. Only a run with a real model and a key would.
 - The server acts on the owner's word before the model runs (`server/interview/answers.ts`): it skips, keeps answers and writes the lines that were on screen. So that holds with any model.
