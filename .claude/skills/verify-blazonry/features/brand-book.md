@@ -4,6 +4,7 @@ Every project holds a brand book: a structured document that exports as `brand.m
 
 ## Sub-features
 
+- `assumption` marks a statement about customers that nobody checked; the owner takes the mark away with `Mark as checked`.
 - `book-facts` shows status, version and language (`Status draft, version 1, language en.`).
 - `book-sections` lists each section with its decisions, its progress and who holds it.
 - `book-export` downloads `brand.md` (`Export brand.md`).
@@ -20,7 +21,7 @@ Preconditions:
 
 - A launched instance; the owner exists (`onboarding`).
 
-- **Round trip.** `node .claude/skills/verify-blazonry/scripts/drive.mjs "$RUN_ID" brand-book`. The journey makes a project, accepts two recommendations, opens the book, downloads `brand.md` (front matter `format: 1`, status `draft`, `D1` and `D2`), imports it with replace and downloads again: the two files are byte-identical.
+- **Round trip.** `node .claude/skills/verify-blazonry/scripts/drive.mjs "$RUN_ID" brand-book`. The journey makes a project, confirms the Audience part, opens the book, downloads `brand.md` (front matter `format: 1`, status `draft`, `D1` and `D2` approved), imports it with replace and downloads again: the two files are byte-identical.
 - **Refusal.** The journey imports the same file with `D2` renamed `D1`. `import-issues` shows `decision D1 appears twice` with a line number, `imported` is absent, and a third export equals the first.
 - **Proof.** `.verify/artifacts/<run-id>/brand-book/1-book.png`, `2-imported.png`, `3-refused.png` (with `.aria.txt`) and the exported `brand.md`.
 

@@ -14,15 +14,22 @@ const busy = ref(false)
 const saved = ref('')
 const drafts = reactive<Record<string, string>>({})
 
+const START = ['reason', 'existing', 'recognised'] as const
+const begin = reactive({ reason: '', existing: '', recognised: '' })
+const kept = ref('')
+const beginSaved = ref(false)
+
 const text = ref('')
 const title = ref('')
 const url = ref('')
 
 async function load() {
   try {
-    const result = await api<{ sources: Source[], canEdit: boolean }>(`/api/projects/${id}/context`)
+    const result = await api<{ sources: Source[], start: typeof begin, canEdit: boolean }>(`/api/projects/${id}/context`)
     sources.value = result.sources
     canEdit.value = result.canEdit
+    if (!loaded.value) Object.assign(begin, result.start)
+    kept.value = JSON.stringify(result.start)
     for (const source of result.sources) drafts[source.id] = source.extract
     loaded.value = true
   } catch {
@@ -44,6 +51,17 @@ async function send(body: object) {
     error.value = (e as Error).message
   } finally {
     busy.value = false
+  }
+}
+
+async function saveBegin() {
+  error.value = ''
+  try {
+    await api(`/api/projects/${id}/context/start`, { method: 'PUT', body: begin })
+    beginSaved.value = true
+    await load()
+  } catch (e) {
+    error.value = (e as Error).message
   }
 }
 
@@ -95,6 +113,47 @@ async function remove(source: Source) {
         color="error"
         :title="error"
       />
+
+      <form
+        class="mt-8 border-t border-default pt-6"
+        data-testid="start-form"
+        @submit.prevent="saveBegin"
+      >
+        <h2 class="font-serif text-h3">
+          {{ t('context.start.title') }}
+        </h2>
+        <label
+          v-for="key in START"
+          :key="key"
+          class="mt-4 grid gap-1 text-sm font-medium"
+        >
+          {{ t(`context.start.${key}`) }}
+          <span class="font-normal text-muted">{{ t(`context.start.${key}Why`) }}</span>
+          <textarea
+            v-model="begin[key]"
+            class="min-h-16 w-full border border-default bg-default p-2 text-base font-normal"
+            maxlength="1000"
+            :readonly="!canEdit"
+          />
+        </label>
+        <div
+          v-if="canEdit"
+          class="mt-3 flex items-center gap-3"
+        >
+          <UButton
+            type="submit"
+            :disabled="JSON.stringify(begin) === kept"
+          >
+            {{ t('context.start.save') }}
+          </UButton>
+          <span
+            v-if="beginSaved && JSON.stringify(begin) === kept"
+            class="text-sm text-muted"
+            role="status"
+            data-testid="start-saved"
+          >{{ t('context.saved') }}</span>
+        </div>
+      </form>
 
       <p
         v-if="!sources.length"

@@ -4,7 +4,7 @@ const { t } = useI18n()
 const { user } = useAuth()
 const id = String(useRoute().params.id)
 
-interface Decision { n: number, status: string, text: string, restsOn: number[] }
+interface Decision { n: number, status: string, text: string, restsOn: number[], assumption: boolean }
 interface Book {
   access: 'owner' | 'member' | 'admin-read'
   name: string
@@ -326,6 +326,23 @@ async function importFile() {
                 {{ t(`status.${decision.status}`) }}
               </UBadge>
               {{ decision.text }}
+              <span
+                v-if="decision.assumption"
+                class="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted"
+                data-testid="assumption"
+              >
+                {{ t('book.assumption') }}
+                <UButton
+                  v-if="isOwner"
+                  size="xs"
+                  color="neutral"
+                  variant="outline"
+                  :aria-label="t('book.askedOne', { number: `D${decision.n}` })"
+                  @click="act(() => api(`/api/projects/${id}/decisions/${decision.n}/assumption`, { method: 'DELETE' }))"
+                >
+                  {{ t('book.asked') }}
+                </UButton>
+              </span>
               <span
                 v-if="decision.restsOn.length"
                 class="mt-1 block text-sm text-muted"

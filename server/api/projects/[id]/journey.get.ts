@@ -1,3 +1,4 @@
+import { startGiven } from '../../../context/compile'
 import { HEADINGS, facts } from '../../../interview/brand'
 import { journey } from '../../../interview/journey'
 import { plan, tally } from '../../../interview/plan'
@@ -20,7 +21,7 @@ export default defineEventHandler((event) => {
   const parts = doc.sections.filter(s => (HEADINGS as readonly string[]).includes(s.heading) && s.heading !== 'Changes')
   const decisions = parts.map(s => s.lines.flatMap(l => ('d' in l ? [l.s] : [])))
   const drafts = decisions.flat().filter(s => s === 'draft').length
-  const sources = store.listContext(project.id).length
+  const sources = store.listContext(project.id).length + Number(startGiven(store.getStart(project.id)))
   const files = logoFiles(store, project.id)
   const logo = files.length > 0
   const approved = parts.flatMap(s => s.lines.flatMap(l => ('d' in l && l.s === 'approved' ? [l.d] : [])))

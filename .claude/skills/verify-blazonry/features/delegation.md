@@ -20,7 +20,7 @@ Preconditions:
 - A launched instance, with `onboarding` and `projects` run on it (the journey uses the project `Bike shop` and the collaborator `Cas Collaborator`).
 - The journey can run once per instance: a second run finds Audience already handed over and fails at `Hand Audience to`.
 
-- **Run.** `node .claude/skills/verify-blazonry/scripts/drive.mjs "$RUN_ID" delegation`. The owner hands Audience over; a second browser signs in as the collaborator, whose progress reads `0 of 1 parts complete.`, accepts the three cards and reads `Every part is complete`; the collaborator gets 404 on a project that is not theirs; the owner starts the interview and gets `Why does the company exist?`; the book then shows four decisions under Audience.
+- **Run.** `node .claude/skills/verify-blazonry/scripts/drive.mjs "$RUN_ID" delegation`. The owner hands Audience over; a second browser signs in as the collaborator, whose progress reads `0 of 1 parts complete.`, answers the three cards and presses `Confirm`, which writes drafts, and reads `Every part is complete`; the collaborator gets 404 on a project that is not theirs; the owner starts the interview and gets `Why does the company exist?`; the book then shows four decisions under Audience.
 - **Proof.** `.verify/artifacts/<run-id>/delegation/1-handed-over.png` to `4-audience-in-the-book.png` (with `.aria.txt`) and the run transcripts.
 
 ## Gotchas

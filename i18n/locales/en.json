@@ -193,7 +193,7 @@
   },
   "how": {
     "title": "From nothing to an approved brand",
-    "intro": "Three parts, in order. Each question comes with a recommended answer, and you decide.",
+    "intro": "Three parts, in order. Most questions come with a recommended answer, and you decide.",
     "strategy": {
       "title": "Strategy",
       "text": "Purpose, audience, positioning, personality, core message and rules."
@@ -503,10 +503,72 @@
     "noAccess": "You cannot interview this project.",
     "progress": "{complete} of {topics} parts complete.",
     "waiting": "What is left rests on sections that someone else is answering: {sections}. Come back when they are done.",
-    "done": "Every part is complete. The decisions stay drafts until the owners approve them.",
+    "done": "Every part is complete. The decisions are in your brand book.",
     "nothing": "No section is handed to you. Ask the owner.",
     "noContext": "You have not told us about the company yet. The first questions are open.",
     "addContext": "Add context"
+  },
+  "round": {
+    "count": "Card {n} of {total}",
+    "next": "Next",
+    "previous": "Previous",
+    "send": "Show what you understand",
+    "own": "Something else",
+    "recommended": "This is a recommended answer. Change what is not right.",
+    "from": "It comes from {source}.",
+    "context": "what you told us",
+    "contrast": "Text contrast {ratio}",
+    "hint": "Give a hint",
+    "nextHint": "Give another hint",
+    "example": "Show an example from another trade"
+  },
+  "hints": {
+    "purpose": {
+      "problem": {
+        "a": "If you close tomorrow, what do customers lose?",
+        "b": "Think of a job you were glad about. What changed for that customer?",
+        "c": "What would people do if nobody offered this?",
+        "example": "A baker wrote: “Nobody in this street has to drive for good bread.”"
+      },
+      "values": {
+        "a": "When did you last turn money down, and why?",
+        "b": "What exactly did you do yesterday morning? Why that way?",
+        "c": "If this cost you customers, would you still do it?",
+        "example": "A baker wrote: “What is left at night goes to the community centre, not into a discount.”"
+      }
+    },
+    "personality": {
+      "traits": {
+        "a": "What do regular customers say about you when you are not there?",
+        "b": "Which company do you never want to be mistaken for?",
+        "c": "How do you pick up the phone on a bad day?",
+        "example": "A plumber wrote: “Calm, exact and brief. Not jolly, not posh.”"
+      }
+    }
+  },
+  "proposal": {
+    "title": "This is what I understand",
+    "details": "Do these details hold?",
+    "derived": "Not asked: derived from your other decisions.",
+    "line": "The decision",
+    "checked": "We asked customers this.",
+    "assumption": "Until then it is marked as an assumption.",
+    "approve": "Confirm and approve",
+    "confirm": "Confirm",
+    "change": "Change something",
+    "changeLabel": "What should be different?",
+    "send": "Send the change"
+  },
+  "customers": {
+    "title": "Ask five customers",
+    "text": "These decisions are assumptions about your customers: {decisions}. These five questions test them.",
+    "questions": {
+      "a": "What had just happened when you went looking for us?",
+      "b": "What would you have done if we could not come?",
+      "c": "By what do you recognise us?",
+      "d": "How would you describe us to a neighbour?",
+      "e": "What did we promise, and was it true?"
+    }
   },
   "book": {
     "title": "Brand book of {name}",
@@ -538,13 +600,16 @@
     "approve": "Approve",
     "approveAll": "Approve the draft | Approve all {count} drafts",
     "why": "Why does it change?",
-    "whyText": "This decision is approved. Your reason goes under Changes in the file, and the decision goes back to draft."
+    "whyText": "This decision is approved. Your reason goes under Changes in the file, and the decision goes back to draft.",
+    "assumption": "An assumption about your customers.",
+    "asked": "Mark as checked",
+    "askedOne": "Mark {number} as checked"
   },
   "context": {
     "title": "Context",
     "intro": "Tell Blazonry what you already know about the company. The interview recommends answers from this and from your earlier decisions, and from nothing else.",
     "privacy": "What you add here goes to the model provider that runs the interview.",
-    "notDecision": "Nothing here becomes a decision until you accept an answer.",
+    "notDecision": "Nothing here becomes a decision until you approve it.",
     "empty": "Nothing yet. Without context the first questions are open.",
     "textTitle": "Describe the company",
     "textLabel": "Your description",
@@ -561,7 +626,17 @@
     "saved": "Saved.",
     "remove": "Remove",
     "readOnly": "Only the owner changes the context.",
-    "full": "A project holds at most 12 sources."
+    "full": "A project holds at most 12 sources.",
+    "start": {
+      "title": "Where you stand",
+      "reason": "Why do you need this now?",
+      "reasonWhy": "A new website asks for other decisions than a van that is lettered next week.",
+      "existing": "What is there already?",
+      "existingWhy": "A name, a logo, a colour, a van.",
+      "recognised": "What do customers recognise you by?",
+      "recognisedWhy": "We do not propose to give that up without saying so.",
+      "save": "Save your answers"
+    }
   },
   "presentation": {
     "title": "Presentation of {name}",
@@ -853,7 +928,7 @@
       },
       "decide": {
         "title": "Answer the questions.",
-        "text": "Every question comes with a reason. Each answer becomes a numbered draft decision.",
+        "text": "Every question says why we ask it. You approve each part as soon as it is clear.",
         "action": "Go to the interview"
       },
       "draw": {

@@ -17,7 +17,8 @@ export interface PlanInput {
 export type Phase = 'ask' | 'revisit' | 'waiting' | 'done' | 'nothing'
 export interface Plan {
   phase: Phase
-  next?: { section: SectionName, needs: Need[], extras: Need[] }
+  // More than one section only when nothing but details is left in them: those are approved together.
+  next?: { sections: SectionName[], needs: Need[], extras: Need[] }
   waiting: { section: SectionName, for: SectionName[] }[]
   progress: Progress[]
   mine: Tally
@@ -55,12 +56,17 @@ export function plan({ states, assignments, viewer }: PlanInput): Plan {
   const blockers = (section: SectionName) => TOPICS.find(s => s.section === section)!.waitsFor.filter(s => progress.find(p => p.section === s)!.open.length > 0)
   const extras = (section: SectionName) => NEEDS.filter(item => item.section === section && !item.must && !byNeed.has(item.id))
   const open = own.filter(p => p.open.length)
-  const ready = open.find(p => !blockers(p.section).length)
-  if (ready) return { ...base, phase: 'ask', next: { section: ready.section, needs: MUSTS.filter(item => ready.open.includes(item.id)), extras: extras(ready.section) } }
+  const ready = open.filter(p => !blockers(p.section).length)
+  const needsOf = (p: Progress) => MUSTS.filter(item => p.open.includes(item.id))
+  const onlyDetails = (p: Progress) => needsOf(p).every(item => item.trait === 'detail')
+  if (ready[0]) {
+    const topics = onlyDetails(ready[0]) ? ready.filter(onlyDetails) : [ready[0]]
+    return { ...base, phase: 'ask', next: { sections: topics.map(p => p.section), needs: topics.flatMap(needsOf), extras: onlyDetails(ready[0]) ? [] : extras(ready[0].section) } }
+  }
 
   // Nothing is open and ready: go back to what was put aside, the longest first.
   const skipped = MUSTS.filter(item => owned.has(item.section) && byNeed.get(item.id)?.state === 'skipped').sort((a, b) => byNeed.get(a.id)!.at.localeCompare(byNeed.get(b.id)!.at))
-  if (!open.length && skipped.length) return { ...base, phase: 'revisit', next: { section: skipped[0]!.section, needs: [skipped[0]!], extras: [] } }
+  if (!open.length && skipped.length) return { ...base, phase: 'revisit', next: { sections: [skipped[0]!.section], needs: [skipped[0]!], extras: [] } }
 
   // Something is open but a topic it rests on is not settled yet (typically: handed to someone else).
   if (open.length) return { ...base, phase: 'waiting', waiting: open.map(p => ({ section: p.section, for: blockers(p.section) })) }

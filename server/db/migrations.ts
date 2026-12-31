@@ -220,5 +220,33 @@ export const migrations: Migration[] = [
         WHERE json_extract(s.value, '$.heading') = 'Logo' AND json_extract(l.value, '$.d') IS NOT NULL
       );
     `
+  },
+  {
+    id: 7,
+    name: 'answers before approval, assumptions, and where the owner stands',
+    sql: `
+      -- What the owner answered on a card, until the topic is approved and the answer is a decision.
+      CREATE TABLE need_answers (
+        project_id TEXT NOT NULL REFERENCES projects (id) ON DELETE CASCADE,
+        need_id TEXT NOT NULL,
+        answer TEXT NOT NULL,
+        PRIMARY KEY (project_id, need_id)
+      );
+
+      -- A decision about customers that nobody has asked customers about yet.
+      CREATE TABLE decision_assumptions (
+        project_id TEXT NOT NULL REFERENCES projects (id) ON DELETE CASCADE,
+        decision INTEGER NOT NULL,
+        PRIMARY KEY (project_id, decision)
+      );
+
+      -- Why the brand is needed now, what there is already, and what customers recognise.
+      CREATE TABLE project_starts (
+        project_id TEXT PRIMARY KEY REFERENCES projects (id) ON DELETE CASCADE,
+        reason TEXT NOT NULL,
+        existing TEXT NOT NULL,
+        recognised TEXT NOT NULL
+      );
+    `
   }
 ]

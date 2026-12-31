@@ -1,3 +1,4 @@
+import type { Start } from '../context/compile'
 import { randomUUID } from 'node:crypto'
 import type { DatabaseSync } from 'node:sqlite'
 import { migrations } from '../db/migrations'
@@ -202,14 +203,18 @@ export function createStore(db: DatabaseSync, now: () => Date = () => new Date()
     clearQuestionStates: (projectId: string, questionIds: string[]) => questionIds.forEach(id => run('DELETE FROM question_states WHERE project_id = ? AND question_id = ?', projectId, id)),
     // what a decision settles, and the decisions it rests on
     listDecisionLinks: (projectId: string) => q('SELECT decision, rests_on FROM decision_links WHERE project_id = ? ORDER BY decision, rests_on', projectId).map(r => ({ decision: r.decision as number, restsOn: r.rests_on as number })),
-    linkDecision(projectId: string, decision: number, input: { needs: string[], restsOn: number[] }) {
+    linkDecision(projectId: string, decision: number, input: { needs: string[], restsOn: number[], assumption?: boolean }) {
+      if (input.assumption) run('INSERT INTO decision_assumptions (project_id, decision) VALUES (?, ?)', projectId, decision)
       for (const id of input.needs) run('INSERT INTO decision_needs (project_id, decision, need_id) VALUES (?, ?, ?)', projectId, decision, id)
       for (const n of input.restsOn) run('INSERT INTO decision_links (project_id, decision, rests_on) VALUES (?, ?, ?)', projectId, decision, n)
     },
+    listAssumptions: (projectId: string) => q('SELECT decision FROM decision_assumptions WHERE project_id = ? ORDER BY decision', projectId).map(r => r.decision as number),
+    clearAssumption: (projectId: string, decision: number) => run('DELETE FROM decision_assumptions WHERE project_id = ? AND decision = ?', projectId, decision),
     // Forgets a decision; returns the needs that no other decision settles.
     unlinkDecision(projectId: string, decision: number): string[] {
       const needs = q('SELECT need_id FROM decision_needs a WHERE project_id = ? AND decision = ? AND NOT EXISTS (SELECT 1 FROM decision_needs b WHERE b.project_id = a.project_id AND b.need_id = a.need_id AND b.decision <> a.decision)', projectId, decision).map(r => r.need_id as string)
       run('DELETE FROM decision_needs WHERE project_id = ? AND decision = ?', projectId, decision)
+      run('DELETE FROM decision_assumptions WHERE project_id = ? AND decision = ?', projectId, decision)
       run('DELETE FROM decision_links WHERE project_id = ? AND (decision = ? OR rests_on = ?)', projectId, decision, decision)
       return needs
     },
@@ -217,8 +222,22 @@ export function createStore(db: DatabaseSync, now: () => Date = () => new Date()
     keepLinks(projectId: string, decisions: number[]) {
       const kept = JSON.stringify(decisions)
       run('DELETE FROM decision_needs WHERE project_id = ? AND decision NOT IN (SELECT value FROM json_each(?))', projectId, kept)
+      run('DELETE FROM decision_assumptions WHERE project_id = ? AND decision NOT IN (SELECT value FROM json_each(?))', projectId, kept)
       run('DELETE FROM decision_links WHERE project_id = ? AND (decision NOT IN (SELECT value FROM json_each(?)) OR rests_on NOT IN (SELECT value FROM json_each(?)))', projectId, kept, kept)
     },
+
+    // answers of a topic that is not approved yet
+    listNeedAnswers: (projectId: string) => new Map(q('SELECT need_id, answer FROM need_answers WHERE project_id = ?', projectId).map(r => [r.need_id as string, r.answer as string])),
+    setNeedAnswer: (projectId: string, needId: string, answer: string | null) => answer === null
+      ? run('DELETE FROM need_answers WHERE project_id = ? AND need_id = ?', projectId, needId)
+      : run('INSERT INTO need_answers (project_id, need_id, answer) VALUES (?, ?, ?) ON CONFLICT (project_id, need_id) DO UPDATE SET answer = excluded.answer', projectId, needId, answer),
+
+    // where the owner stands before the interview
+    getStart: (projectId: string): Start => {
+      const r = one('SELECT reason, existing, recognised FROM project_starts WHERE project_id = ?', projectId)
+      return { reason: (r?.reason as string) ?? '', existing: (r?.existing as string) ?? '', recognised: (r?.recognised as string) ?? '' }
+    },
+    setStart: (projectId: string, s: Start) => run('INSERT INTO project_starts (project_id, reason, existing, recognised) VALUES (?, ?, ?, ?) ON CONFLICT (project_id) DO UPDATE SET reason = excluded.reason, existing = excluded.existing, recognised = excluded.recognised', projectId, s.reason, s.existing, s.recognised),
 
     listAssignments: (projectId: string) => q('SELECT * FROM section_assignments WHERE project_id = ?', projectId).map(r => ({ section: r.section as string, userId: r.user_id as string })),
     assignSection: (projectId: string, section: string, userId: string) => run('INSERT INTO section_assignments (project_id, section, user_id, assigned_at) VALUES (?, ?, ?, ?) ON CONFLICT (project_id, section) DO UPDATE SET user_id = excluded.user_id, assigned_at = excluded.assigned_at', projectId, section, userId, stamp()),
