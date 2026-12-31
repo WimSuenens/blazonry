@@ -996,6 +996,82 @@
     "openBook": "Het merkboek openen",
     "approveOne": "{number} goedkeuren"
   },
+  "scene": {
+    "title": "De eerste ontmoeting",
+    "place": "Waar je het merk ziet",
+    "places": {
+      "site": "Website",
+      "van": "Bestelwagen",
+      "shop": "Zaak"
+    },
+    "noMoment": "Het moment waarop iemand je nodig heeft, is nog niet beslist.",
+    "empty": "Er is nog niets beslist.",
+    "changed": "Veranderd: {list}.",
+    "or": "Of",
+    "legend": {
+      "open": "Gearceerde delen zijn nog niet beslist.",
+      "draft": "Een stippellijn wacht op goedkeuring.",
+      "review": "Bekijk de delen opnieuw waar de tekst gearceerd is.",
+      "conflict": "De delen met een rode rand spreken elkaar tegen."
+    },
+    "list": "Beslissingen op dit blad ({count})",
+    "back": "Terug in de tijd",
+    "play": "Speel terug",
+    "pause": "Pauzeer",
+    "parts": {
+      "who": "wie koopt",
+      "moment": "de koopsituatie",
+      "meet": "de eerste ontmoeting",
+      "purpose": "het doel",
+      "values": "de waarden",
+      "alternatives": "de alternatieven",
+      "proof": "de belofte",
+      "complaint": "de toon als het misgaat",
+      "line": "de kernzin",
+      "name": "de naam",
+      "colour": "de kleuren",
+      "type": "de lettertypes",
+      "logo": "het logo"
+    },
+    "say": {
+      "purpose": "doel",
+      "values": "waarden",
+      "proof": "belofte",
+      "line": "kernzin",
+      "name": "naam",
+      "message": "Als er iets misgaat",
+      "bill": "Factuur",
+      "contact": {
+        "none": "Contact",
+        "plain": "Contacteer ons",
+        "close": "Praat met ons",
+        "exact": "Stuur een aanvraag"
+      }
+    },
+    "direction": {
+      "what": "de richting",
+      "title": "Hoe ziet dit bedrijf eruit, en hoe klinkt het?",
+      "body": "Drie richtingen, in grijs. Kleur en lettertype beslis je later.",
+      "kept": "De twee die je niet kiest, blijven beschikbaar. Je kunt dit later veranderen.",
+      "choose": "Kies deze richting",
+      "later": "Beslis later",
+      "keep": "Laat het zoals het is",
+      "change": "Verander de richting",
+      "unsaved": "Je keuze is niet bewaard. Probeer opnieuw.",
+      "plain": {
+        "name": "Nuchter",
+        "text": "Grote letters, weinig woorden. Zegt wat er gebeurt en wanneer."
+      },
+      "close": {
+        "name": "Vertrouwd",
+        "text": "Rustig en gecentreerd. Spreekt als iemand die al jaren langskomt."
+      },
+      "exact": {
+        "name": "Precies",
+        "text": "Alles in lijnen en kolommen. Laat zien dat het klopt."
+      }
+    }
+  },
   "passkey": {
     "notAllowed": "Er is geen passkey gebruikt. Dit toestel heeft er geen voor Blazonry, of de vraag werd gesloten.",
     "already": "Dit toestel heeft al een passkey voor dit account.",

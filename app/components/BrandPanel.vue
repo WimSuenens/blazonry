@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // The brand as it is now, next to the task: the shield, and a sheet in the brand's own colours and type. A click on a
 // field or a line of the sheet opens the decisions behind it. On a smaller screen the panel slides up from below.
-const props = defineProps<{ projectId: string, journey: Journey, approving: boolean }>()
+// `bar`: it stays below on every screen, where the page itself draws the brand.
+const props = defineProps<{ projectId: string, journey: Journey, approving: boolean, bar?: boolean }>()
 const { t } = useI18n()
 const localePath = useLocalePath()
 
@@ -51,19 +52,10 @@ const nameColour = computed(() => {
   return p?.background && p.primary && contrastRatio(p.primary, p.background) >= 3 ? { color: p.primary } : {}
 })
 
-// The fonts of the brand, from the files the owner added. Each project has its own names, so none replaces another.
-const face = (role: string) => `sheet-${props.projectId}-${role}`
-const loaded = new Set<string>()
-watch(() => sheet.value.fonts.filter(f => f.file).map(f => f.role), (roles) => {
-  if (!import.meta.client) return
-  for (const role of roles.filter(r => !loaded.has(face(r)))) {
-    loaded.add(face(role))
-    new FontFace(face(role), `url(/api/projects/${props.projectId}/fonts/${encodeURIComponent(role)}/file)`, { weight: '100 900' }).load().then(f => document.fonts.add(f)).catch(() => loaded.delete(face(role)))
-  }
-}, { immediate: true })
+const { family } = useBrandFonts(() => props.projectId, () => sheet.value.fonts)
 const stack = (index: number) => {
-  const font = sheet.value.fonts[index] ?? sheet.value.fonts[0]
-  return font ? { fontFamily: `"${face(font.role)}", "${font.family.replace(/["\\]/g, '')}", ${font.fallback ?? 'sans-serif'}` } : {}
+  const fontFamily = family(index)
+  return fontFamily ? { fontFamily } : {}
 }
 // A new file has the same address, so the address carries what the logo decision says about it.
 const logoSrc = computed(() => `/api/projects/${props.projectId}/logo/logo/primary?v=${props.journey.approved.length}-${props.journey.drafts}`)
@@ -79,19 +71,33 @@ const name = (heading: string) => t(`sections.${sectionKey(heading)}`)
 
 <template>
   <aside
-    class="fixed inset-x-0 bottom-0 z-20 flex max-h-[86vh] flex-col border-t-2 border-inverted bg-default xl:sticky xl:top-0 xl:z-0 xl:h-screen xl:max-h-none xl:border-l xl:border-t-0 xl:border-default"
+    class="fixed inset-x-0 bottom-0 z-20 flex max-h-[86vh] flex-col border-t-2 border-inverted bg-default"
+    :class="bar ? 'lg:left-[250px]' : 'xl:sticky xl:top-0 xl:z-0 xl:h-screen xl:max-h-none xl:border-l xl:border-t-0 xl:border-default'"
     :aria-label="t('shield.title')"
     data-testid="brand-panel"
   >
     <button
       type="button"
-      class="flex min-h-14 w-full shrink-0 cursor-pointer items-center justify-between px-4 font-medium xl:hidden"
+      class="flex min-h-14 w-full shrink-0 cursor-pointer items-center justify-between px-4 font-medium"
+      :class="bar ? '' : 'xl:hidden'"
       :aria-expanded="up"
       aria-controls="brand-panel-body"
       data-testid="brand-panel-handle"
       @click="up = !up"
     >
-      <span>{{ t('shield.title') }}</span>
+      <span class="flex items-center gap-3">
+        <span
+          v-if="bar"
+          aria-hidden="true"
+          data-testid="bar-shield"
+        >
+          <BrandShield
+            :shield="journey.shield"
+            class="block h-11 w-auto"
+          />
+        </span>
+        {{ t('shield.title') }}
+      </span>
       <span class="flex items-center gap-2 text-sm">
         {{ t('shield.count', { count: approved }) }}
         <UIcon
@@ -102,8 +108,8 @@ const name = (heading: string) => t(`sections.${sectionKey(heading)}`)
     </button>
     <div
       id="brand-panel-body"
-      class="overflow-y-auto px-6 pb-8 xl:block xl:pt-6"
-      :class="up ? 'block' : 'hidden'"
+      class="overflow-y-auto px-6 pb-8"
+      :class="[up ? 'block' : 'hidden', bar ? 'mx-auto w-full max-w-lg' : 'xl:block xl:pt-6']"
       :data-up="up || undefined"
     >
       <BrandShield

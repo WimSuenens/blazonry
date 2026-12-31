@@ -996,6 +996,82 @@
     "openBook": "Ouvrir la charte de marque",
     "approveOne": "Approuver {number}"
   },
+  "scene": {
+    "title": "La première rencontre",
+    "place": "Où vous voyez la marque",
+    "places": {
+      "site": "Site web",
+      "van": "Camionnette",
+      "shop": "Boutique"
+    },
+    "noMoment": "Le moment où quelqu’un a besoin de vous n’est pas encore décidé.",
+    "empty": "Rien n’est encore décidé.",
+    "changed": "Modifié : {list}.",
+    "or": "Ou",
+    "legend": {
+      "open": "Les parties hachurées ne sont pas encore décidées.",
+      "draft": "Une ligne en tirets attend une approbation.",
+      "review": "Revoyez les parties dont le texte est hachuré.",
+      "conflict": "Les parties au contour rouge se contredisent."
+    },
+    "list": "Décisions sur cette feuille ({count})",
+    "back": "Retour en arrière",
+    "play": "Revoir les étapes",
+    "pause": "Mettre en pause",
+    "parts": {
+      "who": "qui achète",
+      "moment": "la situation d’achat",
+      "meet": "la première rencontre",
+      "purpose": "la raison d’être",
+      "values": "les valeurs",
+      "alternatives": "les alternatives",
+      "proof": "la promesse",
+      "complaint": "le ton en cas de problème",
+      "line": "la phrase clé",
+      "name": "le nom",
+      "colour": "les couleurs",
+      "type": "les polices",
+      "logo": "le logo"
+    },
+    "say": {
+      "purpose": "raison d’être",
+      "values": "valeurs",
+      "proof": "promesse",
+      "line": "phrase clé",
+      "name": "nom",
+      "message": "En cas de problème",
+      "bill": "Facture",
+      "contact": {
+        "none": "Contact",
+        "plain": "Contactez-nous",
+        "close": "Parlez-nous",
+        "exact": "Envoyer une demande"
+      }
+    },
+    "direction": {
+      "what": "la direction",
+      "title": "À quoi ressemble cette entreprise, et comment parle-t-elle ?",
+      "body": "Trois directions, en gris. Vous décidez des couleurs et des polices plus tard.",
+      "kept": "Les deux que vous ne choisissez pas restent disponibles. Vous pouvez changer plus tard.",
+      "choose": "Choisir cette direction",
+      "later": "Décider plus tard",
+      "keep": "Garder tel quel",
+      "change": "Changer la direction",
+      "unsaved": "Votre choix n’a pas été enregistré. Réessayez.",
+      "plain": {
+        "name": "Sobre",
+        "text": "De grandes lettres, peu de mots. Dit ce qui se passe et quand."
+      },
+      "close": {
+        "name": "Familière",
+        "text": "Calme et centrée. Parle comme quelqu’un qui vient depuis des années."
+      },
+      "exact": {
+        "name": "Précise",
+        "text": "Tout en lignes et en colonnes. Montre que tout est juste."
+      }
+    }
+  },
   "passkey": {
     "notAllowed": "Aucune passkey n’a été utilisée. Cet appareil n’en a pas pour Blazonry, ou la demande a été fermée.",
     "already": "Cet appareil contient déjà une passkey pour ce compte.",

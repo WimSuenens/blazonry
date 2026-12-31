@@ -12,6 +12,8 @@ const { journey, follow } = useJourney(id)
 follow()
 
 const page = computed(() => route.path.replace(/\/$/, '').split('/').pop()!)
+// The interview draws the brand itself, and needs the width.
+const drawing = computed(() => page.value === 'interview')
 const current = computed(() => STEP_PAGES.find(s => s.pages.some(p => p.path === page.value))?.id ?? null)
 // The way on, once this step asks nothing more. The project page itself opens with the next step.
 const place = (step: string | null) => STEP_PAGES.findIndex(s => s.id === step)
@@ -19,7 +21,10 @@ const onward = computed(() => (current.value && journey.value?.next && place(jou
 </script>
 
 <template>
-  <div class="flex min-h-screen flex-col lg:grid lg:grid-cols-[250px_minmax(0,1fr)] xl:grid-cols-[250px_minmax(0,1fr)_340px]">
+  <div
+    class="flex min-h-screen flex-col lg:grid lg:grid-cols-[250px_minmax(0,1fr)]"
+    :class="drawing ? '' : 'xl:grid-cols-[250px_minmax(0,1fr)_340px]'"
+  >
     <div
       data-ground="sable"
       class="contents text-inverted lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:overflow-y-auto lg:bg-inverted lg:px-6 lg:py-6"
@@ -75,11 +80,15 @@ const onward = computed(() => (current.value && journey.value?.next && place(jou
         <LanguageLinks class="py-1 lg:-ml-1 lg:w-full" />
       </div>
     </div>
-    <main class="min-w-0 flex-1 pb-12 lg:pb-24 xl:pb-12">
+    <main
+      class="min-w-0 flex-1 pb-12 lg:pb-24"
+      :class="drawing ? '' : 'xl:pb-12'"
+    >
       <slot />
       <UContainer
         v-if="onward"
         class="max-w-4xl"
+        :class="drawing ? 'xl:mx-0 xl:max-w-[30rem]' : ''"
       >
         <p class="flex flex-wrap items-center gap-3 border-t border-default pt-6">
           <span class="text-muted">{{ t('journey.onward') }}</span>
@@ -100,6 +109,7 @@ const onward = computed(() => (current.value && journey.value?.next && place(jou
       :project-id="id"
       :journey="journey"
       :approving="current === 'approve'"
+      :bar="drawing"
     />
   </div>
 </template>

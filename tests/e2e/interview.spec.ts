@@ -28,6 +28,10 @@ test('the owner answers a round, edits, skips and confirms, and the book shows w
   // Before it starts: every part, with what it needs by name. After it starts: only the part in hand.
   await expect(page.getByTestId('topic-gaps').locator('dt')).toHaveCount(11)
   await expect(page.getByTestId('gaps-logo')).toContainText('Still needed: the fixed sign.')
+  // The drawing next to it starts empty, and takes over what is approved.
+  const scene = page.getByTestId('scene')
+  await expect(scene.locator('[data-slot][data-status=open]')).toHaveCount(5)
+  await expect(scene.getByTestId('scene-moment')).toContainText('is not decided yet')
   await page.getByRole('button', { name: 'Start the interview' }).click()
 
   await expect(card(page).getByRole('heading', { name: 'Who buys?' })).toBeVisible()
@@ -60,6 +64,8 @@ test('the owner answers a round, edits, skips and confirms, and the book shows w
 
   await expect(card(page).getByRole('heading', { name: 'Why does this work matter?' })).toBeVisible()
   await expect(page.getByTestId('decision')).toHaveCount(2)
+  await expect(scene.getByTestId('scene-moment')).toContainText('The chain just broke on the way to work.')
+  await expect(scene.getByTestId('scene-cause')).toHaveText('Changed: who buys (D1), the buying situation (D2).')
   await expect(page.getByTestId('progress')).toHaveText('0 of 11 parts complete.')
   await expect(page.getByTestId('topic-gaps').locator('dt')).toHaveCount(1)
   await expect(page.getByTestId('gaps-purpose')).toContainText('Still needed: why the work matters, what you always do.')

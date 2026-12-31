@@ -263,5 +263,16 @@ export const migrations: Migration[] = [
         PRIMARY KEY (project_id, decision, because)
       );
     `
+  },
+  {
+    id: 9,
+    name: 'the direction of the drawing',
+    sql: `
+      -- How the company sounds and moves, chosen from three drawings (see DIRECTIONS in server/interview/scene.ts).
+      CREATE TABLE project_directions (
+        project_id TEXT PRIMARY KEY REFERENCES projects (id) ON DELETE CASCADE,
+        direction TEXT NOT NULL
+      );
+    `
   }
 ]
