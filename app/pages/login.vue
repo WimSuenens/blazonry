@@ -6,6 +6,7 @@ const route = useRoute()
 const localePath = useLocalePath()
 const error = ref('')
 const busy = ref(false)
+const ready = useReady()
 
 async function submit() {
   error.value = ''
@@ -42,10 +43,12 @@ async function submit() {
       class="mt-6"
       size="lg"
       :loading="busy"
+      :disabled="!ready"
       @click="submit"
     >
       {{ t('login.button') }}
     </UButton>
+    <StillLoading v-if="!ready" />
     <p
       v-if="state.setupNeeded"
       class="mt-6 text-sm"

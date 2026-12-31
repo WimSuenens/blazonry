@@ -6,6 +6,7 @@ const localePath = useLocalePath()
 const form = reactive({ name: '', email: '', token: '' })
 const error = ref('')
 const busy = ref(false)
+const ready = useReady()
 
 // A finished installation has nothing to set up.
 onMounted(async () => {
@@ -37,48 +38,54 @@ async function submit() {
       {{ t('setup.text') }}
     </p>
     <form
-      class="mt-6 space-y-4"
+      class="mt-6"
       @submit.prevent="submit"
     >
-      <UFormField :label="t('setup.name')">
-        <UInput
-          v-model="form.name"
-          class="w-full"
-          autocomplete="name"
-          required
-        />
-      </UFormField>
-      <UFormField :label="t('setup.email')">
-        <UInput
-          v-model="form.email"
-          type="email"
-          class="w-full"
-          autocomplete="email"
-          required
-        />
-      </UFormField>
-      <UFormField :label="t('setup.token')">
-        <UInput
-          v-model="form.token"
-          class="w-full"
-          autocomplete="off"
-          required
-        />
-      </UFormField>
-      <UAlert
-        v-if="error"
-        role="alert"
-        color="error"
-        :title="t('setup.failed')"
-        :description="error"
-      />
-      <UButton
-        type="submit"
-        size="lg"
-        :loading="busy"
+      <fieldset
+        class="space-y-4"
+        :disabled="!ready"
       >
-        {{ t('setup.button') }}
-      </UButton>
+        <UFormField :label="t('setup.name')">
+          <UInput
+            v-model="form.name"
+            class="w-full"
+            autocomplete="name"
+            required
+          />
+        </UFormField>
+        <UFormField :label="t('setup.email')">
+          <UInput
+            v-model="form.email"
+            type="email"
+            class="w-full"
+            autocomplete="email"
+            required
+          />
+        </UFormField>
+        <UFormField :label="t('setup.token')">
+          <UInput
+            v-model="form.token"
+            class="w-full"
+            autocomplete="off"
+            required
+          />
+        </UFormField>
+        <UAlert
+          v-if="error"
+          role="alert"
+          color="error"
+          :title="t('setup.failed')"
+          :description="error"
+        />
+        <UButton
+          type="submit"
+          size="lg"
+          :loading="busy"
+        >
+          {{ t('setup.button') }}
+        </UButton>
+      </fieldset>
+      <StillLoading v-if="!ready" />
     </form>
   </div>
 </template>

@@ -1700,7 +1700,20 @@ journeys.onboarding = {
       await Promise.all([owner.page.waitForResponse('**/api/logout'), owner.page.getByRole('button', { name: 'Sign out' }).click()])
       await owner.page.goto(ctx.url + '/projects')
       await owner.page.waitForURL(u => u.pathname === '/login' && u.searchParams.get('next') === '/projects')
-      await owner.page.getByRole('button', { name: 'Sign in with a passkey' }).click()
+      // On a slow line the button waits for the script: a click before that would be lost without a word.
+      const signInButton = owner.page.getByRole('button', { name: 'Sign in with a passkey' })
+      let release
+      const released = new Promise(done => release = done)
+      await owner.page.route(/\/_nuxt\/.*\.js/, async (route) => {
+        await released
+        await route.continue()
+      })
+      await owner.page.goto(ctx.url + '/login?next=/projects', { waitUntil: 'commit' })
+      await owner.page.getByTestId('still-loading').waitFor()
+      assert.ok(await signInButton.isDisabled(), 'the button can be pressed before the page answers')
+      await snap('6-still-loading', owner.page)
+      release()
+      await signInButton.click()
       await owner.page.waitForURL(u => u.pathname === '/projects')
       await snap('7-owner-signed-in-again', owner.page)
       await owner.keep('owner')

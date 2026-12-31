@@ -10,6 +10,7 @@ Everyone signs in with a passkey. A new installation has no administrator: the f
 - `invite-arrives` a person who joins with one project lands in its workshop, at the next step if there is one; without a project, on the list.
 - `invite-once` the link works once; afterwards it says it is not valid any more.
 - `sign-in-out` signing out ends the session; signing in again needs the passkey; a device without the passkey is refused, in a plain sentence and not in the browser's own words.
+- `slow-line` before the script runs, the button on `/login` and the form on `/setup` are disabled; after a second `still-loading` says that the page is not ready. The invitation page shows the same line until its form is there.
 - `passkeys` the owner adds a passkey on a second device and removes it; the last passkey cannot be removed.
 - `recovery` the administrator makes a recovery link for someone; a new device creates a new passkey from it and is signed in; the link works once. The link shows under the person it is for, and `Copy` says that it copied.
 
