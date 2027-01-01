@@ -337,6 +337,17 @@ async function addContext(page, ctx, projectId, text = BIKE_CONTEXT) {
 // The page answers only after hydration (plugins/hydrated.client.ts): a field filled before is emptied again.
 const hydrated = page => page.waitForFunction(() => document.documentElement.dataset.hydrated === 'true')
 
+// A slow line: the page is there, its scripts wait until they are released.
+async function slowLine(page) {
+  let release
+  const released = new Promise(done => release = done)
+  await page.route(/\/_nuxt\/.*\.js/, async (route) => {
+    await released
+    await route.continue()
+  })
+  return release
+}
+
 async function newProject(page, ctx, name, context = null) {
   await page.goto(ctx.url + '/projects')
   await hydrated(page)
@@ -1702,12 +1713,7 @@ journeys.onboarding = {
       await owner.page.waitForURL(u => u.pathname === '/login' && u.searchParams.get('next') === '/projects')
       // On a slow line the button waits for the script: a click before that would be lost without a word.
       const signInButton = owner.page.getByRole('button', { name: 'Sign in with a passkey' })
-      let release
-      const released = new Promise(done => release = done)
-      await owner.page.route(/\/_nuxt\/.*\.js/, async (route) => {
-        await released
-        await route.continue()
-      })
+      const release = await slowLine(owner.page)
       await owner.page.goto(ctx.url + '/login?next=/projects', { waitUntil: 'commit' })
       await owner.page.getByTestId('still-loading').waitFor()
       assert.ok(await signInButton.isDisabled(), 'the button can be pressed before the page answers')
@@ -1740,6 +1746,13 @@ journeys.projects = {
     needPerson('owner')
     await inBrowser(ctx, async (page, snap, t) => {
       await page.getByText('You have no project yet.').waitFor()
+      // On a slow line the form waits for the script: a name typed before that would be emptied.
+      const release = await slowLine(page)
+      await page.goto(ctx.url + '/projects', { waitUntil: 'commit' })
+      await page.getByTestId('still-loading').waitFor()
+      assert.equal(await page.locator('button:enabled, input:enabled, select:enabled').count(), 0, 'something can be pressed or filled before the page answers')
+      await snap('0-still-loading')
+      release()
       await page.getByLabel('Name of the project').fill('Bike shop')
       await page.getByRole('button', { name: 'Create the project' }).click()
       await page.getByRole('heading', { name: 'Bike shop', level: 1 }).waitFor()

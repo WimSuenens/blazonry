@@ -2,7 +2,7 @@
 // The bar of the app outside a project. It is Sable, so nobody takes it for the marketing page.
 const { t } = useI18n()
 const localePath = useLocalePath()
-const { user, signOut } = useAuth()
+const { user } = useAuth()
 const links = computed(() => [
   ...(user.value?.role === 'admin' ? [{ to: '/admin', label: t('nav.admin') }] : []),
   { to: '/projects', label: t('nav.projects') },
@@ -37,13 +37,7 @@ const links = computed(() => [
         >
           {{ link.label }}
         </NuxtLink>
-        <button
-          type="button"
-          class="cursor-pointer py-2 underline-offset-4 hover:underline"
-          @click="signOut"
-        >
-          {{ t('nav.signOut') }}
-        </button>
+        <SignOutButton class="py-2" />
       </nav>
       <LanguageLinks />
     </UContainer>

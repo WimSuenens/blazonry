@@ -13,6 +13,7 @@ const language = ref(locale.value)
 const languages = [{ label: 'English', value: 'en' }, { label: 'Nederlands', value: 'nl' }, { label: 'Français', value: 'fr' }]
 const error = ref('')
 const loaded = ref(false)
+const ready = useReady()
 
 async function load() {
   projects.value = await api<Row[]>('/api/projects')
@@ -83,31 +84,37 @@ async function create() {
       class="mt-10 flex flex-wrap items-end gap-3"
       @submit.prevent="create"
     >
-      <UFormField :label="t('projects.name')">
-        <UInput
-          v-model="name"
-          required
-        />
-      </UFormField>
-      <label class="grid gap-1 text-sm font-medium">
-        {{ t('projects.language') }}
-        <select
-          v-model="language"
-          class="h-8 border border-default bg-default px-2 text-sm"
-        >
-          <option
-            v-for="option in languages"
-            :key="option.value"
-            :value="option.value"
+      <fieldset
+        class="contents"
+        :disabled="!ready"
+      >
+        <UFormField :label="t('projects.name')">
+          <UInput
+            v-model="name"
+            required
+          />
+        </UFormField>
+        <label class="grid gap-1 text-sm font-medium">
+          {{ t('projects.language') }}
+          <select
+            v-model="language"
+            class="h-8 border border-default bg-default px-2 text-sm disabled:opacity-75"
           >
-            {{ option.label }}
-          </option>
-        </select>
-      </label>
-      <UButton type="submit">
-        {{ t('projects.create') }}
-      </UButton>
+            <option
+              v-for="option in languages"
+              :key="option.value"
+              :value="option.value"
+            >
+              {{ option.label }}
+            </option>
+          </select>
+        </label>
+        <UButton type="submit">
+          {{ t('projects.create') }}
+        </UButton>
+      </fieldset>
     </form>
+    <StillLoading v-if="!ready" />
     <UAlert
       v-if="error"
       class="mt-4"

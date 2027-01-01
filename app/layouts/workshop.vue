@@ -5,7 +5,7 @@ const { t } = useI18n()
 const route = useRoute()
 const localePath = useLocalePath()
 const sourceUrl = useSourceUrl()
-const { signOut } = useAuth()
+const ready = useReady()
 
 const id = computed(() => String(route.params.id ?? ''))
 const { journey, follow } = useJourney(id)
@@ -66,13 +66,7 @@ const onward = computed(() => (current.value && journey.value?.next && place(jou
         >
           {{ t('nav.account') }}
         </NuxtLink>
-        <button
-          type="button"
-          class="block cursor-pointer py-1 underline-offset-4 hover:underline"
-          @click="signOut"
-        >
-          {{ t('nav.signOut') }}
-        </button>
+        <SignOutButton class="block py-1" />
         <a
           :href="sourceUrl"
           class="block py-1 underline-offset-4 hover:underline"
@@ -84,6 +78,13 @@ const onward = computed(() => (current.value && journey.value?.next && place(jou
       class="min-w-0 flex-1 pb-12 lg:pb-24"
       :class="drawing ? '' : 'xl:pb-12'"
     >
+      <!-- A project page shows its task once its data is there; until the script runs, this says why it is empty. -->
+      <UContainer
+        v-if="!ready"
+        class="flex max-w-4xl justify-center pt-[20vh]"
+      >
+        <StillLoading />
+      </UContainer>
       <slot />
       <UContainer
         v-if="onward"

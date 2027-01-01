@@ -4,6 +4,7 @@ const localePath = useLocalePath()
 const install = useInstallUrl()
 
 const { user, signOut, homeFor } = useAuth()
+const ready = useReady()
 const anchors = ['how', 'why', 'files', 'open'] as const
 </script>
 
@@ -48,6 +49,7 @@ const anchors = ['how', 'why', 'files', 'open'] as const
           <UButton
             color="neutral"
             variant="outline"
+            :disabled="!ready"
             @click="signOut"
           >
             {{ t('nav.signOut') }}
