@@ -4,7 +4,7 @@
 // Journeys: home, marketing-locales, onboarding, projects, key-slots, account, interview-accept, interview-edit,
 // interview-skip-why, context, delegation, brand-book, presentation, export, logo, icons, own-icons, templates, review, agent-stream. `real-model` and `interview-failures` need an instance launched with VERIFY_MODEL (see their comments). `onboarding` runs first on a fresh instance: it makes the people the other journeys sign in as.
 // Exit 0 when every assertion held.
-import { chromium } from '@playwright/test'
+import { chromium, firefox, webkit } from '@playwright/test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'
@@ -16,6 +16,10 @@ const [runId, journeyName] = process.argv.slice(2)
 const journeys = {}
 // VERIFY_HEADED=1 opens a visible browser, so a person can follow the journey. VERIFY_VIEWPORT=390x844 sets its size.
 const launchOptions = process.env.VERIFY_HEADED ? { headless: false, slowMo: 250 } : {}
+// VERIFY_BROWSER=webkit or firefox drives the journey there. Only Chromium has a virtual passkey, so signing in happens in a
+// Chromium next to it and the session moves over. Journeys that make a passkey (onboarding, projects, account) need Chromium.
+const engine = { chromium, firefox, webkit }[process.env.VERIFY_BROWSER ?? 'chromium']
+const passkeys = new WeakMap()
 const stamp = Date.now().toString(36)
 
 const interviewTools = ['ask_round', 'propose_topic'].map(name => ({ name, description: name, parameters: { type: 'object', properties: {} } }))
@@ -42,6 +46,14 @@ async function openDevice(browser, who) {
   const [width, height] = (process.env.VERIFY_VIEWPORT ?? '1280x800').split('x').map(Number)
   const context = await browser.newContext({ viewport: { width, height } })
   const page = await context.newPage()
+  if (browser.browserType().name() !== 'chromium') {
+    if (!who) return { context, page, who, keep: async () => {} }
+    const helper = await chromium.launch()
+    const passkey = await openDevice(helper, who)
+    passkeys.set(page, passkey)
+    browser.on('disconnected', () => helper.close())
+    return { context, page, who, keep: passkey.keep }
+  }
   const cdp = await context.newCDPSession(page)
   await cdp.send('WebAuthn.enable')
   const { authenticatorId } = await cdp.send('WebAuthn.addVirtualAuthenticator', {
@@ -56,9 +68,23 @@ async function openDevice(browser, who) {
   return device
 }
 
+// Only Chromium has both permissions. WebKit lets a test read after `clipboard-read`; Firefox has neither.
+const allowClipboard = (page, ctx) => {
+  const name = page.context().browser().browserType().name()
+  const permissions = { chromium: ['clipboard-read', 'clipboard-write'], webkit: ['clipboard-read'], firefox: [] }[name]
+  return page.context().grantPermissions(permissions, { origin: ctx.url })
+}
+
 // Signing in leads to the list, to the administration or, with one project, straight to its next step. A journey that
 // names no destination starts from the list.
 async function signInOn(page, ctx, destination = null) {
+  const passkey = passkeys.get(page)
+  if (passkey) {
+    await signInOn(passkey.page, ctx, destination)
+    await page.context().addCookies(await passkey.context.cookies())
+    await page.goto(passkey.page.url())
+    return
+  }
   await page.goto(ctx.url + '/login')
   await page.getByRole('button', { name: 'Sign in with a passkey' }).click()
   await page.waitForURL(url => (destination ?? /\/(projects|admin)(\/|$)/).test(url.pathname))
@@ -68,7 +94,7 @@ async function signInOn(page, ctx, destination = null) {
 // Runs a browser journey and keeps every interview run's response as a transcript next to the screenshots. With `as`, the
 // browser starts signed in as that person, by their passkey. The body gets `tools.device(who)` for a second browser.
 async function inBrowser(ctx, body, { as } = {}) {
-  const browser = await chromium.launch(launchOptions)
+  const browser = await engine.launch(launchOptions)
   const main = await openDevice(browser, as)
   const page = main.page
   const responses = []
@@ -149,7 +175,7 @@ journeys['hero-demo'] = {
     for (let i = 0; i < 24; i++) first.add((await (await fetch(ctx.url + '/')).text()).match(/data-brand="([\w-]+)"/)?.[1])
     assert.ok(first.size > 1 && !first.has(undefined), `24 visits started with ${[...first].join(', ')}`)
     await inBrowser(ctx, async (page, snap) => {
-      await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: ctx.url })
+      await allowClipboard(page, ctx)
       const sent = []
       const problems = []
       page.on('request', r => sent.push(r.url()))
@@ -168,9 +194,12 @@ journeys['hero-demo'] = {
       await slow.getByTestId('still-loading').waitFor()
       assert.equal(await slow.locator('button:enabled').count(), 0, 'the example can be pressed before the page answers')
       await slow.waitForTimeout(1500)
+      // WebKit calls the typefaces ready only once the whole page is, and that is what is held back here.
+      process.env.PW_TEST_SCREENSHOT_NO_FONTS_READY = '1'
       await snap('still-loading', slow)
       await slow.setViewportSize({ width: 390, height: 844 })
       await snap('still-loading-390', slow)
+      delete process.env.PW_TEST_SCREENSHOT_NO_FONTS_READY
       release()
       await slow.getByTestId('option-0').click()
       await slow.locator('[data-testid=option-0][aria-pressed=true]').waitFor()
@@ -309,7 +338,11 @@ journeys['marketing-locales'] = {
         assert.equal(await imgs.count(), 3, `${locale}: expected 3 pictures`)
         for (const alt of [m.why.caption, m.decisions.caption, m.files.caption]) {
           const img = page.getByRole('img', { name: alt })
-          assert.ok(await img.evaluate(el => el.complete && el.naturalWidth > 0), `${locale}: picture "${alt}" did not load`)
+          // A lazy picture loads when it comes near; how near differs per browser.
+          await img.scrollIntoViewIfNeeded()
+          const loaded = () => img.evaluate(el => el.complete && el.naturalWidth > 0)
+          for (let i = 0; i < 50 && !await loaded(); i++) await page.waitForTimeout(100)
+          assert.ok(await loaded(), `${locale}: picture "${alt}" did not load`)
         }
         const footer = page.getByRole('contentinfo')
         assert.ok((await footer.innerText()).includes(m.footer.licence), `${locale}: the footer lacks the licence line`)
@@ -2094,7 +2127,7 @@ journeys.account = {
       await admin.page.getByTestId('person').filter({ hasText: people().owner.email }).getByRole('button', { name: 'Recovery link' }).click()
       const url = await link(admin.page)
       await admin.page.getByTestId('person').filter({ hasText: people().owner.email }).getByTestId('invitation-link').waitFor()
-      await admin.page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: ctx.url })
+      await allowClipboard(admin.page, ctx)
       await admin.page.getByTestId('invitation-link').getByRole('button', { name: 'Copy' }).click()
       await admin.page.getByText('The link is copied.').waitFor()
       await snap('3-recovery-link', admin.page)

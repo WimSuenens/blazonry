@@ -47,7 +47,7 @@ Open the address, then `/setup`. The image runs as an unprivileged user, keeps e
 pnpm install
 pnpm dev                # http://localhost:3000, the interview is on each project page
 pnpm test               # unit tests (Vitest)
-pnpm test:e2e           # builds the server and drives it in a browser (Playwright)
+pnpm test:e2e           # builds the server and drives it in a browser (Playwright); E2E_BROWSER=webkit or firefox picks another
 pnpm lint && pnpm typecheck
 pnpm tokens            # app/assets/css/tokens.css from branding/brand.tokens.json (build does it too)
 pnpm screenshots       # photographs the demo components for the marketing page into public/screens/
@@ -91,7 +91,7 @@ Each project has a brand book. The interview works through its eleven parts: Aud
 - The templates are examples in HTML. There is no pptx or docx, and the email signature has no logo image.
 - Texts that the app writes are in English, Dutch and French. A sentence with a name or a number inside, in an error from the server, stays English. A native reader has not yet read the Dutch and French copy.
 - A review measures what text and files can show. Colour shares, contrast, placement and images are not measured.
-- Everything was driven in Chromium only.
+- Passkeys were driven in Chromium only. The browser tests also run in Firefox and in WebKit, the engine of Safari, but not in Safari itself.
 - One administrator and one SQLite database per installation. There is no clustering.
 
 ## Source and licence
