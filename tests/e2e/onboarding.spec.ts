@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Locator, type Page } from '@playwright/test'
+import { holdScripts } from './fixtures'
 import { addAuthenticator, COLLABORATOR_STATE, OWNER_STATE, SETUP_TOKEN } from './authenticator'
 
 // One installation, one story: the administrator sets it up, invites an owner, the owner invites a collaborator.
@@ -25,17 +26,6 @@ async function acceptLink(browser: Browser, link: string, name: string) {
   await person.page.getByLabel('Your name').fill(name)
   await person.page.getByRole('button', { name: 'Create the account with a passkey' }).click()
   return person
-}
-
-// A slow line: the page is there, its scripts wait until they are released.
-async function holdScripts(page: Page) {
-  let release = () => {}
-  const released = new Promise<void>(done => release = done)
-  await page.route(/\/_nuxt\/.*\.js/, async (route) => {
-    await released
-    await route.continue()
-  })
-  return release
 }
 
 let adminPage: Awaited<ReturnType<typeof newPerson>>

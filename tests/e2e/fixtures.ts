@@ -1,4 +1,4 @@
-import { test as base } from '@playwright/test'
+import { test as base, type Page } from '@playwright/test'
 
 export { expect } from '@playwright/test'
 
@@ -15,3 +15,14 @@ export const test = base.extend({
     await use(page)
   }
 })
+
+// A slow line: the page is there, its scripts wait until they are released.
+export async function holdScripts(page: Page) {
+  let release = () => {}
+  const released = new Promise<void>(done => release = done)
+  await page.route(/\/_nuxt\/.*\.js/, async (route) => {
+    await released
+    await route.continue()
+  })
+  return release
+}

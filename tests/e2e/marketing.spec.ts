@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures'
+import { expect, holdScripts, test } from './fixtures'
 import fs from 'node:fs'
 
 const LOCALES = { en: '/', nl: '/nl', fr: '/fr' } as const
@@ -32,6 +32,25 @@ test('the visitor switches language with the links in the header', async ({ page
   await expect(page.getByRole('heading', { name: messages('fr').how.title })).toBeVisible()
   await page.getByRole('link', { name: 'English' }).click()
   await expect(page).toHaveURL(/\/$/)
+})
+
+test('the example takes no choice before its script runs, and then takes it', async ({ context }) => {
+  // A page of its own: the one of the fixture waits for hydration after each address.
+  const page = await context.newPage()
+  const release = await holdScripts(page)
+  await page.goto('/?brand=spokes', { waitUntil: 'commit' })
+  const brand = page.getByTestId('example-nightjar')
+  const option = page.getByTestId('option-0')
+  await expect(brand).toBeDisabled()
+  await expect(option).toBeDisabled()
+  await expect(page.getByTestId('still-loading')).toBeVisible()
+  await expect(page.locator('button:enabled, input:enabled, select:enabled, textarea:enabled')).toHaveCount(0)
+  release()
+  await option.click()
+  await expect(option).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByTestId('still-loading')).toHaveCount(0)
+  await brand.click()
+  await expect(brand).toHaveAttribute('aria-pressed', 'true')
 })
 
 test('the visitor decides three parts of the example brand, approves them, and starts again', async ({ page }) => {

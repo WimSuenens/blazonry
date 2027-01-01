@@ -11,6 +11,7 @@ const sourceUrl = useSourceUrl()
 
 const { slug, picks, brand, pick, shieldOf, words, lineOf, pairOf: pair, outcome } = useExample()
 
+const ready = useReady()
 const opening = ref(true)
 const busy = ref(false)
 const folding = ref(false)
@@ -233,7 +234,8 @@ async function copy() {
             :key="b.slug"
             type="button"
             :aria-pressed="!ended && b.slug === slug"
-            class="flex min-w-0 cursor-pointer flex-col items-center gap-x-1.5 rounded-sm border px-1 py-2 leading-tight lg:flex-row lg:py-1.5 lg:text-left hover:border-inverted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            :disabled="!ready"
+            class="flex min-w-0 enabled:cursor-pointer transition-opacity motion-reduce:transition-none disabled:opacity-75 flex-col items-center gap-x-1.5 rounded-sm border px-1 py-2 leading-tight lg:flex-row lg:py-1.5 lg:text-left enabled:hover:border-inverted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             :class="!ended && b.slug === slug ? 'border-inverted ring-1 ring-inverted' : 'border-default'"
             :data-testid="`example-${b.slug}`"
             @click="show(b)"
@@ -281,7 +283,8 @@ async function copy() {
                 :key="`${slug}-${question.key}-${i}`"
                 type="button"
                 :aria-pressed="chosen === i"
-                class="flex min-h-14 w-full lg:min-h-12 cursor-pointer items-center gap-3 rounded-sm border px-4 py-2 text-left leading-snug lg:gap-2 lg:px-3 lg:py-1.5 hover:border-inverted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                :disabled="!ready"
+                class="flex min-h-14 w-full lg:min-h-12 enabled:cursor-pointer transition-opacity motion-reduce:transition-none disabled:opacity-75 items-center gap-3 rounded-sm border px-4 py-2 text-left leading-snug lg:gap-2 lg:px-3 lg:py-1.5 enabled:hover:border-inverted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                 :class="chosen === i ? 'border-inverted ring-1 ring-inverted' : 'border-default'"
                 :data-testid="`option-${i}`"
                 @click="choose(i)"
@@ -335,6 +338,7 @@ async function copy() {
                 {{ t('stage.back') }}
               </UButton>
             </div>
+            <StillLoading v-if="!ready" />
           </template>
 
           <template v-else>
