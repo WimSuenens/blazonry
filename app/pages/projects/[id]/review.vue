@@ -4,13 +4,15 @@ const { t } = useI18n()
 const id = String(useRoute().params.id)
 
 type Severity = 'blocker' | 'major' | 'minor' | 'polish'
-interface Finding { decisions: number[], section: string, draft: boolean, severity: Severity, how: string, problem: string, evidence: string, fix: string }
+interface Swatch { hex: string, uses: number, nearest: { hex: string, name: string } }
+interface Finding { decisions: number[], section: string, draft: boolean, severity: Severity, how: string, problem: string, evidence: string, fix: string, swatches?: Swatch[] }
 interface Report {
   title: string
   date: string
   bookStatus: string
   bookVersion: number
   piece: { kind: string, name: string, chars: number }
+  page?: { cut: boolean }
   modelUsed: boolean
   findings: Finding[]
   decisions: { n: number, section: string, draft: boolean, verdict: string, reasons: string[] }[]
@@ -29,9 +31,13 @@ const error = ref('')
 const busy = ref(false)
 const report = ref<Report | null>(null)
 const title = ref('')
+const how = ref<'text' | 'file' | 'page'>('text')
 const text = ref('')
-const fileName = ref('')
-const kind = ref<'text' | 'html' | 'svg' | 'css'>('text')
+const address = ref('')
+const addressField = ref<HTMLInputElement | null>(null)
+// The address of a report had a part that is not kept: the person adds it.
+const cut = ref(false)
+const file = ref<{ name: string, text: string, kind: 'text' | 'html' | 'svg' | 'css' } | null>(null)
 const asLogo = ref(false)
 
 async function load() {
@@ -55,29 +61,31 @@ async function pick(event: Event) {
   fileError.value = ''
   const input = event.target as HTMLInputElement
   const chosen = input.files?.[0]
+  file.value = null
+  asLogo.value = false
   if (!chosen) return
   if (chosen.size > MAX) {
     fileError.value = t('review.tooBig')
     chooser.value++
     return
   }
-  text.value = await chosen.text()
-  fileName.value = chosen.name
-  kind.value = kindOf(chosen.name)
-  if (!title.value) title.value = chosen.name.replace(/\.[^.]+$/, '')
+  file.value = { name: chosen.name, text: await chosen.text(), kind: kindOf(chosen.name) }
 }
-function typed() {
-  if (fileName.value) chooser.value++
-  fileName.value = ''
-  kind.value = 'text'
-  asLogo.value = false
-}
+const ready = computed(() => ({ text: text.value, file: file.value?.text ?? '', page: address.value })[how.value].trim() !== '')
 
+const piece = () => {
+  if (how.value === 'page') return { kind: 'page', title: title.value, address: address.value }
+  if (how.value === 'text') return { kind: 'text', title: title.value, text: text.value }
+  const { name, text: inside, kind } = file.value!
+  return { kind, title: title.value || name.replace(/\.[^.]+$/, ''), name, text: inside, asLogo: asLogo.value && kind === 'svg' }
+}
 async function run() {
   error.value = ''
   busy.value = true
+  cut.value = false
+  report.value = null
   try {
-    const result = await api<{ ref: string, report: Report }>(`/api/projects/${id}/review/run`, { method: 'POST', body: { title: title.value, kind: kind.value, name: fileName.value, text: text.value, asLogo: asLogo.value && kind.value === 'svg' } })
+    const result = await api<{ ref: string, report: Report }>(`/api/projects/${id}/review/run`, { method: 'POST', body: piece() })
     report.value = result.report
     await load()
   } catch (e) {
@@ -85,6 +93,16 @@ async function run() {
   } finally {
     busy.value = false
   }
+}
+// The same page once more. Part of its address may be missing; then the person completes it first.
+async function again(old: Report) {
+  how.value = 'page'
+  title.value = old.title
+  address.value = old.piece.name
+  if (!old.page?.cut) return run()
+  cut.value = true
+  await nextTick()
+  addressField.value?.focus()
 }
 async function open(ref: string) {
   error.value = ''
@@ -143,17 +161,42 @@ const tested = computed(() => report.value?.decisions.filter(d => d.verdict !== 
             data-testid="review-title"
           >
         </label>
-        <label class="grid gap-1 text-sm">
+        <fieldset class="flex flex-wrap gap-x-5 gap-y-1 text-sm">
+          <legend class="mb-1 font-medium">
+            {{ t('review.how') }}
+          </legend>
+          <label
+            v-for="option in (['text', 'file', 'page'] as const)"
+            :key="option"
+            class="flex items-center gap-2"
+          >
+            <input
+              v-model="how"
+              type="radio"
+              name="how"
+              :value="option"
+              class="size-4 accent-primary"
+              :data-testid="`review-how-${option}`"
+            >
+            {{ t(`review.hows.${option}`) }}
+          </label>
+        </fieldset>
+        <label
+          v-if="how === 'text'"
+          class="grid gap-1 text-sm"
+        >
           <span class="font-medium">{{ t('review.text') }}</span>
           <textarea
             v-model="text"
             rows="8"
             class="border border-default bg-default p-2"
             data-testid="review-text"
-            @input="typed"
           />
         </label>
-        <div class="grid gap-1 text-sm">
+        <div
+          v-else-if="how === 'file'"
+          class="grid gap-1 text-sm"
+        >
           <span
             class="font-medium"
             aria-hidden="true"
@@ -174,8 +217,40 @@ const tested = computed(() => report.value?.decisions.filter(d => d.verdict !== 
             :title="fileError"
           />
         </div>
+        <div
+          v-else
+          class="grid gap-1 text-sm"
+        >
+          <label
+            for="review-address"
+            class="font-medium"
+          >{{ t('review.address') }}</label>
+          <input
+            id="review-address"
+            ref="addressField"
+            v-model="address"
+            inputmode="url"
+            autocomplete="url"
+            spellcheck="false"
+            maxlength="2000"
+            placeholder="https://"
+            class="border border-default bg-default p-2"
+            aria-describedby="review-address-help"
+            data-testid="review-address"
+          >
+          <span
+            id="review-address-help"
+            class="text-muted"
+          >{{ t('review.addressHelp') }}</span>
+          <span
+            v-if="cut"
+            class="font-medium"
+            role="status"
+            data-testid="review-cut"
+          >{{ t('review.cut') }}</span>
+        </div>
         <label
-          v-if="kind === 'svg'"
+          v-if="how === 'file' && file?.kind === 'svg'"
           class="flex items-center gap-2 text-sm"
         >
           <input
@@ -189,19 +264,18 @@ const tested = computed(() => report.value?.decisions.filter(d => d.verdict !== 
           <UButton
             type="submit"
             icon="i-heroicons-magnifying-glass"
-            :loading="busy"
-            :disabled="busy || !text.trim()"
+            :disabled="busy || !ready"
             data-testid="review-run"
           >
-            {{ t('review.run') }}
+            {{ how === 'page' ? t('review.runPage') : t('review.run') }}
           </UButton>
-          <span
-            v-if="busy"
-            class="ml-3 text-sm"
-            role="status"
-          >{{ t('review.running') }}</span>
         </div>
       </form>
+      <StillLoading
+        v-if="busy"
+        class="mt-6"
+        :text="how === 'page' ? t('review.runningPage') : t('review.runningPiece')"
+      />
 
       <section
         v-if="report"
@@ -211,6 +285,31 @@ const tested = computed(() => report.value?.decisions.filter(d => d.verdict !== 
         <h2 class="font-serif text-h3">
           {{ report.title }}
         </h2>
+        <p
+          v-if="report.page"
+          class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm"
+          data-testid="review-page"
+        >
+          <a
+            :href="report.piece.name"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="text-primary underline underline-offset-4 wrap-anywhere"
+          >{{ report.piece.name }}</a>
+          <span class="text-muted">{{ report.date }}</span>
+          <UButton
+            v-if="canEdit"
+            size="xs"
+            color="neutral"
+            variant="outline"
+            icon="i-heroicons-arrow-path"
+            :disabled="busy"
+            data-testid="review-again-page"
+            @click="again(report)"
+          >
+            {{ t('review.again') }}
+          </UButton>
+        </p>
         <p
           class="mt-1 text-sm text-muted"
           data-testid="review-summary"
@@ -250,15 +349,51 @@ const tested = computed(() => report.value?.decisions.filter(d => d.verdict !== 
               <span v-if="finding.draft">({{ t('review.draftDecision') }})</span>
               — {{ typeset(finding.problem) }}
             </p>
+            <ul
+              v-if="finding.swatches?.length"
+              class="mt-3 grid gap-3 text-sm sm:grid-cols-2"
+              :aria-label="t('review.offPalette')"
+            >
+              <li
+                v-for="swatch in finding.swatches"
+                :key="swatch.hex"
+                class="flex items-center gap-2"
+                data-testid="review-swatch"
+              >
+                <span
+                  class="size-8 shrink-0 rounded-sm border border-accented"
+                  :style="{ backgroundColor: swatch.hex }"
+                  :title="swatch.hex"
+                  role="img"
+                  :aria-label="swatch.hex"
+                />
+                <UIcon
+                  name="i-heroicons-arrow-right"
+                  class="size-4 shrink-0 text-muted"
+                  aria-hidden="true"
+                />
+                <span
+                  class="size-8 shrink-0 rounded-sm border border-accented"
+                  :style="{ backgroundColor: swatch.nearest.hex }"
+                  :title="swatch.nearest.hex"
+                  aria-hidden="true"
+                />
+                <span class="leading-tight">
+                  {{ t('review.nearest', { name: swatch.nearest.name }) }}
+                  <span class="block text-muted">{{ t('review.uses', { count: swatch.uses }) }}</span>
+                </span>
+              </li>
+            </ul>
             <p
-              v-if="finding.evidence"
+              v-else-if="finding.evidence"
               class="mt-1 text-sm"
             >
               <span class="text-muted">{{ t('review.evidence') }}{{ t('colon') }}</span> {{ finding.evidence }}
             </p>
             <p
               v-if="finding.fix"
-              class="mt-1 text-sm"
+              :class="finding.swatches?.length ? 'mt-3' : 'mt-1'"
+              class="text-sm"
             >
               <span class="text-muted">{{ t('review.fix') }}{{ t('colon') }}</span> {{ typeset(finding.fix) }}
             </p>
@@ -277,7 +412,7 @@ const tested = computed(() => report.value?.decisions.filter(d => d.verdict !== 
             :key="row.section"
             class="py-1"
           >
-            {{ t('review.sectionLine', { section: row.section, found: row.findings, passed: row.passed, notTested: row.notTested }) }}
+            {{ t('review.sectionLine', { section: t(`sections.${sectionKey(row.section)}`), found: row.findings, passed: row.passed, notTested: row.notTested }) }}
             <span
               v-if="row.reasons.length"
               class="text-muted"

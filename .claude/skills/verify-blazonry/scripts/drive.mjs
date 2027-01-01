@@ -2,12 +2,13 @@
 // Drives one journey of the feature map against a launched instance and writes the proof.
 //   node .claude/skills/verify-blazonry/scripts/drive.mjs <run-id> <journey>
 // Journeys: home, marketing-locales, onboarding, projects, key-slots, account, interview-accept, interview-edit,
-// interview-skip-why, context, delegation, brand-book, brand-language, comments, presentation, export, logo, icons, own-icons, templates, review, agent-stream. `real-model` and `interview-failures` need an instance launched with VERIFY_MODEL (see their comments). `onboarding` runs first on a fresh instance: it makes the people the other journeys sign in as.
+// interview-skip-why, context, delegation, brand-book, brand-language, comments, presentation, export, logo, icons, own-icons, templates, review, web-page, agent-stream. `real-model` and `interview-failures` need an instance launched with VERIFY_MODEL (see their comments). `onboarding` runs first on a fresh instance: it makes the people the other journeys sign in as.
 // Exit 0 when every assertion held.
 import { chromium, firefox, webkit } from '@playwright/test'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
+import http from 'node:http'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -2027,6 +2028,7 @@ journeys.review = {
       const file = path.join(ctx.out, 'flyer.html')
       fs.writeFileSync(file, flyer)
       ctx.artifacts.push('flyer.html')
+      await page.getByTestId('review-how-file').check()
       await page.getByTestId('review-file').setInputFiles(file)
       await page.getByTestId('review-run').click()
       await page.locator('[data-testid=review-finding]').filter({ hasText: '#123456' }).first().waitFor({ timeout: 240000 })
@@ -2039,6 +2041,12 @@ journeys.review = {
       } else ctx.notes.push('NOT RUN: the branding plugin is not installed, so its palette check did not judge the flyer')
       await snap('3-html')
 
+      // An address inside the network is not read (this instance has the default guard; a page that works is in `web-page`).
+      await page.getByTestId('review-how-page').check()
+      await page.getByTestId('review-address').fill('http://127.0.0.1/')
+      await page.getByTestId('review-run').click()
+      await page.getByTestId('review-error').getByText('does not read addresses inside a private network').waitFor()
+
       const zipFile = Buffer.from(await (await page.request.get(`${ctx.url}/api/projects/${projectId}/bundle.zip`)).body())
       const names = zipNames(zipFile).filter(n => n.startsWith('branding/reviews/'))
       assert.equal(names.length, 2, 'both reviews belong in the zip')
@@ -2047,6 +2055,114 @@ journeys.review = {
       await page.locator('[data-testid^=review-remove-]').first().click()
       await page.waitForFunction(() => document.querySelectorAll('[data-testid=review-kept]').length === 1)
     }, { as: 'owner' })
+  }
+}
+
+// A page of a website by its address, on a site of the journey's own. It needs an instance that may read localhost.
+journeys['web-page'] = {
+  feature: 'web-page',
+  entry: 'browser: a project\'s /review ("A web page"), on an instance launched with VERIFY_ALLOW_PRIVATE=true',
+  async run(ctx) {
+    needPerson('owner')
+    const words = '<p>Say it once. This page has more than enough words on it for somebody to read, and for a review to be worth the trouble.</p>'
+    const files = {
+      '/': ['text/html', `<!doctype html><html lang="en"><head><title>A shop in Ghent</title><meta name="description" content="Repairs, and nothing else."><link rel="stylesheet" href="/theme.css"><link rel="stylesheet" href="/gone.css"></head><body><nav class="menu"><a href="/">Home</a><a href="/contact">Contact</a></nav><main><h1 class="hero">Repairs</h1>${words}<p style="color:tomato">Come in.</p></main><div id="cookie-banner" class="cookies"><p>We use cookies!</p><button>Accept</button></div></body></html>`],
+      '/theme.css': ['text/css', ':root{--wp--preset--color--vivid-red:#cf2e2e;--accent:hsl(300 100% 50%)}body{background:#F6F1E7;color:#1D1B16;font-family:Lora,serif}.menu{background:var(--accent)}.hero{color:rgb(255 255 255 / 90%);background:var(--accent)}.cookies{background:#00ff00}.modal{color:#0000ff}'],
+      '/contact': ['text/html', `<!doctype html><html lang="fr"><head><title>Contact</title><style>body{color:#1D1B16}</style></head><body><main><h1>Contact</h1>${words.replace('Say it once. ', '')}</main></body></html>`],
+      '/app': ['text/html', '<!doctype html><html><head><title>App</title></head><body><div id="app"></div><script>1</script></body></html>']
+    }
+    const asked = []
+    const site = http.createServer((req, res) => {
+      asked.push(req.url)
+      const found = files[req.url.split('?')[0]]
+      if (!found) return res.writeHead(404).end()
+      // Slow enough to see what the page shows while it reads.
+      setTimeout(() => res.writeHead(200, { 'content-type': found[0] }).end(found[1]), req.url.startsWith('/theme') ? 1200 : 0)
+    })
+    await new Promise(resolve => site.listen(0, '127.0.0.1', resolve))
+    const base = `http://127.0.0.1:${site.address().port}`
+    try {
+      await inBrowser(ctx, async (page, snap) => {
+        const projectId = await newProject(page, ctx, `Site ${stamp}`)
+        const markdown = await (await page.request.get(`${ctx.url}/api/projects/${projectId}/brand.md`)).text()
+        const book = fullBook(markdown).replace('Decision 5 of Core message.', 'Core line: "Say it once."')
+        assert.ok((await page.request.post(`${ctx.url}/api/projects/${projectId}/brand`, { headers: { origin: ctx.url }, data: { text: book, replace: true } })).ok())
+        await page.goto(`${ctx.url}/projects/${projectId}/review`)
+        await page.getByTestId('review-how-page').check()
+        assert.ok(await page.getByTestId('review-run').isDisabled(), 'the button works without an address')
+        await page.getByTestId('review-address').fill(`${base}/?token=private-code`)
+        await snap('1-address')
+        await page.getByTestId('review-run').click()
+        await page.getByTestId('working').getByText('Reading the page').waitFor()
+        await snap('2-working')
+        await page.getByTestId('review-result').waitFor({ timeout: 240000 })
+        const list = async () => (await (await page.request.get(`${ctx.url}/api/projects/${projectId}/review`)).json()).reviews
+        const reportOf = async ref => (await page.request.get(`${ctx.url}/api/projects/${projectId}/review/${ref}`)).json()
+        const report = await reportOf((await list())[0].ref)
+        assert.equal(report.title, 'A shop in Ghent')
+        assert.equal(report.piece.name, `${base}/`)
+        assert.ok(!JSON.stringify(report).includes('private-code'), 'the report keeps the part of the address after ?')
+        // Only what is on the page: not the preset of the theme, the cookie notice or a class that is nowhere.
+        const colours = report.findings.find(f => f.section === 'Colour').swatches
+        assert.deepEqual(colours.map(c => [c.hex, c.uses]), [['#FF00FF', 2], ['#FFFFFF', 1], ['#FF6347', 1]])
+        assert.equal(await page.getByTestId('review-swatch').count(), 3)
+        assert.match(report.findings.find(f => f.section === 'Type').evidence, /^Lora$/)
+        assert.equal(report.decisions.find(d => d.section === 'Core message').verdict, 'pass')
+        await page.getByTestId('review-note').getByText('1 of 2 style sheets were read.').waitFor()
+        await snap('3-report')
+
+        // Once more: the part that was not kept is the person's to add.
+        await page.getByTestId('review-again-page').click()
+        await page.getByTestId('review-cut').waitFor()
+        assert.equal(await page.getByTestId('review-address').inputValue(), `${base}/`)
+        await snap('4-again')
+        await page.getByTestId('review-run').click()
+        await page.waitForFunction(() => document.querySelectorAll('[data-testid=review-kept]').length === 2)
+        const before = asked.length
+        await page.getByTestId('review-again-page').click()
+        await page.waitForFunction(() => document.querySelectorAll('[data-testid=review-kept]').length === 3)
+        assert.ok(asked.length > before, 'the page was not read again')
+
+        // Another page, in another language: no core line asked.
+        await page.getByTestId('review-title').fill('')
+        await page.getByTestId('review-address').fill(`${base}/contact`)
+        await page.getByTestId('review-run').click()
+        await page.getByRole('heading', { name: 'Contact', exact: true }).waitFor()
+        await page.getByTestId('review-note').getByText('The page says it is in French; the brand book is in English.').waitFor()
+        const contact = await reportOf((await list())[0].ref)
+        assert.equal(contact.decisions.find(d => d.section === 'Core message').verdict, 'not-testable')
+        await snap('5-other-language')
+
+        // A page that a script builds is not judged at all.
+        await page.getByTestId('review-address').fill(`${base}/app`)
+        await page.getByTestId('review-run').click()
+        await page.getByTestId('review-error').getByText('There is hardly any text on that page.').waitFor()
+        assert.equal((await list()).length, 4)
+        await snap('6-no-text')
+
+        // The names of the colours are those of a browser.
+        const source = fs.readFileSync(path.join(root, 'server/review/colour.ts'), 'utf8').match(/fromEntries\(`([^`]+)`/)[1].split(' ')
+        const wrong = await page.evaluate((words) => {
+          const ink = document.createElement('canvas').getContext('2d')
+          return words.filter((w, i) => i % 2 === 0 && (ink.fillStyle = '#010203', ink.fillStyle = w, ink.fillStyle) !== `#${words[i + 1]}`).filter(Boolean)
+        }, source)
+        assert.deepEqual(wrong, [], 'these colour names are wrong')
+        assert.equal(source.length / 2, 148)
+
+        for (const locale of ['nl', 'fr']) {
+          await page.goto(`${ctx.url}/${locale}/projects/${projectId}/review`)
+          await page.getByTestId('review-how-page').check()
+          await page.locator('[data-testid^=review-open-]').last().click()
+          await page.getByTestId('review-result').waitFor()
+          await snap(`7-${locale}`)
+        }
+        await page.setViewportSize({ width: 390, height: 844 })
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'the page scrolls sideways on a phone')
+        await snap('8-phone')
+      }, { as: 'owner' })
+    } finally {
+      site.close()
+    }
   }
 }
 

@@ -297,12 +297,14 @@ test('a piece is reviewed against the book: measured findings, what could not be
   await expect(page.getByTestId('review-coverage')).toContainText('Purpose: 0 found, 0 passed, 2 not testable')
 
   // An HTML file: a colour outside the palette and a font outside the brand are found.
+  await page.getByTestId('review-how-file').check()
   await page.getByTestId('review-file').setInputFiles({ name: 'flyer.html', mimeType: 'text/html', buffer: Buffer.from('<p style="color:#123456;font-family:Arial">Repair first, then replace. Export shop repairs bikes.</p>') })
   await page.getByTestId('review-run').click()
   await expect(page.locator('[data-testid=review-finding]').filter({ hasText: '#123456' })).toHaveCount(1)
   await expect(page.locator('[data-testid=review-finding]').filter({ hasText: 'Arial' })).toHaveCount(1)
 
   // A clean piece breaks nothing that can be tested.
+  await page.getByTestId('review-how-text').check()
   await page.getByTestId('review-text').fill('Repair first, then replace. Export shop fixes bikes.')
   await page.getByTestId('review-run').click()
   await expect(page.getByTestId('review-none')).toBeVisible()

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 // Shown only when loading takes long. The wait and the movement are CSS, because there is no script yet. Until it shows it
 // takes no room, so a page that loads fast does not jump.
+// `text`: the person asked for something that takes a while, so it shows at once and says what is happening.
+defineProps<{ text?: string }>()
 const { t } = useI18n()
 const uid = useId()
 // The outline of BrandShield, without its fields.
@@ -9,8 +11,9 @@ const OUTLINE = 'M20 16 H280 V165 C280 255 215 305 150 332 C85 305 20 255 20 165
 
 <template>
   <div
-    data-slow
-    data-testid="still-loading"
+    :data-slow="text ? undefined : true"
+    :role="text ? 'status' : undefined"
+    :data-testid="text ? 'working' : 'still-loading'"
   >
     <div class="flex flex-col items-center gap-4 py-8 text-center">
       <svg
@@ -31,7 +34,7 @@ const OUTLINE = 'M20 16 H280 V165 C280 255 215 305 150 332 C85 305 20 255 20 165
         />
       </svg>
       <p class="text-sm text-balance text-muted">
-        {{ t('door.loading') }}
+        {{ text ?? t('door.loading') }}
       </p>
     </div>
   </div>
