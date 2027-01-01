@@ -226,6 +226,7 @@ export function dropDecision(ctx: Ctx, n: number, why?: string) {
   return ctx.store.transaction(() => {
     editBook(ctx, doc => removeDecision(doc, n, why))
     ctx.store.clearQuestionStates(ctx.projectId, ctx.store.unlinkDecision(ctx.projectId, n))
+    ctx.store.detachComments(ctx.projectId, [n])
   })
 }
 
@@ -242,6 +243,8 @@ export function importBook(ctx: Ctx, text: string): { issues: { line: number, me
     ctx.store.saveBrand(ctx.projectId, doc, next)
     const was = new Map(before ? decisionsOf(before.doc).map(d => [d.n, d.text]) : [])
     ctx.store.keepLinks(ctx.projectId, decisionsOf(doc).filter(d => was.get(d.n) === d.text).map(d => d.n))
+    const is = new Map(decisionsOf(doc).map(d => [d.n, d.text]))
+    ctx.store.detachComments(ctx.projectId, [...was].filter(([n, text]) => is.get(n) !== text).map(([n]) => n))
     const filled = new Set(doc.sections.filter(s => s.lines.some(l => 'd' in l)).map(s => s.heading))
     ctx.store.clearQuestionStates(ctx.projectId, NEEDS.map(item => item.id))
     for (const item of NEEDS) if (filled.has(item.section)) ctx.store.setQuestionState(ctx.projectId, item.id, 'answered', ctx.user.id)

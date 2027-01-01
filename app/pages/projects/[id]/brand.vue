@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import type { Comments, Thread } from '~~/server/comments/comments'
+
 definePageMeta({ layout: 'workshop' })
 const { t } = useI18n()
 const { user } = useAuth()
@@ -21,6 +23,7 @@ interface Book {
 }
 
 const book = ref<Book | null>(null)
+const comments = ref<Comments>({ book: [], decisions: {}, gone: [] })
 const missing = ref(false)
 const error = ref('')
 const editing = ref<number | null>(null)
@@ -38,7 +41,9 @@ const imported = ref(false)
 
 async function load() {
   try {
-    book.value = await api<Book>(`/api/projects/${id}/brand`)
+    const [now, said] = await Promise.all([api<Book>(`/api/projects/${id}/brand`), api<Comments>(`/api/projects/${id}/comments`)])
+    book.value = now
+    comments.value = said
   } catch {
     missing.value = true
   }
@@ -62,14 +67,18 @@ const progressOf = (heading: string) => book.value?.progress.find(p => p.section
 const hasDecisions = computed(() => book.value?.sections.some(s => s.decisions.length) ?? false)
 
 const removing = ref<number | null>(null)
-const edit = (decision: Decision) => {
+// `taking` is the proposal whose text the owner is about to use: saving closes it.
+const taking = ref<Thread | null>(null)
+const edit = (decision: Decision, proposal: Thread | null = null) => {
   removing.value = null
   editing.value = decision.n
-  draft.value = decision.text
+  taking.value = proposal
+  draft.value = proposal?.text ?? decision.text
   why.value = ''
 }
+const writes = computed(() => !!book.value && book.value.access !== 'admin-read')
 const save = (decision: Decision) => act(async () => {
-  await api(`/api/projects/${id}/decisions/${decision.n}`, { method: 'PUT', body: { text: draft.value, why: decision.status === 'approved' ? why.value : undefined } })
+  await api(`/api/projects/${id}/decisions/${decision.n}`, { method: 'PUT', body: { text: draft.value, why: decision.status === 'approved' ? why.value : undefined, proposal: taking.value?.id } })
   editing.value = null
 })
 // A draft goes at once. An approved decision asks why first: the reason goes under Changes in the file.
@@ -255,9 +264,8 @@ async function importFile() {
         >
           <label class="grid gap-1 text-sm font-medium">
             {{ t('book.handTo', { section: sectionName(section.heading) }) }}
-            <select
+            <SelectField
               v-model="delegate[section.heading]"
-              class="h-8 border border-default bg-default px-2 text-sm"
               required
             >
               <option value="" />
@@ -268,7 +276,7 @@ async function importFile() {
               >
                 {{ member.name }}
               </option>
-            </select>
+            </SelectField>
           </label>
           <UButton
             type="submit"
@@ -295,6 +303,13 @@ async function importFile() {
             data-testid="decision"
           >
             <template v-if="editing === decision.n">
+              <p
+                v-if="taking"
+                class="mb-2 text-sm text-muted"
+                data-testid="taking"
+              >
+                {{ t('comments.taking', { name: taking.author }) }}
+              </p>
               <UTextarea
                 v-model="draft"
                 class="w-full"
@@ -458,6 +473,57 @@ async function importFile() {
                 </div>
               </div>
             </template>
+            <CommentThreads
+              :project-id="id"
+              :threads="comments.decisions[decision.n] ?? []"
+              :decision="decision"
+              :writes="writes"
+              @take="edit(decision, $event)"
+            />
+          </li>
+        </ul>
+      </section>
+
+      <section
+        v-if="writes || comments.book.length"
+        class="mt-8"
+        data-testid="comments-book"
+      >
+        <h2 class="font-serif text-h3">
+          {{ t('comments.bookTitle') }}
+        </h2>
+        <p class="mt-1 max-w-[66ch] text-sm text-muted">
+          {{ t('comments.bookText') }}
+        </p>
+        <CommentThreads
+          :project-id="id"
+          :threads="comments.book"
+          :writes="writes"
+        />
+      </section>
+
+      <section
+        v-if="comments.gone.length"
+        class="mt-8"
+        data-testid="comments-gone"
+      >
+        <h2 class="font-serif text-h3">
+          {{ t('comments.gone') }}
+        </h2>
+        <p class="mt-1 max-w-[66ch] text-sm text-muted">
+          {{ t('comments.goneText') }}
+        </p>
+        <ul class="mt-3 space-y-4">
+          <li
+            v-for="thread in comments.gone"
+            :key="thread.id"
+          >
+            <span class="font-serif font-semibold">D{{ thread.decision }}</span>
+            <CommentThread
+              class="mt-1"
+              :project-id="id"
+              :thread="thread"
+            />
           </li>
         </ul>
       </section>

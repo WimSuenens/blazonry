@@ -2,10 +2,11 @@
 // Drives one journey of the feature map against a launched instance and writes the proof.
 //   node .claude/skills/verify-blazonry/scripts/drive.mjs <run-id> <journey>
 // Journeys: home, marketing-locales, onboarding, projects, key-slots, account, interview-accept, interview-edit,
-// interview-skip-why, context, delegation, brand-book, brand-language, presentation, export, logo, icons, own-icons, templates, review, agent-stream. `real-model` and `interview-failures` need an instance launched with VERIFY_MODEL (see their comments). `onboarding` runs first on a fresh instance: it makes the people the other journeys sign in as.
+// interview-skip-why, context, delegation, brand-book, brand-language, comments, presentation, export, logo, icons, own-icons, templates, review, agent-stream. `real-model` and `interview-failures` need an instance launched with VERIFY_MODEL (see their comments). `onboarding` runs first on a fresh instance: it makes the people the other journeys sign in as.
 // Exit 0 when every assertion held.
 import { chromium, firefox, webkit } from '@playwright/test'
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -1361,6 +1362,152 @@ journeys['brand-language'] = {
         await page.getByText(line).scrollIntoViewIfNeeded()
         await snap(`4-change-${language}`)
       }
+    }, { as: 'owner' })
+  }
+}
+
+// The people of a project talk about the brand book; the owner decides.
+journeys.comments = {
+  feature: 'comments',
+  entry: 'browser: a project\'s /brand ("Comment" at a decision, "Use this text"), as the owner, a collaborator and the administrator',
+  async run(ctx) {
+    needPerson('owner')
+    needPerson('admin')
+    await inBrowser(ctx, async (page, snap, t) => {
+      const projectId = await newProject(page, ctx, `Comments ${stamp}`)
+      await page.getByLabel('Email address').fill(mail(`mia-${Date.now()}`))
+      await page.getByRole('button', { name: 'Create a link' }).click()
+      const url = await link(page)
+      const brand = `${ctx.url}/projects/${projectId}/brand`
+      const markdown = async () => (await page.request.get(`${ctx.url}/api/projects/${projectId}/brand.md`)).text()
+      const put = (text, replace = false) => page.request.post(`${ctx.url}/api/projects/${projectId}/brand`, { headers: { origin: ctx.url }, data: { text, replace } })
+      assert.ok((await put(fullBook(await markdown()))).ok())
+      await page.goto(brand)
+      await page.getByTestId('approve-all').click()
+      await page.getByText('Status approved, version 1, in English.').waitFor()
+      const mia = await t.device()
+      await joinOn(mia, url, 'Mia Member', u => u.pathname.startsWith(`/projects/${projectId}`))
+      await mia.page.goto(brand)
+      const at = (p, n) => p.getByTestId('decision').filter({ has: p.getByText(`D${n}`, { exact: true }) }).first()
+      const said = (p, n) => at(p, n).getByTestId('comment')
+
+      // The member comments, and proposes another text; the field starts with the text of the decision.
+      await at(mia.page, 1).getByRole('button', { name: 'Comment on D1' }).click()
+      await mia.page.getByLabel('Your comment').fill('Who is this for?\nI miss the riders.')
+      await snap('1-writing', mia.page)
+      await mia.page.getByRole('button', { name: 'Place the comment' }).click()
+      await said(mia.page, 1).getByText('I miss the riders.').waitFor()
+      await at(mia.page, 2).getByRole('button', { name: 'Comment on D2' }).click()
+      await mia.page.getByLabel('Another text for this decision').check()
+      const field = mia.page.getByLabel('Your text for this decision')
+      assert.equal(await field.inputValue(), 'Decision 2 of Audience.')
+      await field.fill('Daily riders in Ghent.')
+      await mia.page.getByRole('button', { name: 'Place the proposal' }).click()
+      await said(mia.page, 2).getByText('Proposes this text').waitFor()
+      const whole = mia.page.getByTestId('comments-book')
+      await whole.getByRole('button', { name: 'Comment', exact: true }).click()
+      await mia.page.getByLabel('Your comment').fill('Nothing about our opening hours yet.')
+      await mia.page.getByRole('button', { name: 'Place the comment' }).click()
+      await whole.getByTestId('comment').waitFor()
+      assert.equal(await mia.page.getByRole('button', { name: 'Use this text' }).count(), 0, 'a member can take a proposal over')
+      assert.equal(await mia.page.getByRole('button', { name: 'Edit' }).count(), 0, 'a member can edit a decision')
+      await snap('2-member', mia.page)
+
+      // Their own words can be changed until somebody answers.
+      await said(mia.page, 1).getByRole('button', { name: 'Change' }).click()
+      await mia.page.getByLabel('Change what you wrote').fill('Who is this for? I miss the daily riders.')
+      await mia.page.getByRole('button', { name: 'Save' }).click()
+      await said(mia.page, 1).getByText('edited').waitFor()
+
+      await page.goto(brand)
+      await said(page, 1).getByRole('button', { name: 'Answer' }).click()
+      await page.getByLabel('Your answer').fill('For them too. Good point.')
+      await page.getByRole('button', { name: 'Place the answer' }).click()
+      await said(page, 1).getByTestId('reply').getByText('For them too.').waitFor()
+      await snap('3-answered')
+      await mia.page.reload()
+      await said(mia.page, 1).getByTestId('reply').getByText('(owner)').waitFor()
+      assert.equal(await said(mia.page, 1).getByRole('button', { name: 'Change' }).count(), 0, 'an answered comment can still be changed')
+
+      // The owner takes the proposal over through the ordinary field, with the ordinary reason.
+      await said(page, 2).getByRole('button', { name: 'Use this text' }).click()
+      await page.getByTestId('taking').getByText('A proposal by Mia Member.').waitFor()
+      assert.equal(await page.getByLabel('Edit').inputValue(), 'Daily riders in Ghent.')
+      await page.getByLabel('Edit').fill('Daily riders in Ghent and Bruges.')
+      assert.ok(await page.getByRole('button', { name: 'Save' }).isDisabled(), 'an approved decision changes without a reason')
+      await page.getByLabel('Why does it change?').fill('Mia knows them.')
+      await snap('4-taking')
+      await page.getByRole('button', { name: 'Save' }).click()
+      await at(page, 2).getByText('1 closed comment').click()
+      await at(page, 2).getByTestId('taken').waitFor()
+      await at(page, 2).getByText('The text was: “Decision 2 of Audience.”').waitFor()
+      assert.match(await markdown(), /^- D2 \[draft\] Daily riders in Ghent and Bruges\.$/m)
+      await snap('5-taken')
+
+      // Somebody writes about a text that is gone by then: the page says so and shows the new one.
+      await at(mia.page, 2).getByRole('button', { name: 'Comment on D2' }).click()
+      await mia.page.getByLabel('Your comment').fill('Why not Antwerp?')
+      await mia.page.getByRole('button', { name: 'Place the comment' }).click()
+      await mia.page.getByRole('alert').getByText('This decision changed while you were writing.').waitFor()
+      await at(mia.page, 2).getByText('Daily riders in Ghent and Bruges.').waitFor()
+      await snap('6-changed-meanwhile', mia.page)
+      await mia.page.getByRole('button', { name: 'Place the comment' }).click()
+      await said(mia.page, 2).getByText('Why not Antwerp?').waitFor()
+
+      // Closed and opened again; removed with an answer under it, which stays.
+      await said(mia.page, 1).getByRole('button', { name: 'Close' }).click()
+      await at(mia.page, 1).getByText('1 closed comment').click()
+      await at(mia.page, 1).getByRole('button', { name: 'Open again' }).click()
+      await said(mia.page, 1).getByRole('button', { name: 'Remove' }).first().click()
+      await said(mia.page, 1).getByText('Remove this for good?').waitFor()
+      await snap('7-sure', mia.page)
+      await said(mia.page, 1).getByRole('button', { name: 'Remove' }).first().click()
+      await said(mia.page, 1).getByText('This comment was removed.').waitFor()
+      await said(mia.page, 1).getByTestId('reply').getByText('For them too.').waitFor()
+
+      // A decision that goes takes its comments to a place of their own.
+      await page.reload()
+      await at(page, 2).getByRole('button', { name: 'Remove' }).last().waitFor()
+      const drop = await page.request.delete(`${ctx.url}/api/projects/${projectId}/decisions/2`, { headers: { origin: ctx.url }, data: {} })
+      assert.ok(drop.ok(), await drop.text())
+      await page.reload()
+      const gone = page.getByTestId('comments-gone')
+      await gone.getByText('Why not Antwerp?').waitFor()
+      await gone.getByText('Written about an earlier text: “Daily riders in Ghent and Bruges.”').waitFor()
+      await snap('8-gone')
+
+      // None of it is in a file that leaves the project.
+      const secret = /Antwerp|For them too|opening hours/
+      assert.doesNotMatch(await markdown(), secret)
+      const shown = await page.request.get(`${ctx.url}/api/projects/${projectId}/presentation.html`)
+      assert.ok(shown.ok())
+      assert.doesNotMatch(await shown.text(), secret)
+      const zip = path.join(ctx.out, 'bundle.zip')
+      fs.writeFileSync(zip, await (await page.request.get(`${ctx.url}/api/projects/${projectId}/bundle.zip`)).body())
+      const inside = execFileSync('unzip', ['-p', zip], { maxBuffer: 1e9 }).toString('utf8')
+      assert.ok(inside.includes('Decision 3 of Positioning.'), 'the folder was not read')
+      assert.doesNotMatch(inside, secret)
+
+      // The administrator with a grant reads, and only reads. Somebody outside sees nothing.
+      const admin = await t.device('admin')
+      const api = `${ctx.url}/api/projects/${projectId}/comments`
+      assert.equal((await admin.page.request.get(api)).status(), 404)
+      assert.ok((await page.request.post(`${ctx.url}/api/projects/${projectId}/grant`, { headers: { origin: ctx.url } })).ok())
+      await admin.page.goto(brand)
+      await admin.page.getByText('Why not Antwerp?').waitFor()
+      for (const name of ['Comment', 'Answer', 'Close', 'Remove']) assert.equal(await admin.page.getByRole('button', { name, exact: true }).count(), 0, `the administrator sees ${name}`)
+      assert.equal((await admin.page.request.post(api, { headers: { origin: ctx.url }, data: { decision: null, kind: 'comment', text: 'x' } })).status(), 403)
+      await snap('9-administrator', admin.page)
+
+      // In Dutch and French, and on a phone.
+      for (const locale of ['nl', 'fr']) {
+        await page.goto(`${ctx.url}/${locale}/projects/${projectId}/brand`)
+        await page.getByTestId('comments-gone').waitFor()
+        await snap(`10-${locale}`)
+      }
+      await page.setViewportSize({ width: 390, height: 844 })
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'the page scrolls sideways on a phone')
+      await snap('11-phone')
     }, { as: 'owner' })
   }
 }

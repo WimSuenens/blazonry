@@ -643,6 +643,46 @@
     "asked": "Marquer comme vérifiée",
     "askedOne": "Marquer {number} comme vérifiée"
   },
+  "comments": {
+    "add": "Commenter",
+    "addTo": "Commenter {n}",
+    "kind": "Que voulez-vous dire ?",
+    "kinds": {
+      "comment": "Un commentaire",
+      "proposal": "Un autre texte pour cette décision"
+    },
+    "label": {
+      "comment": "Votre commentaire",
+      "proposal": "Votre texte pour cette décision"
+    },
+    "send": {
+      "comment": "Publier le commentaire",
+      "proposal": "Publier la proposition"
+    },
+    "owner": "propriétaire",
+    "edited": "modifié",
+    "edit": "Modifier",
+    "change": "Modifiez ce que vous avez écrit",
+    "proposes": "Propose ce texte",
+    "earlier": "Écrit à propos d’un texte précédent : « {text} »",
+    "replaced": "Le texte était : « {text} »",
+    "take": "Utiliser ce texte",
+    "taking": "Une proposition de {name}. Modifiez-la si besoin, puis enregistrez.",
+    "taken": "Repris dans la charte.",
+    "reply": "Répondre",
+    "replyLabel": "Votre réponse",
+    "replySend": "Publier la réponse",
+    "close": "Clore",
+    "reopen": "Rouvrir",
+    "closed": "{count} commentaire clos | {count} commentaires clos",
+    "deleted": "Ce commentaire a été supprimé.",
+    "sure": "Supprimer définitivement ?",
+    "removeNow": "Supprimer",
+    "bookTitle": "Sur la charte dans son ensemble",
+    "bookText": "Il manque quelque chose, ou votre remarque ne concerne pas une seule décision ? Tout le projet la lit.",
+    "gone": "Sur des décisions supprimées",
+    "goneText": "Ces décisions ne sont plus dans la charte, ou ont un autre texte après une importation."
+  },
   "context": {
     "title": "Contexte",
     "intro": "Dites à Blazonry ce que vous savez déjà de l'entreprise. L'entretien recommande des réponses à partir de cela et de vos décisions précédentes, et de rien d'autre.",

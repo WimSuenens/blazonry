@@ -86,6 +86,7 @@ export const ERRORS: Record<'nl' | 'fr', Record<string, string>> = {
     'Too many attempts. Wait a minute.': 'Te veel pogingen. Wacht een minuut.',
     'User not found': 'Gebruiker niet gevonden',
     'You cannot remove your last passkey.': 'Je kunt je laatste passkey niet verwijderen.',
+    'You read this project with the owner\'s permission. You cannot comment.': 'Je leest dit project met toestemming van de eigenaar. Je kunt niet reageren.',
     'You read this project with the owner\'s permission. You cannot interview.': 'Je leest dit project met toestemming van de eigenaar. Je kunt niet interviewen.'
   },
   fr: {
@@ -170,6 +171,7 @@ export const ERRORS: Record<'nl' | 'fr', Record<string, string>> = {
     'Too many attempts. Wait a minute.': 'Trop de tentatives. Attendez une minute.',
     'User not found': 'Utilisateur introuvable',
     'You cannot remove your last passkey.': 'Vous ne pouvez pas supprimer votre dernière clé d’accès.',
+    'You read this project with the owner\'s permission. You cannot comment.': 'Vous lisez ce projet avec l’autorisation du propriétaire. Vous ne pouvez pas commenter.',
     'You read this project with the owner\'s permission. You cannot interview.': 'Vous lisez ce projet avec l’accord du propriétaire. Vous ne pouvez pas mener l’entretien.'
   }
 }

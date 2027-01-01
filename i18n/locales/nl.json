@@ -643,6 +643,46 @@
     "asked": "Markeer als nagevraagd",
     "askedOne": "Markeer {number} als nagevraagd"
   },
+  "comments": {
+    "add": "Reageren",
+    "addTo": "Reageren op {n}",
+    "kind": "Wat wil je zeggen?",
+    "kinds": {
+      "comment": "Een opmerking",
+      "proposal": "Een andere tekst voor deze beslissing"
+    },
+    "label": {
+      "comment": "Je opmerking",
+      "proposal": "Je tekst voor deze beslissing"
+    },
+    "send": {
+      "comment": "Plaats de opmerking",
+      "proposal": "Plaats het voorstel"
+    },
+    "owner": "eigenaar",
+    "edited": "aangepast",
+    "edit": "Aanpassen",
+    "change": "Pas aan wat je schreef",
+    "proposes": "Stelt deze tekst voor",
+    "earlier": "Geschreven bij een eerdere tekst: “{text}”",
+    "replaced": "De tekst was: “{text}”",
+    "take": "Gebruik deze tekst",
+    "taking": "Een voorstel van {name}. Pas het aan waar je wilt en bewaar het dan.",
+    "taken": "Overgenomen in het merkboek.",
+    "reply": "Antwoorden",
+    "replyLabel": "Je antwoord",
+    "replySend": "Plaats het antwoord",
+    "close": "Afsluiten",
+    "reopen": "Opnieuw openen",
+    "closed": "{count} afgesloten reactie | {count} afgesloten reacties",
+    "deleted": "Deze reactie is verwijderd.",
+    "sure": "Dit definitief verwijderen?",
+    "removeNow": "Verwijder",
+    "bookTitle": "Over het merkboek als geheel",
+    "bookText": "Ontbreekt er iets, of hoort je opmerking niet bij één beslissing? Iedereen in het project leest mee.",
+    "gone": "Over geschrapte beslissingen",
+    "goneText": "Deze beslissingen staan niet meer in het merkboek, of kregen door een import een andere tekst."
+  },
   "context": {
     "title": "Context",
     "intro": "Vertel Blazonry wat je al over het bedrijf weet. Het interview doet aanbevelingen op basis hiervan en van je eerdere beslissingen, en op niets anders.",
