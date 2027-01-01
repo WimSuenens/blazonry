@@ -3,7 +3,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { DatabaseSync } from 'node:sqlite'
-import { addDecision, serializeDoc, setList, skeleton } from '../../server/interview/brand'
+import { addDecision, editDecision, serializeDoc, setList, skeleton } from '../../server/interview/brand'
 import { bundle } from '../../server/presentation/bundle'
 import { reviewFiles, reviewsOf, saveReview } from '../../server/presentation/project-reviews'
 import { checkWeb, visibleLines, webColours } from '../../server/review/check-web'
@@ -82,6 +82,15 @@ describe('the measured checks', () => {
     const [f] = failing(piece('Replace first, then repair.'))
     expect(f).toMatchObject({ severity: 'major', decisions: [6] })
     expect(f!.fix).toContain('Repair first, then replace.')
+  })
+
+  it('look for the line itself, not for the label and the quotation marks around it', () => {
+    for (const text of ['Core line: "Repair first, then replace."', 'Kernzin: “Repair first, then replace.”', 'Ligne clé : « Repair first, then replace. »']) {
+      const d = fullBook('en', false)
+      editDecision(d, 6, text, '')
+      expect(failing(piece('Our promise. Repair first, then replace. Come in.'), d), text).toEqual([])
+      expect(failing(piece('Replace first.'), d)[0]!.fix, text).toBe('Put the core line in, spelled exactly: “Repair first, then replace.”.')
+    }
   })
 
   it('fail a name that is spelled another way, as a blocker', () => {

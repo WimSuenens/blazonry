@@ -1,6 +1,7 @@
 <script setup lang="ts">
 definePageMeta({ layout: 'workshop' })
 const { t } = useI18n()
+const inWords = useServerText()
 const localePath = useLocalePath()
 const id = String(useRoute().params.id)
 
@@ -147,7 +148,7 @@ const remove = () => act('remove', async () => {
             {{ s.name }}
           </h2>
           <p class="text-sm text-muted">
-            {{ t('icons.source') }}: {{ s.source }}
+            {{ t('icons.source') }}{{ t('colon') }} {{ s.source }}
           </p>
           <template v-if="overview.canEdit">
             <UButton
@@ -174,7 +175,7 @@ const remove = () => act('remove', async () => {
             data-testid="icon-result"
           >
             <p v-if="!results[s.prefix]!.measured">
-              {{ t('icons.notMeasured', { why: results[s.prefix]!.reason }) }}
+              {{ t('icons.notMeasured', { why: inWords(results[s.prefix]!.reason ?? '') }) }}
             </p>
             <template v-else>
               <p data-testid="icon-measured">

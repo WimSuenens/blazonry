@@ -36,6 +36,7 @@ const begin = async () => {
   await directed(!!decided, start)
 }
 const sectionName = (heading: string) => t(`sections.${sectionKey(heading)}`)
+const inWords = useServerText()
 const stop = computed(() => (error.value ? explainStop(error.value) : null))
 const hasProgress = computed(() => state.value?.mine.touched ?? false)
 // The topics this person answers. During the interview only the one in hand is shown.
@@ -230,7 +231,7 @@ const stuck = computed(() => started.value && !busy.value && !stop.value && !rou
         role="alert"
         color="error"
         :title="t('interview.stopped')"
-        :description="stop.kind === 'key' ? t('interview.keyRefused') : stop.text"
+        :description="stop.kind === 'key' ? t('interview.keyRefused') : inWords(stop.text)"
       />
       <UButton
         v-if="stop && !busy"

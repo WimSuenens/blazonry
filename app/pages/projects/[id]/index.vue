@@ -64,7 +64,7 @@ const revoke = (invitationId: string) => act(() => api(`/api/invitations/${invit
         {{ project.name }}
       </h1>
       <p class="mt-1 text-sm text-muted">
-        {{ t('projects.owner') }}: {{ project.owner.name }}
+        {{ t('projects.owner') }}{{ t('colon') }} {{ project.owner.name }}
       </p>
       <UAlert
         v-if="project.access === 'admin-read'"
@@ -82,7 +82,7 @@ const revoke = (invitationId: string) => act(() => api(`/api/invitations/${invit
       >
         <template v-if="journey.next">
           <p class="text-sm text-muted">
-            {{ t('journey.nextLabel') }}: {{ t(`journey.step.${journey.next}`) }}
+            {{ t('journey.nextLabel') }}{{ t('colon') }} {{ t(`journey.step.${journey.next}`) }}
           </p>
           <h2 class="mt-1 font-serif text-h2">
             {{ t(`journey.next.${journey.next}.title`) }}

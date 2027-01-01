@@ -1047,6 +1047,18 @@ journeys['brand-book'] = {
       assert.match(issues, /Line \d+/)
       assert.equal(await page.getByTestId('imported').count(), 0)
       await snap('3-refused')
+      for (const [locale, button, line] of [['nl', 'Het bestand importeren', /Regel \d+: besl[a-z]+ D1 komt twee keer voor/], ['fr', 'Importer le fichier', /Ligne \d+\u00A0: la décision D1 apparaît deux fois/]]) {
+        await page.goto(`${ctx.url}/${locale}/projects/${projectId}/brand`)
+        await page.waitForLoadState('networkidle')
+        await page.locator('input[type=file]').setInputFiles({ name: 'brand.md', mimeType: 'text/markdown', buffer: Buffer.from(broken) })
+        await page.locator('form').filter({ hasText: button }).getByRole('checkbox').check()
+        await page.getByRole('button', { name: button }).click()
+        await page.getByTestId('import-issues').waitFor()
+        assert.match(await page.getByTestId('import-issues').textContent(), line)
+        await snap(`3-refused-${locale}`)
+      }
+      await page.goto(`${ctx.url}/projects/${projectId}/brand`)
+      await page.waitForLoadState('networkidle')
       const [last] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name: 'Export brand.md' }).click()])
       assert.equal(fs.readFileSync(await last.path(), 'utf8'), exported, 'a refused import changed the book')
     }, { as: 'owner' })
@@ -1433,6 +1445,17 @@ journeys.logo = {
       assert.match(refusal, /not in the palette/)
       assert.match(refusal, /<style>/)
       await snap('2-refused')
+      // The same refusal in the language of the page, with its reasons.
+      for (const [locale, says, reason] of [['nl', 'Dit logo komt niet door de controle: ', 'kleur #FF0000 staat niet in het palet van brand.md'], ['fr', 'Ce logo ne passe pas le contrôle\u00A0: ', 'la couleur #FF0000 n’est pas dans la palette de brand.md']]) {
+        await page.goto(`${ctx.url}/${locale}/projects/${projectId}/logo`)
+        await page.waitForLoadState('networkidle')
+        await primary.locator('input[type=file]').setInputFiles({ name: 'logo.svg', mimeType: 'image/svg+xml', buffer: Buffer.from(svg('#FF0000')) })
+        const said = (await primary.getByTestId('logo-error').textContent()).trim()
+        assert.ok(said.startsWith(says) && said.includes(reason), `${locale}: ${said}`)
+        await snap(`2-refused-${locale}`)
+      }
+      await page.goto(`${ctx.url}/projects/${projectId}/logo`)
+      await page.waitForLoadState('networkidle')
       await pickFile({ name: 'logo.svg', mimeType: 'image/svg+xml', buffer: Buffer.from(svg('#1D1B16')) })
       await primary.getByText('Uploaded by you').waitFor()
       assert.match(await page.getByTestId('logo-status').innerText(), /Your own file/)
@@ -1652,7 +1675,7 @@ journeys.templates = {
       const projectId = await newProject(page, ctx, `Templates ${stamp}`)
       await page.goto(`${ctx.url}/projects/${projectId}/brand`)
       const exported = await (await page.request.get(`${ctx.url}/api/projects/${projectId}/brand.md`)).text()
-      await page.getByLabel('Choose a brand.md file').setInputFiles({ name: 'brand.md', mimeType: 'text/markdown', buffer: Buffer.from(fullBook(exported)) })
+      await page.getByLabel('Choose a brand.md file').setInputFiles({ name: 'brand.md', mimeType: 'text/markdown', buffer: Buffer.from(fullBook(exported).replace('Decision 5 of Core message.', 'Core line: "Say it once."')) })
       await page.getByRole('button', { name: 'Import the file' }).click()
       await page.getByTestId('imported').waitFor()
       await page.getByRole('button', { name: 'Approve all 11 drafts' }).click()
@@ -1688,6 +1711,8 @@ journeys.templates = {
       for (const type of Object.keys(wanted)) {
         const file = `${type}-v1.html`
         const html = await (await page.request.get(`${base}/templates/${file}`)).text()
+        assert.ok(!html.includes('Core line'), `${file} shows the label of the core line`)
+        if (type === 'slide') assert.ok(html.includes('>Say it once.<'), 'the slides do not show the core line')
         assert.match(html, />example</, `${file} is not labelled example`)
         assert.doesNotMatch(html.replaceAll('xmlns="http://www.w3.org/2000/svg"', ''), /<script|https?:\/\//, `${file} loads or runs something`)
         fs.writeFileSync(path.join(folder, 'templates', file), html)
@@ -1758,7 +1783,7 @@ journeys.review = {
       const projectId = await newProject(page, ctx, `Review ${stamp}`)
       await page.goto(`${ctx.url}/projects/${projectId}/brand`)
       const exported = await (await page.request.get(`${ctx.url}/api/projects/${projectId}/brand.md`)).text()
-      await page.getByLabel('Choose a brand.md file').setInputFiles({ name: 'brand.md', mimeType: 'text/markdown', buffer: Buffer.from(fullBook(exported)) })
+      await page.getByLabel('Choose a brand.md file').setInputFiles({ name: 'brand.md', mimeType: 'text/markdown', buffer: Buffer.from(fullBook(exported).replace('Decision 5 of Core message.', 'Core line: "Say it once."')) })
       await page.getByRole('button', { name: 'Import the file' }).click()
       await page.getByTestId('imported').waitFor()
       await page.getByRole('button', { name: 'Approve all 11 drafts' }).click()
@@ -1772,7 +1797,7 @@ journeys.review = {
       await snap('1-empty')
 
       await page.getByTestId('review-title').fill('Spring flyer')
-      await page.getByTestId('review-text').fill(`Decision 5 of Core message. Visit ${name.toUpperCase()} today!`)
+      await page.getByTestId('review-text').fill(`Say it once. Visit ${name.toUpperCase()} today!`)
       await page.getByTestId('review-run').click()
       await page.getByTestId('review-result').waitFor({ timeout: 240000 })
       const model = ctx.state.model !== 'scripted'
@@ -1792,7 +1817,7 @@ journeys.review = {
       await snap('2-text')
 
       // An HTML file: its colours and fonts are measured, and the plugin's palette check says the same.
-      const flyer = '<p style="color:#123456;font-family:Arial">Decision 5 of Core message. </p>'
+      const flyer = '<p style="color:#123456;font-family:Arial">Say it once. </p>'
       const file = path.join(ctx.out, 'flyer.html')
       fs.writeFileSync(file, flyer)
       ctx.artifacts.push('flyer.html')

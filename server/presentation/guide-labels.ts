@@ -48,7 +48,7 @@ export const GUIDE = {
     noLogo: 'Aucun fichier de logo ne fait encore partie de ce guide.', rgb: 'RVB', copy: 'Copier la valeur hexadécimale', copied: 'Copié', contrast: 'Contraste de chaque paire', pair: 'Paire', ratio: 'Rapport', grade: 'Usage',
     any: 'Texte de toute taille', large: 'Grand texte (24 px ou plus) et éléments d’interface seulement', never: 'Pas une paire de texte, décoration seulement',
     swatches: 'Couleurs', specimen: 'Aa Bb Cc 0123456789', licence: 'Licence', frame: 'Cadre au rapport décidé : voir la décision ci-dessus.',
-    iconsTitle: 'Icônes', iconGrid: 'Grille : {size} px.', iconStroke: 'Trait : {stroke} px.', iconNever: 'N’étirez jamais une icône, ne la remplissez pas, ne changez pas son trait.', iconLine: 'Icons: {set}, {licence}, {source}', ownIcons: 'Icônes propres : un concept dessiné à partir du livre de marque. Un designer doit les terminer.',
+    iconsTitle: 'Icônes', iconGrid: 'Grille : {size} px.', iconStroke: 'Trait : {stroke} px.', iconNever: 'N’étirez jamais une icône, ne la remplissez pas, ne changez pas son trait.', iconLine: 'Icônes : {set}, {licence}, {source}', ownIcons: 'Icônes propres : un concept dessiné à partir du livre de marque. Un designer doit les terminer.',
     noTemplates: 'Aucun modèle ne fait encore partie de ce guide.', templatesIntro: 'Modèles faits à partir de cette marque. Chaque fichier est un exemple pour commencer ; son texte est marqué exemple.',
     checkIntro: 'Une question par décision. Répondez oui ou non pour la pièce que vous avez sous les yeux. Rien n’est enregistré.',
     q: {

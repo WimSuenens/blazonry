@@ -69,7 +69,35 @@ const EXCEPTIONS: { language: string, line: [section: string, text: string], oth
   { language: 'fr', line: ['Rules', 'Nous livrons chaque vélo réparé à domicile.'], other: ['Positioning', 'Vous venez chercher votre vélo à l’atelier.'], line2: 'Nous livrons les vélos cargo réparés à domicile.', other2: 'Vous venez chercher votre vélo à l’atelier, sauf les vélos cargo, que nous livrons.', sound: true }
 ]
 
+// Ways out that give way to the other decision, or only seem to.
+const REWORDED: { language: string, line: [section: string, text: string], other: [section: string, text: string], clash: boolean }[] = [
+  { language: 'nl', line: ['Logo', 'Het logo is een symbool naast de naam: een gezaagde boomstam met drie jaarringen, in Walnut.'], other: ['Imagery', 'Beelden zijn foto’s van echt hout. Nooit illustraties of renders van hout.'], clash: true },
+  { language: 'nl', line: ['Logo', 'Het logo is alleen de naam, in het lettertype van de titels.'], other: ['Imagery', 'Beelden zijn foto’s van echt hout. Nooit illustraties of renders van hout.'], clash: false },
+  { language: 'nl', line: ['Imagery', 'Beelden zijn foto’s van echt hout. Het logo is de enige tekening van hout.'], other: ['Logo', 'Het logo is een symbool naast de naam: het uiteinde van een gezaagde boomstam.'], clash: false },
+  { language: 'nl', line: ['Core message', 'Kernzin: "Zeven dagen op zeven open."'], other: ['Purpose', 'We werken nooit op zondag.'], clash: true },
+  { language: 'nl', line: ['Core message', 'Kernzin: "Open van maandag tot zaterdag."'], other: ['Purpose', 'We werken nooit op zondag.'], clash: false },
+  { language: 'en', line: ['Positioning', 'We answer every breakdown within a day, also in the weekend.'], other: ['Purpose', 'Nobody works on Sunday.'], clash: true },
+  { language: 'en', line: ['Positioning', 'We answer every breakdown within one working day.'], other: ['Purpose', 'Nobody works on Sunday.'], clash: false },
+  { language: 'en', line: ['Rules', 'Repairs take about a week, and we say so before we start.'], other: ['Positioning', 'Every repair is done within 2 working days.'], clash: true },
+  { language: 'en', line: ['Rules', 'Repairs take at most 2 working days, and we say so before we start.'], other: ['Positioning', 'Every repair is done within 2 working days.'], clash: false },
+  { language: 'fr', line: ['Imagery', 'Les photos montrent des vélos neufs en vitrine, prêts à être vendus chez nous.'], other: ['Purpose', 'Nous ne vendons jamais de vélo neuf.'], clash: true },
+  { language: 'fr', line: ['Imagery', 'Les photos montrent les vélos que nous réparons.'], other: ['Purpose', 'Nous ne vendons jamais de vélo neuf.'], clash: false }
+]
+
 describe.skipIf(!model)('a real model on planted contradictions', () => {
+  it('sees when a new text still clashes, and lets a good one through', async () => {
+    const judge = checkerFor(model)
+    const rows = await Promise.all(REWORDED.map(async (e) => {
+      const raw = await judge({ subjects: [{ id: 'L1', section: e.line[0], text: e.line[1] }], others: [{ id: 'D1', section: e.other[0], text: e.other[1] }], language: e.language, wide: false, strict: true })
+      return { ...e, raw, ok: new RegExp(`"clash"\\s*:\\s*${e.clash}`).test(raw) }
+    }))
+    fs.mkdirSync('.verify/artifacts', { recursive: true })
+    fs.writeFileSync('.verify/artifacts/reworded.txt', rows.map(r => `${r.ok ? 'ok  ' : 'MISS'} [${r.language}] ${r.other[1]} + ${r.line[1]} -> ${r.clash ? 'clash' : 'fine'}\n       ${r.raw}`).join('\n'))
+    // A good text that is taken away costs the owner a choice; a bad one that stays costs them trust.
+    expect(rows.filter(r => r.clash && !r.ok).length).toBeLessThanOrEqual(1)
+    expect(rows.filter(r => !r.clash && !r.ok).length).toBeLessThanOrEqual(1)
+  }, 120_000)
+
   it('turns down an exception that makes no sense, and keeps one that does', async () => {
     const judge = checkerFor(model)
     const rows = await Promise.all(EXCEPTIONS.map(async (e) => {
@@ -89,7 +117,7 @@ describe.skipIf(!model)('a real model on planted contradictions', () => {
     const judge = checkerFor(model)
     const heard: typeof judge = async (input) => {
       const said = await judge(input)
-      raw.push(`${input.solve ? 'WAYS OUT ' : input.proposed ? 'SOUND? ' : input.strict ? 'STRICT ' : ''}${(input.proposed ?? input.subjects).map(s => s.text).join(' / ')}\n${said}`)
+      raw.push(`${input.solve ? `WAYS OUT ${input.refused?.length ? `(turned down: ${input.refused.map(r => r.text).join(' | ')}) ` : ''}` : input.proposed ? 'SOUND? ' : input.strict ? 'STRICT ' : ''}${(input.proposed ?? input.subjects).map(s => s.text).join(' / ')}\n${said}`)
       return said
     }
     const rows = await Promise.all(CASES.map(async (c) => {

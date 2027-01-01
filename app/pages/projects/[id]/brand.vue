@@ -30,6 +30,7 @@ const delegate = reactive<Record<string, string>>({})
 const file = ref('')
 const replace = ref(false)
 // What went wrong with a file is said beside its button. A new key gives an empty button.
+const inWords = useServerText()
 const importError = ref('')
 const chooser = ref(0)
 const issues = ref<{ line: number, message: string }[]>([])
@@ -114,7 +115,7 @@ async function importFile() {
   } catch (e) {
     const failure = e as { data?: { statusMessage?: string, data?: { issues?: { line: number, message: string }[] } } }
     issues.value = failure.data?.data?.issues ?? []
-    importError.value = failure.data?.statusMessage ?? t('book.importFailed')
+    importError.value = failure.data?.statusMessage ? inWords(failure.data.statusMessage) : t('book.importFailed')
   }
 }
 </script>
@@ -205,7 +206,7 @@ async function importFile() {
           v-if="book.fonts.length"
           class="mt-3"
         >
-          {{ t('book.fonts') }}: {{ book.fonts.map(f => `${f.role} ${f.family}`).join(', ') }}
+          {{ t('book.fonts') }}{{ t('colon') }} {{ book.fonts.map(f => `${f.role} ${f.family}`).join(', ') }}
         </p>
       </section>
 
@@ -535,7 +536,7 @@ async function importFile() {
             v-for="issue in issues"
             :key="`${issue.line}-${issue.message}`"
           >
-            {{ t('book.line', { line: issue.line }) }}: {{ issue.message }}
+            {{ t('book.line', { line: issue.line }) }}{{ t('colon') }} {{ inWords(issue.message) }}
           </li>
         </ul>
       </section>

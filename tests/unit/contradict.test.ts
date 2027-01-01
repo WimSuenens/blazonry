@@ -80,6 +80,7 @@ describe('the comparison of a topic', () => {
   it('reads each new line against the book and the later lines, once more as a whole, and names a pair once', async () => {
     const asked: string[] = []
     const judge: Judge = async (input) => {
+      if (input.strict) return '{"clash":false}'
       asked.push(`${input.wide ? 'wide ' : ''}${input.subjects.map(s => s.id)} | ${input.others.map(o => o.id)}`)
       return input.wide ? '{"found":[]}' : found()
     }
@@ -115,6 +116,8 @@ describe('the comparison of a topic', () => {
     const run = async (strict: string, first = '{"found":[]}', b: Item[] = [LOGO], l = rule) => {
       asked.length = 0
       return findContradictions({ lines: [l], book: b, palette: [], language: 'en' }, async (input) => {
+        // The same question about a way out: that one is fine here.
+        if (input.strict && ![...b, l].every(i => [...input.others, ...input.subjects].some(x => x.text === i.text) || i.id === 'D9')) return '{"clash":false}'
         if (input.strict) asked.push([...input.others, ...input.subjects].map(i => i.id).join())
         return input.strict ? strict : input.solve ? '{"options":[{"keep":"D3","changes":[{"id":"L1","text":"Never an illustration of wood, except the logo."}]}]}' : first
       })
@@ -169,6 +172,30 @@ describe('the comparison of a topic', () => {
     for (const unclear of ['throw', 'Perhaps.', '{"sound":"yes"}']) expect(await run(unclear)).toEqual(['D4'])
     asked.length = 0
     expect(await run('{"sound":false}', [one])).toEqual(['D4'])
+    expect(asked).toEqual([])
+  })
+  it('takes away a new text that still clashes, and asks once more with the reason', async () => {
+    const other = { keep: 'L1', changes: [{ id: 'D4', text: 'Somebody works every day.' }] }
+    const way = (text: string) => ({ keep: 'D4', changes: [{ id: 'L1', text }] })
+    const asked: string[] = []
+    const run = async (again: string, stillClashes = (text: string) => text.includes('seven days')) => {
+      asked.length = 0
+      return (await findContradictions({ lines: [line('We come every day.')], book, palette: [], language: 'en' }, async (input) => {
+        if (input.solve) asked.push(contradictionPrompt(input))
+        if (input.solve) return JSON.stringify({ options: [way(again), other] })
+        if (input.strict) return JSON.stringify({ why: 'Seven days hold a Sunday.', clash: input.subjects.some(i => stillClashes(i.text)) })
+        return input.wide ? '{"found":[]}' : found({ options: [way('We come seven days a week.'), other] })
+      })).conflicts[0]!.options
+    }
+    // The good one stays, the bad one is replaced, and the one that is kept is not offered twice.
+    expect(await run('We come Monday to Saturday.')).toEqual([other, way('We come Monday to Saturday.')])
+    expect(asked).toHaveLength(1)
+    expect(asked[0]).toContain('turned down:\n- We come seven days a week. (Seven days hold a Sunday.)')
+    // Wrong twice is not offered, and it is asked once more only.
+    expect(await run('We are there seven days.')).toEqual([other])
+    expect(asked).toHaveLength(1)
+    // Nothing turned down: no extra question.
+    expect(await run('x', () => false)).toEqual([way('We come seven days a week.'), other])
     expect(asked).toEqual([])
   })
   it('reads what Haiku 5.5 really answered: a section in brackets before the text, and ways out in the form of a finding', async () => {

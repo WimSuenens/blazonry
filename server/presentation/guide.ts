@@ -4,7 +4,7 @@ import type { Doc } from '../interview/brand'
 import type { Assets } from './project-icons'
 import { specimenRow } from './project-icons'
 import { ownRow } from './project-own-icons'
-import { BASE_CSS, esc, fontLines, fontStack, langOf, sectionNameIn, theme, wordmarkOf } from './render'
+import { BASE_CSS, colonIn, esc, fontLines, fontStack, langOf, sectionNameIn, theme, wordmarkOf } from './render'
 import type { EmbeddedFonts } from './render'
 import { GUIDE } from './guide-labels'
 import { fill } from './labels'
@@ -75,11 +75,11 @@ export function renderGuide(doc: Doc, fonts: EmbeddedFonts = { css: '', notes: [
   for (const [i, a] of f.colours.entries()) for (const b of f.colours.slice(i + 1)) pairs.push({ a: a.role, b: b.role, ratio: contrastRatio(a.hex, b.hex) })
   pairs.sort((x, y) => y.ratio - x.ratio)
   const grade = (ratio: number) => ratio >= 4.5 ? g.any : ratio >= 3 ? g.large : g.never
-  const swatches = f.colours.map(c => `<div class="sw"><div class="chipcol" style="background:${c.hex}"></div><div class="info"><b>${esc(c.name)}</b>${esc(c.role)}<br>${c.hex} · ${esc(g.rgb)} ${rgb(c.hex)}<br><button type="button" data-copy="${c.hex}" data-done="${esc(g.copied)}" aria-label="${esc(`${g.copy}: ${c.name} ${c.hex}`)}">${esc(g.copy)}</button></div></div>`).join('')
+  const swatches = f.colours.map(c => `<div class="sw"><div class="chipcol" style="background:${c.hex}"></div><div class="info"><b>${esc(c.name)}</b>${esc(c.role)}<br>${c.hex} · ${esc(g.rgb)} ${rgb(c.hex)}<br><button type="button" data-copy="${c.hex}" data-done="${esc(g.copied)}" aria-label="${esc(`${g.copy}${colonIn(lang)} ${c.name} ${c.hex}`)}">${esc(g.copy)}</button></div></div>`).join('')
   const table = pairs.length
     ? `<table><caption class="small">${esc(g.contrast)}</caption><thead><tr><th>${esc(g.pair)}</th><th>${esc(g.ratio)}</th><th>${esc(g.grade)}</th></tr></thead><tbody>${pairs.map(p => `<tr><td>${esc(p.a)} / ${esc(p.b)}</td><td>${shownRatio(p.ratio)}</td><td>${esc(grade(p.ratio))}</td></tr>`).join('')}</tbody></table>`
     : ''
-  const specimens = f.fonts.map(x => `<div class="spec"><p class="small" style="margin:0">${esc(x.role)} · ${esc(x.family)} · ${esc(g.licence)}: ${esc(x.licence)}</p><span class="a" style="font-family:${esc(fontStack([x], /./, 'system-ui, sans-serif'))}">${esc(g.specimen)}</span></div>`).join('')
+  const specimens = f.fonts.map(x => `<div class="spec"><p class="small" style="margin:0">${esc(x.role)} · ${esc(x.family)} · ${esc(g.licence)}${colonIn(lang)} ${esc(x.licence)}</p><span class="a" style="font-family:${esc(fontStack([x], /./, 'system-ui, sans-serif'))}">${esc(g.specimen)}</span></div>`).join('')
   const icon = f.icons.find(i => i.source !== 'custom') ?? f.icons[0]
   const library = icon && icon.source !== 'custom'
   const icons = icon

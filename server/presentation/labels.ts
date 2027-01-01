@@ -67,7 +67,7 @@ export const WORDS = {
     colours: 'Couleurs', contrast: 'Contraste de chaque paire', pair: 'Paire', ratio: 'Rapport', allowed: 'Usage permis',
     any: 'Texte de toute taille', large: 'Grand texte (24 px ou plus) et éléments d’interface seulement', never: 'Jamais du texte, décoration seulement',
     embedded: 'Intégrées à ce fichier : {families}.', type: 'Typographie', specimen: 'Aa Bb Cc 0123456789', licence: 'Licence', notEmbedded: 'Les polices ne sont pas intégrées à ce fichier. Un appareil sans {families} affiche une police système du même genre.',
-    icons: 'Icons: {set}, {licence}, {source}', ownIcons: 'Icônes propres : un concept dessiné à partir du livre de marque. Un designer doit les terminer.', example: 'Les phrases d’exemple et les maquettes rejoignent le guide de style, une fois la marque approuvée. Elles sont hors de cette approbation.',
+    icons: 'Icônes : {set}, {licence}, {source}', ownIcons: 'Icônes propres : un concept dessiné à partir du livre de marque. Un designer doit les terminer.', example: 'Les phrases d’exemple et les maquettes rejoignent le guide de style, une fois la marque approuvée. Elles sont hors de cette approbation.',
     section: 'Rubrique', status: 'Statut', statusDraft: 'brouillon', statusApproved: 'approuvé',
     how: 'L’approbation se fait dans Blazonry, par les propriétaires. Pour proposer un changement, utilisez « {give} » dans cette page, téléchargez le fichier et renvoyez-le au propriétaire. Le fichier n’approuve rien par lui-même.',
     prev: 'Diapositive précédente', next: 'Diapositive suivante', slides: 'Diapositives', progress: 'Progression'

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 definePageMeta({ layout: 'workshop' })
 const { t } = useI18n()
+const inWords = useServerText()
 const id = String(useRoute().params.id)
 
 interface Overview { canEdit: boolean, status: string | null, variants: string[], files: { variant: string, origin: string }[], concepts: { id: string, direction: string, idea: string }[], background: string }
@@ -211,7 +212,7 @@ const src = (kind: string, ref: string) => `/api/projects/${id}/logo/${kind}/${r
           class="mt-2 text-sm"
           role="status"
         >
-          {{ t('logo.failed', { direction: `${f.id} · ${t(`logo.direction.${f.direction}`)}`, why: f.problems.join('; ') }) }}
+          {{ t('logo.failed', { direction: `${f.id} · ${t(`logo.direction.${f.direction}`)}`, why: f.problems.map(inWords).join('; ') }) }}
         </p>
         <ul class="mt-4 grid gap-6 sm:grid-cols-3">
           <li

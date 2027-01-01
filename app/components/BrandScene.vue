@@ -375,7 +375,7 @@ const listed = computed(() => (Object.entries(props.scene.parts) as [Part, NonNu
             :key="part"
             class="border-t border-default py-2 wrap-break-word"
           >
-            <span class="font-medium">D{{ p.n }}, {{ naming(part) }}:</span> <BrandText :text="p.text" />
+            <span class="font-medium">D{{ p.n }}, {{ naming(part) }}{{ t('colon') }}</span> <BrandText :text="p.text" />
           </li>
         </ul>
       </details>
