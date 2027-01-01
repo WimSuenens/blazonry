@@ -1,9 +1,9 @@
-// The templates Blazonry offers: five types, each with two or three fixed layouts. A layout is a list of sections (a post, a page,
+// The templates Blazonry offers: seven types, each with two or three fixed layouts. A layout is a list of sections (a post, a page,
 // a slide) and each section a list of blocks, positioned as fractions of the section. The same blocks draw the lo-fi mockup the
 // owner judges and place the content of the HTML file that is built, so what was chosen is what is made.
 
 export type Kind = 'title' | 'text' | 'logo' | 'image' | 'box' | 'line'
-export type Role = 'logo' | 'headline' | 'kicker' | 'body' | 'fact' | 'cta' | 'contact' | 'image' | 'field' | 'rule' | 'quote' | 'attribution' | 'name' | 'job' | 'recipient' | 'letter' | 'company' | 'number'
+export type Role = 'logo' | 'headline' | 'kicker' | 'body' | 'fact' | 'cta' | 'contact' | 'image' | 'field' | 'rule' | 'quote' | 'attribution' | 'name' | 'job' | 'recipient' | 'letter' | 'company' | 'number' | 'heading' | 'subtitle' | 'details' | 'table' | 'terms' | 'section'
 export type Fill = 'primary' | 'accent' | 'text' | 'background'
 
 export interface Block { kind: Kind, role: Role, x: number, y: number, w: number, h: number, size?: number, fill?: Fill, align?: 'left' | 'center' | 'right' }
@@ -14,7 +14,7 @@ export interface TemplateType { id: TypeId, format: 'html', office?: readonly Of
 // The files for an Office program, next to the HTML: one to work in and one to start from.
 export type Office = 'pptx' | 'potx' | 'docx' | 'dotx'
 
-export const TYPES = ['social-square', 'onepager', 'letter', 'email-signature', 'slide'] as const
+export const TYPES = ['social-square', 'onepager', 'letter', 'quote', 'report', 'email-signature', 'slide'] as const
 export type TypeId = (typeof TYPES)[number]
 
 const b = (kind: Kind, role: Role, x: number, y: number, w: number, h: number, extra: Partial<Block> = {}): Block => ({ kind, role, x, y, w, h, ...extra })
@@ -22,7 +22,12 @@ const b = (kind: Kind, role: Role, x: number, y: number, w: number, h: number, e
 const post = (id: string, blocks: Block[]): Layout => ({ id, sections: [{ id: 'post', width: 1080, height: 1080, blocks }] })
 const page = (id: string, blocks: Block[]): Layout => ({ id, sections: [{ id: 'page', width: 794, height: 1123, blocks }] })
 const sig = (id: string, blocks: Block[]): Layout => ({ id, sections: [{ id: 'signature', width: 500, height: 200, blocks }] })
-const letter = (id: string, first: Block[], next: Block[]): Layout => ({ id, sections: [{ id: 'page', width: 794, height: 1123, blocks: first }, { id: 'next', width: 794, height: 1123, blocks: next }] })
+const paper = (id: string, first: Block[], next: Block[]): Layout => ({ id, sections: [{ id: 'page', width: 794, height: 1123, blocks: first }, { id: 'next', width: 794, height: 1123, blocks: next }] })
+const cover = (id: string, first: Block[], next: Block[]): Layout => ({ id, sections: [{ ...paper(id, first, next).sections[0]!, id: 'cover' }, paper(id, first, next).sections[1]!] })
+// The page after the first: the name on top, the number of the page at the bottom.
+const around = (align: 'left' | 'center', fill: Fill, inside: Block[]): Block[] => [b('text', 'kicker', 0.11, align === 'left' ? 0.05 : 0.045, 0.78, 0.03, { size: 0.0105, align }), ...inside, b('line', 'rule', 0.11, 0.92, 0.78, 0.0015, { fill }), b('text', 'number', 0.11, 0.93, 0.78, 0.03, { size: 0.0105, align })]
+const nextPage = (align: 'left' | 'center', fill: Fill) => around(align, fill, [b('text', 'body', 0.11, align === 'left' ? 0.12 : 0.14, 0.78, 0.6, { size: 0.0125 })])
+const contentPage = (align: 'left' | 'center', fill: Fill) => around(align, fill, [b('text', 'section', 0.11, 0.12, 0.78, 0.5, { size: 0.0125 }), b('box', 'table', 0.11, 0.64, 0.78, 0.2, { size: 0.0125 })])
 const slide = (id: string, sections: [string, Block[]][]): Layout => ({ id, sections: sections.map(([name, blocks]) => ({ id: name, width: 1280, height: 720, blocks })) })
 
 export const CATALOGUE: Record<TypeId, TemplateType> = {
@@ -51,8 +56,28 @@ export const CATALOGUE: Record<TypeId, TemplateType> = {
     office: ['docx', 'dotx'],
     size: 'A4, portrait',
     layouts: [
-      letter('A', [b('logo', 'logo', 0.11, 0.05, 0.34, 0.05), b('text', 'contact', 0.55, 0.05, 0.34, 0.05, { size: 0.0105, align: 'right' }), b('text', 'recipient', 0.55, 0.16, 0.34, 0.07, { size: 0.0125 }), b('text', 'letter', 0.11, 0.28, 0.78, 0.5, { size: 0.0125 }), b('line', 'rule', 0.11, 0.92, 0.78, 0.0015, { fill: 'primary' }), b('text', 'company', 0.11, 0.93, 0.78, 0.03, { size: 0.0105 })], [b('text', 'kicker', 0.11, 0.05, 0.5, 0.03, { size: 0.0105 }), b('text', 'body', 0.11, 0.12, 0.78, 0.6, { size: 0.0125 }), b('line', 'rule', 0.11, 0.92, 0.78, 0.0015, { fill: 'primary' }), b('text', 'number', 0.11, 0.93, 0.3, 0.03, { size: 0.0105 })]),
-      letter('B', [b('logo', 'logo', 0.3, 0.045, 0.4, 0.055, { align: 'center' }), b('line', 'rule', 0.11, 0.125, 0.78, 0.0015, { fill: 'accent' }), b('text', 'recipient', 0.11, 0.17, 0.34, 0.07, { size: 0.0125 }), b('text', 'letter', 0.11, 0.29, 0.78, 0.5, { size: 0.0125 }), b('text', 'contact', 0.11, 0.915, 0.78, 0.02, { size: 0.0105, align: 'center' }), b('text', 'company', 0.11, 0.935, 0.78, 0.02, { size: 0.0105, align: 'center' })], [b('text', 'kicker', 0.11, 0.045, 0.78, 0.03, { size: 0.0105, align: 'center' }), b('text', 'body', 0.11, 0.14, 0.78, 0.6, { size: 0.0125 }), b('text', 'number', 0.11, 0.92, 0.78, 0.03, { size: 0.0105, align: 'center' })])
+      paper('A', [b('logo', 'logo', 0.11, 0.05, 0.34, 0.05), b('text', 'contact', 0.55, 0.05, 0.34, 0.05, { size: 0.0105, align: 'right' }), b('text', 'recipient', 0.55, 0.16, 0.34, 0.07, { size: 0.0125 }), b('text', 'letter', 0.11, 0.28, 0.78, 0.5, { size: 0.0125 }), b('line', 'rule', 0.11, 0.92, 0.78, 0.0015, { fill: 'primary' }), b('text', 'company', 0.11, 0.93, 0.78, 0.03, { size: 0.0105 })], [b('text', 'kicker', 0.11, 0.05, 0.5, 0.03, { size: 0.0105 }), b('text', 'body', 0.11, 0.12, 0.78, 0.6, { size: 0.0125 }), b('line', 'rule', 0.11, 0.92, 0.78, 0.0015, { fill: 'primary' }), b('text', 'number', 0.11, 0.93, 0.3, 0.03, { size: 0.0105 })]),
+      paper('B', [b('logo', 'logo', 0.3, 0.045, 0.4, 0.055, { align: 'center' }), b('line', 'rule', 0.11, 0.125, 0.78, 0.0015, { fill: 'accent' }), b('text', 'recipient', 0.11, 0.17, 0.34, 0.07, { size: 0.0125 }), b('text', 'letter', 0.11, 0.29, 0.78, 0.5, { size: 0.0125 }), b('text', 'contact', 0.11, 0.915, 0.78, 0.02, { size: 0.0105, align: 'center' }), b('text', 'company', 0.11, 0.935, 0.78, 0.02, { size: 0.0105, align: 'center' })], [b('text', 'kicker', 0.11, 0.045, 0.78, 0.03, { size: 0.0105, align: 'center' }), b('text', 'body', 0.11, 0.14, 0.78, 0.6, { size: 0.0125 }), b('text', 'number', 0.11, 0.92, 0.78, 0.03, { size: 0.0105, align: 'center' })])
+    ]
+  },
+  'quote': {
+    id: 'quote',
+    format: 'html',
+    office: ['docx', 'dotx'],
+    size: 'A4, portrait',
+    layouts: [
+      paper('A', [b('logo', 'logo', 0.11, 0.05, 0.34, 0.05), b('text', 'contact', 0.55, 0.05, 0.34, 0.05, { size: 0.0105, align: 'right' }), b('title', 'heading', 0.11, 0.15, 0.78, 0.05, { size: 0.03 }), b('text', 'details', 0.11, 0.22, 0.4, 0.07, { size: 0.0125 }), b('text', 'recipient', 0.55, 0.22, 0.34, 0.07, { size: 0.0125 }), b('box', 'table', 0.11, 0.33, 0.78, 0.25, { size: 0.0125 }), b('text', 'terms', 0.11, 0.63, 0.78, 0.22, { size: 0.0125 }), b('line', 'rule', 0.11, 0.92, 0.78, 0.0015, { fill: 'primary' }), b('text', 'company', 0.11, 0.93, 0.78, 0.03, { size: 0.0105 })], nextPage('left', 'primary')),
+      paper('B', [b('logo', 'logo', 0.3, 0.045, 0.4, 0.055, { align: 'center' }), b('line', 'rule', 0.11, 0.125, 0.78, 0.0015, { fill: 'accent' }), b('text', 'recipient', 0.11, 0.17, 0.34, 0.07, { size: 0.0125 }), b('title', 'heading', 0.11, 0.27, 0.78, 0.05, { size: 0.03 }), b('text', 'details', 0.11, 0.33, 0.5, 0.07, { size: 0.0125 }), b('box', 'table', 0.11, 0.42, 0.78, 0.25, { size: 0.0125 }), b('text', 'terms', 0.11, 0.69, 0.78, 0.2, { size: 0.0125 }), b('text', 'contact', 0.11, 0.915, 0.78, 0.02, { size: 0.0105, align: 'center' }), b('text', 'company', 0.11, 0.935, 0.78, 0.02, { size: 0.0105, align: 'center' })], nextPage('center', 'accent'))
+    ]
+  },
+  'report': {
+    id: 'report',
+    format: 'html',
+    office: ['docx', 'dotx'],
+    size: 'A4, portrait',
+    layouts: [
+      cover('A', [b('logo', 'logo', 0.11, 0.05, 0.34, 0.05), b('box', 'field', 0.11, 0.3, 0.78, 0.24, { fill: 'primary' }), b('title', 'heading', 0.16, 0.34, 0.68, 0.1, { size: 0.036 }), b('text', 'subtitle', 0.16, 0.45, 0.68, 0.05, { size: 0.0145 }), b('line', 'rule', 0.11, 0.92, 0.78, 0.0015, { fill: 'primary' }), b('text', 'company', 0.11, 0.93, 0.78, 0.03, { size: 0.0105 })], contentPage('left', 'primary')),
+      cover('B', [b('logo', 'logo', 0.3, 0.045, 0.4, 0.055, { align: 'center' }), b('title', 'heading', 0.11, 0.36, 0.78, 0.1, { size: 0.036, align: 'center' }), b('line', 'rule', 0.11, 0.48, 0.78, 0.0015, { fill: 'accent' }), b('text', 'subtitle', 0.11, 0.5, 0.78, 0.05, { size: 0.0145, align: 'center' }), b('text', 'company', 0.11, 0.935, 0.78, 0.02, { size: 0.0105, align: 'center' })], contentPage('center', 'accent'))
     ]
   },
   'email-signature': {

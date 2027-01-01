@@ -46,14 +46,15 @@ export function builtTemplates(store: Store, projectId: string, doc: Doc, fontsC
   const w = WORDS[lang]
   const links: TemplateLink[] = []
   const files: BuiltFile[] = []
+  const mark = markOf(store, projectId, doc)
   for (const c of choices) {
     const layout = layoutOf(c.type, c.layout)!
     const name = fileName(c.type, f.version, f.status !== 'approved')
-    files.push({ name, data: buildTemplate({ doc, type: c.type, layout, fontsCss, logo }) })
+    files.push({ name, data: buildTemplate({ doc, type: c.type, layout, fontsCss, logo, mark }) })
     const office = CATALOGUE[c.type].office ?? []
     for (const kind of office) {
-      const input = { doc, layout, mark: markOf(store, projectId, doc), template: kind === 'potx' || kind === 'dotx', bold: boldOf(store, projectId) }
-      files.push({ name: officeName(c.type, f.version, f.status !== 'approved', kind), data: c.type === 'slide' ? buildPptx(input) : buildDocx(input) })
+      const input = { doc, layout, mark, template: kind === 'potx' || kind === 'dotx', bold: boldOf(store, projectId) }
+      files.push({ name: officeName(c.type, f.version, f.status !== 'approved', kind), data: c.type === 'slide' ? buildPptx(input) : buildDocx({ ...input, type: c.type }) })
     }
     layout.sections.forEach(section => files.push({ name: `mockups/${c.type}-${c.layout}-${section.id}.svg`, data: mockupSvg(section, lang) }))
     links.push({ file: name, label: `${w.types[c.type]} · ${w.layouts[`${c.type}-${c.layout}`]}`, format: CATALOGUE[c.type].format.toUpperCase() })

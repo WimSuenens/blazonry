@@ -217,6 +217,12 @@ const mockup = (type: string, layout: string, section: string) => `/api/projects
           />
           {{ t('templates.office.preparing') }}
         </p>
+        <p
+          v-else-if="type.id === 'email-signature' && type.chosen && overview.withoutLogo && !preparing"
+          class="mt-3 max-w-[66ch] text-sm text-muted"
+        >
+          {{ t('templates.office.signatureWithoutLogo') }}
+        </p>
         <div
           v-else-if="type.chosen?.office.length"
           class="mt-3 max-w-[66ch] text-sm"

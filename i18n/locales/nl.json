@@ -868,7 +868,7 @@
     "remove": "Verwijderen",
     "chosen": "Gebouwd uit het huidige merkboek:",
     "mockupAlt": "Schets van de indeling {layout}, {section}",
-    "rules": "De tekst in een template is als voorbeeld gelabeld. Alleen kleuren en lettertypes uit het merkboek komen voor. De e-mailhandtekening heeft geen logobeeld: voeg het toe in je e-mailprogramma.",
+    "rules": "De tekst in een template is als voorbeeld gelabeld. Alleen kleuren en lettertypes uit het merkboek komen voor. Open de e-mailhandtekening, selecteer ze en kopieer ze naar de instellingen van je e-mailprogramma.",
     "office": {
       "pptx": "Download het PowerPoint-bestand",
       "potx": "Download het PowerPoint-sjabloon",
@@ -877,12 +877,15 @@
       "fonts": "Installeer eerst de lettertypes. Zonder die bestanden tonen Word en PowerPoint andere letters.",
       "getFonts": "Download de lettertypes",
       "withoutLogo": "Het logo zit nog niet in deze bestanden: de naam staat er in letters. De eigenaar voegt het toe door deze pagina te openen.",
-      "preparing": "De Word- en PowerPoint-bestanden worden klaargezet…"
+      "preparing": "De Word- en PowerPoint-bestanden worden klaargezet…",
+      "signatureWithoutLogo": "Het logo zit nog niet in deze handtekening: de naam staat er in letters. De eigenaar voegt het toe door deze pagina te openen."
     },
     "type": {
       "social-square": "Social post, vierkant",
       "onepager": "Eenpagina",
       "letter": "Briefpapier",
+      "quote": "Offerte",
+      "report": "Verslag",
       "email-signature": "E-mailhandtekening",
       "slide": "Dia’s"
     },
@@ -894,6 +897,10 @@
       "onepager-B": "Verhaal",
       "letter-A": "Logo links",
       "letter-B": "Logo in het midden",
+      "quote-A": "Logo links",
+      "quote-B": "Logo in het midden",
+      "report-A": "Omslag met kleurvlak",
+      "report-B": "Sobere omslag",
       "email-signature-A": "Gestapeld",
       "email-signature-B": "Naast elkaar",
       "slide-A": "Balk aan de zijkant",

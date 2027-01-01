@@ -5,6 +5,8 @@ import { inlineLogo } from '../drawing/logo'
 import { esc, fontStack, langOf } from '../presentation/render'
 import { WORDS } from './content'
 import { CATALOGUE } from './layouts'
+import { fit } from './ooxml'
+import type { Mark } from './ooxml'
 import type { Block, Fill, Layout, Office, Section, TypeId } from './layouts'
 
 // The HTML file of a template and the lo-fi mockup of a layout, made from the blocks of the layout and the brand book. A
@@ -54,7 +56,7 @@ export const scaleOf = (text: string) => (text.length > 70 ? 0.7 : text.length >
 export const officeName = (type: TypeId, version: number, draft: boolean, kind: Office) => fileName(type, version, draft).replace(/html$/, kind)
 export const fileName = (type: TypeId, version: number, draft: boolean) => `${type}-v${version}${draft ? '-draft' : ''}.html`
 
-export interface BuildInput { doc: Doc, type: TypeId, layout: Layout, fontsCss: string, logo?: string }
+export interface BuildInput { doc: Doc, type: TypeId, layout: Layout, fontsCss: string, logo?: string, mark?: Mark }
 
 // A font stack inside a style attribute: single quotes, so the attribute needs no escaping and a checker reads the family.
 const inline = (stack: string) => stack.replace(/"/g, '\'')
@@ -82,11 +84,30 @@ function blockHtml(block: Block, section: Section, input: BuildInput, p: Palette
       const colour = readableOn(p, ground)
       return `<div class="b" style="${position}display:flex;align-items:center;${align}font-family:${head};font-weight:600;line-height:1.08;font-size:${px(block.size ?? 0.08, scaleOf(text))};color:${colour};">${block.role === 'quote' ? '“' : ''}${esc(text)}${block.role === 'quote' ? '”' : ''}</div>`
     }
-    case 'kicker': case 'name': case 'job': case 'body': case 'attribution': case 'contact': case 'fact': case 'recipient': case 'company': case 'number': {
-      const text = block.role === 'kicker' ? f.name : block.role === 'name' ? w.name : block.role === 'job' ? w.job : block.role === 'attribution' ? w.attribution : block.role === 'contact' ? w.contact : block.role === 'fact' ? w.facts[index.fact++ % 3]! : block.role === 'recipient' ? w.recipient.join('\n') : block.role === 'company' ? w.company : block.role === 'number' ? `${w.number} 2` : w.body
+    case 'kicker': case 'name': case 'job': case 'body': case 'attribution': case 'contact': case 'fact': case 'recipient': case 'company': case 'number': case 'details': case 'subtitle': {
+      const text = block.role === 'kicker' ? f.name : block.role === 'name' ? w.name : block.role === 'job' ? w.job : block.role === 'attribution' ? w.attribution : block.role === 'contact' ? w.contact : block.role === 'fact' ? w.facts[index.fact++ % 3]! : block.role === 'recipient' ? w.recipient.join('\n') : block.role === 'details' ? w.details.join('\n') : block.role === 'subtitle' ? w.subtitle : block.role === 'company' ? w.company : block.role === 'number' ? `${w.number} 2` : w.body
       const colour = readableOn(p, ground)
       const weight = block.role === 'fact' || block.role === 'name' ? 600 : 400
-      return `<div class="b" style="${position}display:flex;align-items:${block.role === 'body' || block.role === 'recipient' ? 'flex-start' : 'center'};${align}${block.role === 'recipient' ? 'white-space:pre-line;' : ''}${block.align === 'center' ? 'justify-content:center;' : block.align === 'right' ? 'justify-content:flex-end;' : ''}font-family:${body};font-weight:${weight};line-height:1.35;font-size:${px(block.size ?? 0.035)};color:${colour};">${esc(text)}</div>`
+      return `<div class="b" style="${position}display:flex;align-items:${block.role === 'body' || block.role === 'recipient' || block.role === 'details' ? 'flex-start' : 'center'};${align}${block.role === 'recipient' || block.role === 'details' ? 'white-space:pre-line;' : ''}${block.align === 'center' ? 'justify-content:center;' : block.align === 'right' ? 'justify-content:flex-end;' : ''}font-family:${body};font-weight:${weight};line-height:1.35;font-size:${px(block.size ?? 0.035)};color:${colour};">${esc(text)}</div>`
+    }
+    case 'heading':
+      return `<div class="b" style="${position}display:flex;align-items:center;${block.align === 'center' ? 'justify-content:center;text-align:center;' : ''}font-family:${head};font-weight:600;line-height:1.1;font-size:${px(block.size ?? 0.03)};color:${readableOn(p, ground)};">${esc(input.type === 'quote' ? w.quote : w.report)}</div>`
+    case 'table': {
+      const colour = readableOn(p, p.paper)
+      const row = (cells: string[], style: string) => `<tr>${cells.map((cell, i) => `<td style="padding:.5em .6em;text-align:${i ? 'right' : 'left'};${style}">${esc(cell)}</td>`).join('')}</tr>`
+      const [names, ...rows] = input.type === 'quote' ? w.prices : w.figures
+      const totals = input.type === 'quote' ? w.totals.map(([name, sum], i, all) => row([name, '', '', sum], i === all.length - 1 ? `font-weight:600;border-top:2px solid ${p.primary};` : '')).join('') : ''
+      return `<div class="b" style="${position}font-family:${body};line-height:1.35;font-size:${px(block.size ?? 0.0125)};color:${colour};"><table style="width:100%;border-collapse:collapse;">${row(names!, `background:${p.primary};color:${readableOn(p, p.primary)};font-weight:600;`)}${rows.map(r => row(r, `border-bottom:1px solid ${p.ink};`)).join('')}${totals}</table>${input.type === 'report' ? `<p style="margin:.6em 0 0;">${esc(w.caption)}</p>` : ''}</div>`
+    }
+    case 'terms': case 'section': {
+      const colour = readableOn(p, ground)
+      const strong = contrastRatio(p.primary, ground) >= 4.5 ? p.primary : colour
+      const title = (text: string, size: number) => `<p style="margin:0 0 .5em;font-family:${head};font-weight:600;font-size:${size}em;color:${strong};">${esc(text)}</p>`
+      const text = `<p style="margin:0 0 1em;">${esc(w.body)}</p>`
+      const inside = block.role === 'terms'
+        ? `<p style="margin:0 0 2em;">${esc(w.terms)}</p><p style="margin:0;">${esc(w.agreed)}</p>`
+        : `${title(w.chapter, 1.6)}${text}${title(w.paragraph, 1.25)}${text}<ul style="margin:0 0 1em;padding-left:1.4em;">${w.points.map(x => `<li>${esc(x)}</li>`).join('')}</ul><p style="margin:0;padding-left:1em;border-left:3px solid ${p.primary};font-size:1.15em;">${esc(w.callout)}</p>`
+      return `<div class="b" style="${position}font-family:${body};line-height:1.45;font-size:${px(block.size ?? 0.0125)};color:${colour};">${inside}</div>`
     }
     case 'letter': {
       const colour = readableOn(p, ground)
@@ -142,7 +163,12 @@ function buildSignature(input: BuildInput, p: Palette): string {
   const body = stackFor(f.fonts, /body|text/i, 'Arial, sans-serif')
   // A link colour is used only when it reads on white, the reader's background, whatever background the brand has.
   const link = contrastRatio(p.primary, '#FFFFFF') >= 4.5 ? p.primary : p.ink
-  const mark = `<span style="font-family:${head};font-size:22px;font-weight:600;color:${link};">${esc(f.name)}</span>`
+  // The logo as a PNG inside the file: a mail program shows no SVG. The name is its text, for a reader with images off.
+  const logo = input.mark && logoReads(p, '#FFFFFF') ? input.mark : undefined
+  const size = logo ? fit(logo, { x: 0, y: 0, w: 150, h: 48 }) : undefined
+  const mark = logo && size
+    ? `<img src="data:image/png;base64,${logo.png.toString('base64')}" width="${size.w}" height="${size.h}" alt="${esc(f.name)}" style="display:block;border:0;font-family:${head};font-size:22px;font-weight:600;color:${link};">`
+    : `<span style="font-family:${head};font-size:22px;font-weight:600;color:${link};">${esc(f.name)}</span>`
   const name = `<div style="font-family:${head};font-size:18px;font-weight:600;color:${p.ink};">${esc(w.name)}</div>`
   const job = `<div style="font-family:${body};font-size:14px;color:${p.ink};">${esc(w.job)}</div>`
   const contact = `<div style="font-family:${body};font-size:14px;line-height:1.5;color:${p.ink};">${esc(w.contact.split(' · ')[0]!)}<br>${esc(w.contact.split(' · ')[1]!)}</div>`

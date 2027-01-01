@@ -91,6 +91,25 @@ async function signInOn(page, ctx, destination = null) {
   if (!destination && /\/projects\//.test(new URL(page.url()).pathname)) await page.goto(ctx.url + '/projects')
 }
 
+// Joining by an invitation link makes a passkey, and only Chromium can pretend to have a device for that. Another browser
+// has it done by a Chromium beside it, as with signing in, and goes on signed in.
+async function joinOn(device, url, name, arrived) {
+  let at = device
+  if (device.page.context().browser().browserType().name() !== 'chromium') {
+    const helper = await chromium.launch()
+    device.page.context().browser().on('disconnected', () => helper.close())
+    at = await openDevice(helper)
+    device.keep = at.keep
+  }
+  await at.page.goto(url)
+  await at.page.getByLabel('Your name').fill(name)
+  await at.page.getByRole('button', { name: 'Create the account with a passkey' }).click()
+  await at.page.waitForURL(arrived)
+  if (at === device) return
+  await device.context.addCookies(await at.context.cookies())
+  await device.page.goto(at.page.url())
+}
+
 // Runs a browser journey and keeps every interview run's response as a transcript next to the screenshots. With `as`, the
 // browser starts signed in as that person, by their passkey. The body gets `tools.device(who)` for a second browser.
 async function inBrowser(ctx, body, { as } = {}) {
@@ -1647,11 +1666,11 @@ journeys.templates = {
       await page.goto(`${ctx.url}/projects/${projectId}/export`)
       await page.getByTestId('page-templates').click()
       await page.getByTestId('template-type').first().waitFor()
-      assert.equal(await page.getByTestId('template-type').count(), 5)
+      assert.equal(await page.getByTestId('template-type').count(), 7)
       for (const img of await page.locator('[data-testid="template-type"] img').all()) assert.ok(await img.evaluate(i => i.complete && i.naturalWidth > 0), 'a mockup does not render')
       await snap('1-mockups')
 
-      const wanted = { 'social-square': 'B', 'onepager': 'A', 'letter': 'A', 'email-signature': 'B', 'slide': 'A' }
+      const wanted = { 'social-square': 'B', 'onepager': 'A', 'letter': 'A', 'quote': 'A', 'report': 'A', 'email-signature': 'B', 'slide': 'A' }
       for (const [type, layout] of Object.entries(wanted)) {
         await page.getByTestId(`layout-${type}-${layout}`).check()
         await page.getByTestId(`note-${type}`).fill(`Comment on the ${type}.`)
@@ -1676,11 +1695,14 @@ journeys.templates = {
         ctx.artifacts.push(file)
         if (palette) assert.deepEqual(palette(path.join(folder, 'templates', file), brand).problems, [], `the plugin's palette check refused ${file}`)
       }
-      if (palette) ctx.notes.push('the branding plugin\'s check-palette.mjs accepted all five HTML templates')
+      if (palette) ctx.notes.push('the branding plugin\'s check-palette.mjs accepted all seven HTML templates')
       else ctx.notes.push('NOT RUN: the branding plugin is not installed, so its palette check did not judge the templates')
+      // The signature carries the logo as an image that a mail program shows.
+      assert.match(fs.readFileSync(path.join(ctx.out, 'email-signature-v1.html'), 'utf8'), /<img src="data:image\/png;base64,/)
+
       // The Word and PowerPoint files, by their links on the page: real packages with the logo as an image.
       assert.equal(await page.getByTestId('without-logo').count(), 0, 'the logo did not become an image')
-      for (const [type, kinds] of [['letter', ['docx', 'dotx']], ['slide', ['pptx', 'potx']]]) {
+      for (const [type, kinds] of [['letter', ['docx', 'dotx']], ['quote', ['docx', 'dotx']], ['report', ['docx', 'dotx']], ['slide', ['pptx', 'potx']]]) {
         for (const kind of kinds) {
           const file = `${type}-v1.${kind}`
           const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId(`office-${type}`).locator(`a[download="${file}"]`).click()])
@@ -1689,7 +1711,7 @@ journeys.templates = {
           const office = fs.readFileSync(path.join(ctx.out, file))
           const parts = zipNames(office)
           assert.ok(parts.includes('[Content_Types].xml') && parts.some(n => n.endsWith('/media/logo.png')), `${file} has no logo`)
-          if (kind.endsWith('x') && !kind.startsWith('p')) assert.match(zipEntry(office, 'word/document.xml').toString(), /Subject of the letter/)
+          if (kind.endsWith('x') && !kind.startsWith('p')) assert.match(zipEntry(office, 'word/document.xml').toString(), { letter: /Subject of the letter/, quote: /Quote number/, report: /Title of the report/ }[type])
           if (kind === 'docx') fs.writeFileSync(path.join(ctx.out, 'logo.png'), zipEntry(office, 'word/media/logo.png'))
           fs.writeFileSync(path.join(folder, 'templates', file), office)
         }
@@ -1701,7 +1723,7 @@ journeys.templates = {
       // A browser refuses a font file that is broken.
       for (const name of zipNames(fonts).filter(n => n.endsWith('.ttf'))) await page.evaluate(async data => void await new FontFace('probe', `url(data:font/ttf;base64,${data})`).load(), zipEntry(fonts, name).toString('base64'))
       const guide = await (await page.request.get(`${base}/guide.html`)).text()
-      for (const file of ['letter-v1.docx', 'slide-v1.pptx']) assert.ok(guide.includes(`href="templates/${file}"`), `the guide does not link ${file}`)
+      for (const file of ['letter-v1.docx', 'quote-v1.docx', 'report-v1.docx', 'slide-v1.pptx']) assert.ok(guide.includes(`href="templates/${file}"`), `the guide does not link ${file}`)
       for (const type of Object.keys(wanted)) assert.ok(guide.includes(`href="templates/${type}-v1.html"`), `the guide does not link the ${type} template`)
       if (check) {
         assert.deepEqual(check(guide, brand, { guide: true, dir: folder }), [], 'the plugin\'s checker refused the guide with template links')
@@ -2001,13 +2023,20 @@ journeys.projects = {
     needPerson('owner')
     await inBrowser(ctx, async (page, snap, t) => {
       await page.getByText('You have no project yet.').waitFor()
-      // On a slow line the form waits for the script: a name typed before that would be emptied.
-      const release = await slowLine(page)
-      await page.goto(ctx.url + '/projects', { waitUntil: 'commit' })
-      await page.getByTestId('still-loading').waitFor()
-      assert.equal(await page.locator('button:enabled, input:enabled, select:enabled').count(), 0, 'something can be pressed or filled before the page answers')
-      await snap('0-still-loading')
+      // On a slow line the form waits for the script: a name typed before that would be emptied. In a browser context of its
+      // own, signed in the same way: WebKit takes the scripts of this page from its memory, where nothing holds them back.
+      const fresh = await page.context().browser().newContext({ storageState: await page.context().storageState(), viewport: page.viewportSize() })
+      const slow = await fresh.newPage()
+      const release = await slowLine(slow)
+      await slow.goto(ctx.url + '/projects', { waitUntil: 'commit' })
+      await slow.getByTestId('still-loading').waitFor()
+      assert.equal(await slow.locator('button:enabled, input:enabled, select:enabled').count(), 0, 'something can be pressed or filled before the page answers')
+      process.env.PW_TEST_SCREENSHOT_NO_FONTS_READY = '1'
+      await snap('0-still-loading', slow)
+      delete process.env.PW_TEST_SCREENSHOT_NO_FONTS_READY
       release()
+      await slow.locator('button:enabled').first().waitFor()
+      await fresh.close()
       await page.getByLabel('Name of the project').fill('Bike shop')
       await page.getByRole('button', { name: 'Create the project' }).click()
       await page.getByRole('heading', { name: 'Bike shop', level: 1 }).waitFor()
@@ -2019,11 +2048,8 @@ journeys.projects = {
       await page.getByRole('button', { name: 'Create a link' }).click()
       const url = await link(page)
       const helper = await t.device()
-      await helper.page.goto(url)
-      await helper.page.getByLabel('Your name').fill('Cas Collaborator')
-      await helper.page.getByRole('button', { name: 'Create the account with a passkey' }).click()
       // With one project an invitation leads straight into it.
-      await helper.page.waitForURL(u => u.pathname.startsWith(`/projects/${projectId}`))
+      await joinOn(helper, url, 'Cas Collaborator', u => u.pathname.startsWith(`/projects/${projectId}`))
       await helper.page.getByTestId('rail-project').waitFor()
       await snap('2-collaborator-arrives', helper.page)
       await helper.page.goto(ctx.url + '/projects')

@@ -868,7 +868,7 @@
     "remove": "Remove",
     "chosen": "Built from the current brand book:",
     "mockupAlt": "Mockup of the layout {layout}, {section}",
-    "rules": "The text in a template is labelled example. Only the colours and fonts of the brand book are used. The email signature has no logo image: add it in your email program.",
+    "rules": "The text in a template is labelled example. Only the colours and fonts of the brand book are used. Open the email signature, select it, and copy it into the settings of your email program.",
     "office": {
       "pptx": "Download the PowerPoint file",
       "potx": "Download the PowerPoint template",
@@ -877,12 +877,15 @@
       "fonts": "Install the fonts first. Without them, Word and PowerPoint show other letters.",
       "getFonts": "Download the fonts",
       "withoutLogo": "The logo is not in these files yet, so the name stands there in letters. The owner adds it by opening this page.",
-      "preparing": "Preparing the Word and PowerPoint files…"
+      "preparing": "Preparing the Word and PowerPoint files…",
+      "signatureWithoutLogo": "The logo is not in this signature yet, so the name stands there in letters. The owner adds it by opening this page."
     },
     "type": {
       "social-square": "Social post, square",
       "onepager": "One-pager",
       "letter": "Letterhead",
+      "quote": "Quote",
+      "report": "Report",
       "email-signature": "Email signature",
       "slide": "Slides"
     },
@@ -894,6 +897,10 @@
       "onepager-B": "Story",
       "letter-A": "Logo on the left",
       "letter-B": "Logo in the centre",
+      "quote-A": "Logo on the left",
+      "quote-B": "Logo in the centre",
+      "report-A": "Cover with a colour field",
+      "report-B": "Plain cover",
       "email-signature-A": "Stacked",
       "email-signature-B": "Side by side",
       "slide-A": "Bar at the side",
