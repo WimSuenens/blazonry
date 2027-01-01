@@ -9,13 +9,16 @@ import { toneLimits } from '../review/review'
 import { cleanText } from './brand'
 
 // A new line is L1, L2, ... until it has a number; a decision of the book is D1, D2, ... `locked`: this person cannot
-// reword it here, because it belongs to someone else or because a field of the book follows it.
-export interface Item { id: string, section: string, text: string, locked?: boolean }
+// reword it here, because it belongs to someone else or because a field of the book follows it. `said`: the decision is
+// itself a text the company says, such as what it does or its core line, also without quotation marks.
+export interface Item { id: string, section: string, text: string, locked?: boolean, said?: boolean }
+export const SAID = ['purpose.problem', 'core.line']
 export interface Solution { keep: string, changes: { id: string, text: string }[] }
 export interface Conflict { ids: string[], why: string, options: Solution[] }
 // `solve` holds why these decisions clash: then the judge is asked for ways out only. `proposed` holds the same decisions
-// with an exception that should make both true: then the judge says whether it does.
-export type Judge = (input: { subjects: Item[], others: Item[], language: string, wide: boolean, solve?: string, proposed?: Item[] }) => Promise<string>
+// with an exception that should make both true: then the judge says whether it does. `strict` asks one thing about one
+// pair: does the one tell you to make, do or say what the other rules out?
+export type Judge = (input: { subjects: Item[], others: Item[], language: string, wide: boolean, solve?: string, proposed?: Item[], strict?: boolean }) => Promise<string>
 
 const WHY = {
   en: { words: (n: number, max: number) => `One sentence has ${n} words, and the limit is ${max}.`, exclamation: 'One uses an exclamation mark, and the other rules it out.', banned: (w: string) => `One uses the word “${w}”, and the other rules it out.`, colour: (h: string) => `${h} is not in the palette.` },
@@ -23,12 +26,36 @@ const WHY = {
   fr: { words: (n: number, max: number) => `Une phrase compte ${n} mots, et la limite est de ${max}.`, exclamation: 'L’une utilise un point d’exclamation, l’autre l’exclut.', banned: (w: string) => `L’une utilise le mot « ${w} », l’autre l’exclut.`, colour: (h: string) => `${h} n’est pas dans la palette.` }
 }
 
-// What a decision has the brand say: the parts between quotation marks.
-const spoken = (text: string) => [...text.matchAll(/["“«]\s*([^"”»]+?)\s*["”»]/g)].map(m => m[1]!)
+// What a decision has the brand say: the parts between quotation marks, or the whole text when that is what it is.
+function spoken({ text, said }: Item): string[] {
+  const quoted = [...text.matchAll(/["“«]\s*([^"”»]+?)\s*["”»]/g)].map(m => m[1]!)
+  return quoted.length || !said ? quoted : [text.replace(/^[^:.]{2,24}:\s+/, '')]
+}
 const words = (s: string) => (s.match(/[\p{L}\p{N}][^\s]*/gu) ?? []).length
 const sentences = (s: string) => s.split(/(?<=[.!?…])\s+/)
 const banned = (text: string) => [...text.matchAll(/\b(?:never|nooit|jamais)\s*:\s*([^.;]+)/gi)].flatMap(m => m[1]!.split(/,|\s(?:and|or|en|of|et|ou)\s/)).map(w => w.replace(/["“”«»]/g, '').trim()).filter(Boolean)
 const hasWord = (text: string, word: string) => new RegExp(`(?<![\\p{L}\\p{N}])${word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`, 'iu').test(text)
+
+// A rule that names an exception is for a reader to judge, not for a count. The exception goes with the part it stands in,
+// or with what stands before it when it opens a part: "no exclamation marks except in a thank-you" leaves a limit of 18
+// words next to it as it is.
+const EXCEPTION = /\b(except|exception|behalve|uitzondering|tenzij|unless|sauf)\b/i
+function withoutExceptions(text: string): string {
+  let kept: string[][] = []
+  for (const sentence of text.split(/(?<=[.;])\s+/)) {
+    let parts: string[] = []
+    for (const part of sentence.split(/,\s+/)) {
+      const at = part.search(EXCEPTION)
+      if (at < 0) parts.push(part)
+      else if (at === 0) {
+        if (!parts.length) kept = []
+        parts = []
+      }
+    }
+    kept.push(parts)
+  }
+  return kept.map(parts => parts.join(', ')).join(' ')
+}
 
 export function countable(lines: Item[], book: Item[], palette: string[], language: string): Conflict[] {
   const say = WHY[langOf(language)]
@@ -36,15 +63,13 @@ export function countable(lines: Item[], book: Item[], palette: string[], langua
   const found: Conflict[] = []
   const add = (a: Item, b: Item, why: string) => found.push({ ids: [...new Set([a.id, b.id])], why, options: [] })
   for (const rule of all) {
-    const tone = ['Personality and tone', 'Rules'].includes(rule.section) ? toneLimits(rule.text) : {}
-    // A rule that names an exception is for a reader to judge, not for a count.
-    const strict = !/\b(except|exception|behalve|uitzondering|tenzij|unless|sauf)\b/i.test(rule.text)
+    const tone = ['Personality and tone', 'Rules'].includes(rule.section) ? toneLimits(withoutExceptions(rule.text)) : {}
     for (const line of all) {
       if (line === rule) continue
-      const said = spoken(line.text)
+      const said = spoken(line)
       const long = Math.max(0, ...said.flatMap(sentences).map(words))
-      if (tone.maxWords && strict && long > tone.maxWords) add(rule, line, say.words(long, tone.maxWords))
-      if (tone.noExclamation && strict && said.some(s => s.includes('!'))) add(rule, line, say.exclamation)
+      if (tone.maxWords && long > tone.maxWords) add(rule, line, say.words(long, tone.maxWords))
+      if (tone.noExclamation && said.some(s => s.includes('!'))) add(rule, line, say.exclamation)
       const word = banned(rule.text).find(w => said.some(s => hasWord(s, w)))
       if (word) add(rule, line, say.banned(word))
     }
@@ -67,10 +92,13 @@ Answer with one JSON object and nothing else:
 An empty list is the usual and a good answer. For a line that contradicts itself, ids holds only that id, and options holds two options with keep "both", each changing that id: one text for each of the two statements.
 A new text changes only what the conflict needs and keeps the rest and its form (a line that starts with "Core line:" and quotes a sentence still does), stays one line, and adds no fact, number, price or promise that is in neither decision. The three texts differ from each other. why and the texts never name an id such as L1: say what the decision says. Every conflict has options: it is not finished without them. The option "both" is the only one you may leave out, and often should: give it only when the exception names a concrete situation (a day, a kind of job, a place) in which one rule steps aside, so that somebody can follow both lines to the letter. "Free delivery, except on orders under 20 euro" does that. Saying both opposites in one line, joining them with "although", or an exception such as "unless the other rule applies" does not. Write why and the texts in the language of the decisions, also when these instructions are in English.`
 
-export function contradictionPrompt({ subjects, others, language, wide, solve, proposed }: Parameters<Judge>[0]): string {
+export function contradictionPrompt({ subjects, others, language, wide, solve, proposed, strict }: Parameters<Judge>[0]): string {
   const list = (items: Item[]) => items.map(i => `${i.id} [${i.section}] ${i.text}`).join('\n')
   if (proposed) {
     return `Language of the decisions: ${language}.\n\nThese contradict each other:\n${list([...subjects, ...others])}\n\nSomebody proposes an exception, so that both hold. They would then read:\n${list(proposed)}\n\nIs that sound? It is, only when all of this is true: somebody can do what every line says, to the letter, on every day and in every case; the exception names a concrete situation and does not just repeat or deny the other line; the changed line still says the main thing it said before, outside that situation; and a customer or colleague would find the line sensible. When you doubt, it is not sound.\nAnswer with one JSON object and nothing else: {"why":"<one short sentence>","sound":true|false}`
+  }
+  if (strict) {
+    return `Language of the decisions: ${language}.\n\nTwo decisions of one brand:\n${list([...subjects, ...others])}\n\nThis is a narrower question than finding contradictions, and there is no "tension" here, only yes or no. One person makes, says and does everything for this brand, the logo included, and follows every line to the letter. Does one line have them make, say or do a thing that the other line rules out?\nA logo that shows a thing is a drawing of that thing, so a line that forbids drawings or illustrations of that thing rules it out. A line that forbids illustrations in general, without naming a thing, is about the images next to a text and not about the logo: no. A line that describes what customers do asks nothing of this person: no.\nAnswer with one JSON object and nothing else: {"asks":"<what one line has them make, say or do>","forbids":"<what the other line rules out>","why":"<one sentence of at most 20 words, in the language of the decisions, without an id such as L1>","clash":true|false}`
   }
   if (solve) {
     const all = [...subjects, ...others]
@@ -108,11 +136,18 @@ function read<T extends z.ZodType>(shape: T, raw: string): z.output<T> | null {
 
 // What holds up of a model's answer; null when it cannot be read at all.
 export function parseContradictions(raw: string, items: Item[], language = 'en'): Conflict[] | null {
+  return holding(raw, items, language, 'conflict')
+}
+
+// The same for what the model named "tension": seen, quoted, and not called a conflict.
+const doubts = (raw: string, items: Item[], language: string): Conflict[] => holding(raw, items, language, 'tension') ?? []
+
+function holding(raw: string, items: Item[], language: string, verdict: 'conflict' | 'tension'): Conflict[] | null {
   const parsed = read(answer, raw)
   if (!parsed) return null
   const byId = new Map(items.map(i => [i.id, i]))
   return parsed.found.flatMap((f) => {
-    if (!f || f.verdict !== 'conflict') return []
+    if (!f || f.verdict !== verdict) return []
     const ids = [...new Set(f.ids)]
     const real = ids.every((id) => {
       const quote = plain(f.quotes[id] ?? '')
@@ -169,7 +204,17 @@ function halves({ id, text }: Item): Solution[] {
   return parts.length === 2 ? parts.map(p => ({ keep: 'both', changes: [{ id, text: `${p[0]!.toUpperCase()}${p.slice(1)}.` }] })) : []
 }
 
+// A model finds it hard to see that a rule about images reaches the logo, so that pair is always asked about by itself.
+const NEVER = /\b(no|not|never|without|geen|niet|nooit|zonder|pas|sans|aucune?|jamais)\b/i
+function logoPairs(lines: Item[], book: Item[]): string[][] {
+  const all = [...book, ...lines]
+  return all.filter(i => i.section === 'Logo').flatMap(logo => all
+    .filter(rule => ['Imagery', 'Rules'].includes(rule.section) && NEVER.test(rule.text) && [logo, rule].some(x => x.id.startsWith('L')))
+    .map(rule => [logo.id, rule.id]))
+}
+
 const LIMIT = 3
+const DOUBTS = 6
 const order = (id: string) => (id.startsWith('D') ? 0 : 1e6) + Number(id.slice(1))
 
 // `complete` is false when a part of the reading failed: then the page says that not everything was compared.
@@ -178,6 +223,7 @@ export async function findContradictions(input: { lines: Item[], book: Item[], p
   const items = [...book, ...lines]
   const found = countable(lines, book, palette, language).filter(c => c.ids.some(id => id.startsWith('L')))
   let complete = judge !== null
+  const doubted: Conflict[] = []
   if (judge) {
     const asks = lines.map((line, i) => judge({ subjects: [line], others: [...book, ...lines.slice(i + 1)], language, wide: false }))
     if (items.length > 2) asks.push(judge({ subjects: lines, others: book, language, wide: true }))
@@ -185,7 +231,23 @@ export async function findContradictions(input: { lines: Item[], book: Item[], p
       const read = result.status === 'fulfilled' ? parseContradictions(result.value, items, language) : null
       if (read) found.push(...read)
       else complete = false
+      if (result.status === 'fulfilled') doubted.push(...doubts(result.value, items, language))
     }
+    // What was seen and called a tension, and a logo next to a rule for images: one narrow question each.
+    const key = (ids: string[]) => [...ids].sort().join()
+    const known = new Set(found.map(c => key(c.ids)))
+    const pairs = new Map<string, Conflict>()
+    for (const ids of logoPairs(lines, book)) pairs.set(key(ids), { ids, why: '', options: [] })
+    for (const c of doubted) if (c.ids.length === 2) pairs.set(key(c.ids), c)
+    const open = [...pairs].filter(([k]) => !known.has(k)).slice(0, DOUBTS).map(([, c]) => c)
+    found.push(...(await Promise.all(open.map(async (c) => {
+      const parties = items.filter(i => c.ids.includes(i.id))
+      const isNew = (i: Item) => i.id.startsWith('L')
+      const raw = await judge({ subjects: parties.filter(isNew), others: parties.filter(i => !isNew(i)), language, wide: false, strict: true }).catch(() => '')
+      const said = read(z.object({ clash: z.boolean(), why: z.string().trim().min(1).max(300) }), raw)
+      if (!said) complete = false
+      return said?.clash ? [{ ...c, why: readable(said.why, language) }] : []
+    }))).flat())
   }
   const byKey = new Map<string, Conflict>()
   for (const c of found) {
@@ -214,11 +276,17 @@ export async function findContradictions(input: { lines: Item[], book: Item[], p
         const verdicts = await Promise.all(options.map(sound))
         return options.filter((_, i) => verdicts[i])
       }
-      c.options = await kept(c.options)
+      // What a script counted, a script can count again: a text that is still too long is no way out.
+      const counted = (o: Solution) => {
+        const now = parties.map(p => ({ ...p, text: o.changes.find(x => x.id === p.id)?.text ?? p.text }))
+        const key = (list: Conflict[]) => list.filter(x => [...x.ids].sort().join() === [...c.ids].sort().join())
+        return !key(countable(parties, [], palette, language)).length || !key(countable(now, [], palette, language)).length
+      }
+      c.options = await kept(c.options.filter(counted))
       if (c.options.length || parties.every(i => i.locked)) return
       const raw = await judge({ ...ask, solve: c.why }).catch(() => '')
       const byId = new Map(items.map(i => [i.id, i]))
-      c.options = await kept(waysOut(read(answered, raw)?.options ?? [], c.ids, byId))
+      c.options = await kept(waysOut(read(answered, raw)?.options ?? [], c.ids, byId).filter(counted))
       if (!c.options.length && parties.length === 1) c.options = waysOut(halves(parties[0]!), c.ids, byId)
     }))
   }

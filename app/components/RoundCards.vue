@@ -8,18 +8,14 @@ const { t, te } = useI18n()
 const OWN = -1
 const fields = reactive(props.cards.map((card) => {
   const start = card.answer ?? card.recommendation
-  const choice = card.options.findIndex(o => valueOf(o) === start || o.label === start)
+  // The owner's own words stay their own words, also when they name an option.
+  const choice = card.answer === undefined ? optionMeant(card.options, start) : card.options.findIndex(o => valueOf(o) === start || o.label === start)
   return { choice: choice >= 0 ? choice : start || !card.options.length ? OWN : null as number | null, text: choice >= 0 ? '' : start, skipped: false, hints: 0 }
 }))
 const at = ref(0)
 const card = computed(() => props.cards[at.value]!)
 const field = computed(() => fields[at.value]!)
-const recommended = (o: Option) => o.label === card.value.recommendation
-// A palette is answered with its colours and a pair with its typefaces, so the choice can be read without the picture.
-function valueOf(o: Option) {
-  if (o.fonts?.some(f => !o.label.includes(f.family))) return `${o.label} (${o.fonts.map(f => `${f.role} ${f.family}`).join(', ')})`
-  return o.colours?.length && !o.label.includes(o.colours[0]!.hex) ? `${o.label} (${o.colours.map(c => `${c.role} ${c.name} ${c.hex}`).join(', ')})` : o.label
-}
+const recommended = computed(() => optionMeant(card.value.options, card.value.recommendation))
 const answerAt = (i: number) => {
   const { choice, text } = fields[i]!
   return choice === null ? '' : choice === OWN ? text.trim() : valueOf(props.cards[i]!.options[choice]!)
@@ -102,7 +98,7 @@ function next(skipped = false) {
           <span class="min-w-0">
             <BrandText :text="option.label" />
             <span
-              v-if="recommended(option)"
+              v-if="recommended === i"
               class="block text-sm text-muted"
             >{{ t('card.recommended') }}</span>
             <FontPair

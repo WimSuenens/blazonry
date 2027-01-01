@@ -15,7 +15,8 @@ export function checkerFor(model: Model | undefined): Judge {
 }
 
 // The scripted model knows one contradiction: nobody works on Sunday, and we are there every day.
-const scriptedJudge: Judge = async ({ subjects: [line], others, wide, solve, proposed }) => {
+const scriptedJudge: Judge = async ({ subjects: [line], others, wide, solve, proposed, strict }) => {
+  if (strict) return JSON.stringify({ clash: false, why: 'The scripted model sees none.' })
   if (proposed) return JSON.stringify({ sound: true })
   if (solve) return JSON.stringify({ options: [] })
   const closed = /nobody works on sunday/i

@@ -27,7 +27,16 @@ const BOOK: Record<string, Item[]> = {
   ]
 }
 // `with` is the decision the line contradicts, 'self' for the line itself, null when nothing is wrong.
-const CASES: { language: string, section: string, text: string, with: string | null }[] = [
+const LOGO: Item[] = [{ id: 'D1', section: 'Logo', text: 'Het logo is een symbool naast de naam: het kopse uiteinde van een gezaagde boomstam met drie jaarringen in Walnut.' }]
+const IMAGERY: Item[] = [{ id: 'D1', section: 'Imagery', text: 'Photos of the yard in daylight. Never an illustration or a render of wood.' }]
+const CASES: { language: string, section: string, text: string, with: string | null, book?: Item[] }[] = [
+  { language: 'nl', section: 'Imagery', text: 'Beelden zijn foto’s van echt hout uit de zagerij. Nooit stockfoto’s, en nooit illustraties of renders van hout.', with: 'D1', book: LOGO },
+  { language: 'en', section: 'Logo', text: 'The logo is a symbol beside the name: the end of a sawn log with three growth rings.', with: 'D1', book: IMAGERY },
+  { language: 'nl', section: 'Imagery', text: 'Alleen foto’s, geen illustraties. Elk beeld toont één onderwerp en bevat geen tekst.', with: null, book: LOGO },
+  { language: 'en', section: 'Logo', text: 'The logo is a symbol beside the name: an open door in one line.', with: null, book: IMAGERY },
+  { language: 'en', section: 'Logo', text: 'The name alone, in the typeface of the headings.', with: null, book: IMAGERY },
+  { language: 'nl', section: 'Rules', text: 'Nooit tekst over een foto, en nooit een kleur buiten het palet.', with: null, book: LOGO },
+  { language: 'nl', section: 'Imagery', text: 'Nooit mensen die poseren. Nooit illustraties van gereedschap.', with: null, book: LOGO },
   { language: 'en', section: 'Positioning', text: 'We answer every breakdown within 24 hours, seven days a week.', with: 'D2' },
   { language: 'en', section: 'Core message', text: 'Core line: "A new bike, every time."', with: 'D3' },
   { language: 'en', section: 'Rules', text: 'Repairs take a week, and we say so before we start.', with: 'D4' },
@@ -80,12 +89,12 @@ describe.skipIf(!model)('a real model on planted contradictions', () => {
     const judge = checkerFor(model)
     const heard: typeof judge = async (input) => {
       const said = await judge(input)
-      raw.push(`${input.solve ? 'WAYS OUT ' : input.proposed ? 'SOUND? ' : ''}${(input.proposed ?? input.subjects).map(s => s.text).join(' / ')}\n${said}`)
+      raw.push(`${input.solve ? 'WAYS OUT ' : input.proposed ? 'SOUND? ' : input.strict ? 'STRICT ' : ''}${(input.proposed ?? input.subjects).map(s => s.text).join(' / ')}\n${said}`)
       return said
     }
     const rows = await Promise.all(CASES.map(async (c) => {
       const line: Item = { id: 'L1', section: c.section, text: c.text }
-      const { conflicts, complete } = await findContradictions({ lines: [line], book: BOOK[c.language]!, palette: [], language: c.language }, heard)
+      const { conflicts, complete } = await findContradictions({ lines: [line], book: c.book ?? BOOK[c.language]!, palette: [], language: c.language }, heard)
       const want = c.with === 'self' ? 'L1' : c.with ? `${c.with},L1` : ''
       const got = conflicts.map(x => x.ids.join())
       return { ...c, complete, ok: want ? got.includes(want) : !got.length, got, conflicts }
@@ -96,7 +105,8 @@ describe.skipIf(!model)('a real model on planted contradictions', () => {
     fs.writeFileSync('.verify/artifacts/contradictions.txt', rows.map(r => `${r.ok ? 'ok  ' : 'MISS'} [${r.language}] ${r.text} -> ${r.with ?? 'nothing'}; got ${r.got.join(' + ') || 'nothing'}${r.complete ? '' : ' (incomplete)'}${r.conflicts.map(c => `\n       ${c.why}${c.options.map(o => `\n       keep ${o.keep}: ${o.changes.map(x => `${x.id} = ${x.text}`).join(' | ')}`).join('')}`).join('')}`).join('\n'))
     expect(rows.every(r => r.complete)).toBe(true)
     expect(rows.flatMap(r => r.conflicts).filter(c => !c.options.length)).toEqual([])
-    expect(rows.filter(r => r.with && r.ok).length).toBeGreaterThanOrEqual(6)
+    expect(rows.filter(r => r.with && r.ok).length).toBeGreaterThanOrEqual(8)
+    expect(rows.filter(r => r.book && !r.ok).map(r => r.text)).toEqual([])
     expect(rows.filter(r => !r.with && !r.ok).length).toBeLessThanOrEqual(1)
   }, 120_000)
 })

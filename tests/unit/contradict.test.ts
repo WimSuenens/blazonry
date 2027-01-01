@@ -25,6 +25,19 @@ describe('what a script can count', () => {
     const old = [{ id: 'D2', section: 'Colour', text: 'Blue #0000FF for links.' }]
     expect(await count([line('Copper #b5532b fills 10%, red #FF0000 never.', 'Colour')], ['#B5532B'], 'en', old)).toMatchObject([{ ids: ['L1'], why: '#FF0000 is not in the palette.' }])
   })
+  it('the sentence on what the company does counts as said, without quotation marks', async () => {
+    const long = 'We help you find the right wood for your project from our own sawmill and timber yard in Lennik.'
+    const rule = (text: string) => [line(text, 'Personality and tone')]
+    const purpose = (said: boolean): Item[] => [{ id: 'D1', section: 'Purpose', text: long, said }]
+    expect(await count(rule('A sentence has at most 18 words.'), [], 'en', purpose(true))).toMatchObject([{ ids: ['D1', 'L1'], why: 'One sentence has 19 words, and the limit is 18.' }])
+    for (const text of ['Een zin telt hooguit 18 woorden.', 'Nooit een zin van meer dan 18 woorden.', 'Hoogstens 18 woorden per zin.', 'Une phrase compte au plus 18 mots.']) expect(await count(rule(text), [], 'nl', purpose(true)), text).toHaveLength(1)
+    expect(await count(rule('A sentence has at most 19 words.'), [], 'en', purpose(true))).toEqual([])
+    expect(await count(rule('A sentence has at most 18 words.'), [], 'en', purpose(false))).toEqual([])
+    // An exception lifts only the rule it belongs to.
+    for (const [text, n] of [['Sentences under 18 words, no exclamation marks except in a thank-you.', 1], ['At most 18 words per sentence. Only the owner may allow an exception.', 1], ['At most 18 words per sentence, except in a contract.', 0], ['At most 18 words per sentence. Except in a contract.', 0], ['Except in a contract a sentence has at most 18 words.', 0]] as const) expect(await count(rule(text), [], 'en', purpose(true)), text).toHaveLength(n)
+    // A core line in quotation marks is only what stands between them.
+    expect(await count([line('The core line on every page and every van that we have is "Repair first."', 'Core message', { said: true })])).toEqual([])
+  })
 })
 
 const found = (over: object = {}) => JSON.stringify({ found: [{
@@ -82,6 +95,43 @@ describe('the comparison of a topic', () => {
       return found({ ids: ['L1', 'D9'], quotes: { L1: 'Cheap', D9: 'Never: cheap' }, options: [{ keep: 'D9', changes: [{ id: 'L1', text: 'Core line: "Fair every day."' }] }] })
     }
     expect(await findContradictions({ lines, book, palette: [], language: 'en' }, judge)).toEqual({ complete: false, conflicts: [{ ids: ['D9', 'L1'], why: 'One uses the word “cheap”, and the other rules it out.', options: [{ keep: 'D9', changes: [{ id: 'L1', text: 'Core line: "Fair every day."' }] }] }] })
+  })
+  it('a way out of a count is offered only when the count agrees', async () => {
+    const D9 = [{ id: 'D9', section: 'Personality and tone', text: 'At most 8 words per sentence.' }]
+    const lines = [line('We bring back every bike that you ever thought was lost.', 'Purpose', { said: true })]
+    const way = (text: string) => ({ keep: 'D9', changes: [{ id: 'L1', text }] })
+    const run = async (first: string, second: string) => (await findContradictions({ lines, book: D9, palette: [], language: 'en' }, async input => (input.wide
+      ? '{"found":[]}'
+      : input.solve ? JSON.stringify({ options: [way(second)] }) : found({ ids: ['L1', 'D9'], quotes: { L1: 'every bike', D9: '8 words' }, options: [way(first)] })))).conflicts[0]!.options
+    const tooLong = 'We bring back every bike you thought was lost.'
+    expect(await run('We bring back every bike.', tooLong)).toEqual([way('We bring back every bike.')])
+    expect(await run(tooLong, 'We save every bike.')).toEqual([way('We save every bike.')])
+    expect(await run(tooLong, tooLong)).toEqual([])
+  })
+  it('asks one narrow question about a tension, and about a logo next to a rule for images', async () => {
+    const LOGO = { id: 'D3', section: 'Logo', text: 'A sawn log with three growth rings.' }
+    const rule = line('Photos of the yard. Never an illustration of wood.', 'Imagery')
+    const asked: string[] = []
+    const run = async (strict: string, first = '{"found":[]}', b: Item[] = [LOGO], l = rule) => {
+      asked.length = 0
+      return findContradictions({ lines: [l], book: b, palette: [], language: 'en' }, async (input) => {
+        if (input.strict) asked.push([...input.others, ...input.subjects].map(i => i.id).join())
+        return input.strict ? strict : input.solve ? '{"options":[{"keep":"D3","changes":[{"id":"L1","text":"Never an illustration of wood, except the logo."}]}]}' : first
+      })
+    }
+    const yes = '{"asks":"a drawn log","forbids":"drawn wood","why":"L1 rules out the log that the logo draws.","clash":true}'
+    expect(await run(yes)).toEqual({ complete: true, conflicts: [{ ids: ['D3', 'L1'], why: 'The new line rules out the log that the logo draws.', options: [{ keep: 'D3', changes: [{ id: 'L1', text: 'Never an illustration of wood, except the logo.' }] }] }] })
+    expect(asked).toEqual(['D3,L1'])
+    expect(await run('{"why":"A general ban.","clash":false}')).toEqual({ complete: true, conflicts: [] })
+    expect(await run('Perhaps.')).toEqual({ complete: false, conflicts: [] })
+    await run(yes, undefined, [LOGO], line('Photos of the yard, in daylight.', 'Imagery'))
+    expect(asked).toEqual([])
+    // A tension keeps the ways out it came with; a conflict is not asked about again.
+    const tension = found({ verdict: 'tension' })
+    expect((await run('{"why":"Sunday is a day.","clash":true}', tension, book, line('We come every day.'))).conflicts).toMatchObject([{ ids: ['D4', 'L1'], why: 'Sunday is a day.', options: [{ keep: 'D4' }, { keep: 'L1' }] }])
+    expect(asked).toEqual(['D4,L1'])
+    await run(yes, found(), book, line('We come every day.'))
+    expect(asked).toEqual([])
   })
   it('asks once more for a way out when there is none, and only about what may change', async () => {
     const asked: string[] = []
