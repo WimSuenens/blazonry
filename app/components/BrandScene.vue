@@ -4,13 +4,14 @@ import type { VNode } from 'vue'
 
 // The first encounter of a customer with the brand, next to the interview. It starts hatched and grows with every
 // decision; under it stands which decision changed what.
-export interface Variant { label: string, direction?: Direction, colours?: Scene['colours'] }
+export interface Variant { label: string, direction?: Direction, colours?: Scene['colours'], fonts?: Scene['fonts'] }
 const props = defineProps<{
   projectId: string
   scene: Scene
   // What is on the table and not written yet.
   pending: Pending[]
   pendingColours: Scene['colours']
+  pendingFonts: Scene['fonts']
   // The decisions and lines that contradict each other.
   conflict: string[]
   // The variants of a question you have to see, next to each other, and the one that is chosen.
@@ -23,8 +24,6 @@ const props = defineProps<{
 const emit = defineEmits<{ pick: [number], direction: [] }>()
 const { t } = useI18n()
 const localePath = useLocalePath()
-
-const { ready, family } = useBrandFonts(() => props.projectId, () => props.scene.fonts)
 
 // Back in time, one decision at a time.
 const steps = computed(() => stepsOf(props.scene))
@@ -45,11 +44,20 @@ function play() {
 }
 onBeforeUnmount(stop)
 
-const sheet = computed<Sheet>(() => (at.value !== null ? rewound(props.scene, at.value) : withPending(props.scene, props.pending, props.pendingColours)))
+const sheet = computed<Sheet>(() => (at.value !== null ? rewound(props.scene, at.value) : withPending(props.scene, props.pending, props.pendingColours, props.pendingFonts)))
 const conflict = computed(() => (at.value === null ? clashing(sheet.value, props.conflict, props.pending) : []))
 const guessed = computed(() => placeOf(sheet.value.parts.meet?.text))
 const picked = ref<Place | null>(null)
 const place = computed(() => picked.value ?? guessed.value)
+
+const compared = computed(() => (at.value === null ? props.variants : []).map(v => ({
+  ...v, sheet: { ...sheet.value, direction: v.direction ?? sheet.value.direction, colours: v.colours?.length ? v.colours : sheet.value.colours, fonts: v.fonts?.length ? v.fonts : sheet.value.fonts }
+})))
+const sets = computed(() => (compared.value.length ? compared.value.map(v => v.sheet.fonts) : [sheet.value.fonts]))
+const { ready, stack, missing } = useBrandFonts(() => props.projectId, () => sets.value)
+// The drawing says so when it stands in other letters than the ones that are named.
+const without = computed(() => [...new Set(sets.value.flatMap(missing))])
+const decided = computed(() => props.scene.fonts.some(f => without.value.includes(f.family)))
 
 // Letters are measured to fit, so the drawing is made again when a font arrives.
 const fonts = ref(0)
@@ -61,7 +69,7 @@ onMounted(() => {
 const logo = computed(() => (sheet.value.logo ? `/api/projects/${props.projectId}/logo/logo/primary?v=${props.scene.last}` : null))
 const penFor = (s: Sheet, tags: boolean): Pen => {
   const type = s.direction ? DIRECTION_TYPE[s.direction] : { heading: 'Inter, sans-serif', weight: 600, body: 'Inter, sans-serif' }
-  const own = s.fonts.length ? { heading: family(0)!, weight: 600, body: family(1)! } : type
+  const own = s.fonts.length ? { heading: stack(s.fonts, 'heading')!, weight: 600, body: stack(s.fonts, 'body')! } : type
   return { ...own, logo: logo.value, conflict: conflict.value, tags, say: key => t(`scene.say.${key}`), open: part => selected.value = selected.value === part ? null : part }
 }
 const Surface = (p: { place: Place, sheet: Sheet, tags: boolean, count: number }): VNode[] => surface(p.place, p.sheet, penFor(p.sheet, p.tags))
@@ -72,9 +80,6 @@ const count = computed(() => fonts.value + ready.value)
 const SLIPS: Slip[] = ['message', 'card', 'bill']
 
 const dressed = computed(() => sheet.value.colours.length > 0 && !!sheet.value.parts.colour)
-const compared = computed(() => (at.value === null ? props.variants : []).map(v => ({
-  ...v, sheet: { ...sheet.value, direction: v.direction ?? sheet.value.direction, colours: v.colours?.length ? v.colours : sheet.value.colours }
-})))
 const others = computed(() => PLACES.filter(p => p !== place.value))
 
 // Which decision did it. The first time the page opens nothing changed yet.
@@ -297,6 +302,18 @@ const listed = computed(() => (Object.entries(props.scene.parts) as [Part, NonNu
         data-testid="scene-legend"
       >
         {{ legend }}
+      </p>
+      <p
+        v-if="without.length"
+        class="text-muted"
+        data-testid="scene-letters"
+      >
+        {{ t('scene.letters', { families: without.join(', ') }) }}
+        <NuxtLink
+          v-if="owner && decided"
+          :to="localePath(`/projects/${projectId}/fonts`)"
+          class="text-primary underline underline-offset-4"
+        >{{ t('scene.addFonts') }}</NuxtLink>
       </p>
     </figcaption>
 

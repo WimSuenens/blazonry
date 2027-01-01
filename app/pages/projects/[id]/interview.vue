@@ -103,22 +103,26 @@ const pending = computed<Pending[]>(() => {
   if (asking.value) return [{ settles: [asking.value.card.id], text: asking.value.text }]
   return proposal.value ? proposal.value.decisions.map((d, i) => ({ settles: d.settles, text: clash.value?.lines[i]?.text ?? d.text })) : []
 })
-const palettes = computed(() => (asking.value?.card.options ?? []).filter(o => o.colours?.length))
+// The answers you have to see: a palette, or a pair of typefaces.
+const seen = computed(() => (asking.value?.card.options ?? []).filter(o => o.colours?.length || o.fonts?.length))
 // Under a drawing the main colour says enough, unless two palettes share it.
 const mainOf = (o: Option) => o.colours?.find(c => c.role === 'primary')?.name
-const called = (o: Option) => (mainOf(o) && palettes.value.filter(p => mainOf(p) === mainOf(o)).length === 1 ? mainOf(o)! : o.label)
+const called = (o: Option) => {
+  if (o.fonts?.length) return [...new Set(o.fonts.map(f => f.family))].join(', ')
+  return mainOf(o) && seen.value.filter(p => mainOf(p) === mainOf(o)).length === 1 ? mainOf(o)! : o.label
+}
 const variants = computed(() => {
   if (direction.value) return DIRECTION_KEYS.map(key => ({ label: t(`scene.direction.${key}.name`), direction: key }))
-  return palettes.value.length > 1 ? palettes.value.map(o => ({ label: called(o), colours: o.colours })) : []
+  return seen.value.length > 1 ? seen.value.map(o => ({ label: called(o), colours: o.colours, fonts: o.fonts })) : []
 })
 const chosen = computed(() => {
   if (direction.value) return direction.value.value ? DIRECTION_KEYS.indexOf(direction.value.value) : null
-  const at = palettes.value.indexOf(asking.value?.card.options[asking.value.choice ?? -1] as Option)
+  const at = seen.value.indexOf(asking.value?.card.options[asking.value.choice ?? -1] as Option)
   return at < 0 ? null : at
 })
 function pick(i: number) {
   if (direction.value) direction.value.value = DIRECTION_KEYS[i]!
-  else cards.value?.choose(asking.value!.card.options.indexOf(palettes.value[i]!))
+  else cards.value?.choose(asking.value!.card.options.indexOf(seen.value[i]!))
 }
 watch(proposal, () => {
   back.value = false
@@ -280,6 +284,7 @@ const stuck = computed(() => started.value && !busy.value && !stop.value && !rou
         ref="cards"
         :key="round.key"
         class="mt-4"
+        :project-id="id"
         :cards="round.cards"
         :last="t('round.send')"
         @answers="answer(round.key, { answers: $event })"
@@ -288,6 +293,7 @@ const stuck = computed(() => started.value && !busy.value && !stop.value && !rou
       <RoundCards
         v-else-if="proposal && back"
         class="mt-4"
+        :project-id="id"
         :cards="answered"
         :last="t('round.send')"
         @answers="answer(proposal.key, { answers: $event })"
@@ -307,6 +313,7 @@ const stuck = computed(() => started.value && !busy.value && !stop.value && !rou
           :key="proposal.key"
           class="mt-4"
           :checking="checking"
+          :project-id="id"
           :proposal="proposal"
           :sections="(state?.next?.sections ?? []).map(sectionName)"
           :owner="state?.access === 'owner'"
@@ -376,6 +383,7 @@ const stuck = computed(() => started.value && !busy.value && !stop.value && !rou
         :scene="scene"
         :pending="pending"
         :pending-colours="proposal?.colours ?? []"
+        :pending-fonts="proposal?.fonts ?? []"
         :conflict="clash ? clashing : []"
         :variants="variants"
         :chosen="chosen"

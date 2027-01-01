@@ -601,7 +601,7 @@
     "text": "Ces décisions sont des hypothèses sur vos clients : {decisions}. Ces cinq questions les vérifient.",
     "questions": {
       "a": "Que venait-il de se passer quand vous nous avez cherchés ?",
-      "b": "Qu’auriez-vous fait si nous n’avions pas pu venir ?",
+      "b": "Qu’auriez-vous fait sans nous ?",
       "c": "À quoi nous reconnaissez-vous ?",
       "d": "Comment nous décririez-vous à un voisin ?",
       "e": "Qu’avons-nous promis, et était-ce vrai ?"
@@ -777,7 +777,7 @@
     "rules": "Un fichier de logo est un SVG de 100 Ko au plus. Il n’utilise que des couleurs de la palette, ne contient aucun élément style et chaque texte a un textLength. Blazonry ajoute lui-même l’espace de noms manquant.",
     "draw": "Dessiner trois concepts",
     "drawing": "Dessin en cours. Cela prend environ une demi-minute.",
-    "drawHelp": "Le modèle n’utilise que ce que dit le livre de marque : les décisions, la palette et la police des titres. Dessiner à nouveau remplace les concepts ci-dessous.",
+    "drawHelp": "Le modèle n’utilise que ce que dit le livre de marque : les décisions, la palette et la police des titres. Si vous avez décidé du signe, les trois concepts suivent cette décision. Dessiner à nouveau remplace les concepts ci-dessous.",
     "concepts": "Concepts",
     "direction": {
       "wordmark": "Logotype",
@@ -1017,6 +1017,8 @@
       "review": "Revoyez les parties dont le texte est hachuré.",
       "conflict": "Les parties au contour rouge se contredisent."
     },
+    "letters": "Pas encore d’aperçu pour {families}. Le dessin utilise une autre police jusqu’à l’ajout du fichier.",
+    "addFonts": "Ajouter les fichiers de police",
     "list": "Décisions sur cette feuille ({count})",
     "back": "Retour en arrière",
     "play": "Revoir les étapes",

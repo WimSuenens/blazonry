@@ -16,7 +16,7 @@ One Node 24 process. It serves the app and its API and keeps its data in one fol
 | `BLAZONRY_ORIGIN` | The address people open Blazonry on, when it differs from what the server sees. Passkeys and the cross-site check need it behind a proxy. |
 | `BLAZONRY_TRUST_PROXY` | `true` when a reverse proxy is in front: limits on attempts count the address it adds to `X-Forwarded-For`. Off by default. |
 | `BLAZONRY_CONTEXT_ALLOW_PRIVATE` | `true` lets the context step read addresses inside a private network. Off by default. |
-| `BLAZONRY_NO_LOOKUPS` | `true` stops every outbound lookup other than the model: icon sets and licence texts are not fetched. |
+| `BLAZONRY_NO_LOOKUPS` | `true` stops every outbound lookup other than the model: icon sets, licence texts and the letters of open fonts are not fetched. |
 | `NUXT_PUBLIC_SOURCE_URL` | Where this copy's source is, shown in the footer. Set it when you build a modified copy. |
 | `NUXT_PUBLIC_MARKETING` | `true` shows Blazonry's marketing page at `/`, as blazonry.dev does. Off by default: `/` then opens the app, or the sign-in page. |
 | `PORT`, `NITRO_HOST` | Where the server listens. The image uses `3000` on `0.0.0.0`. |
@@ -56,7 +56,7 @@ The database migrates itself on start. There is no downgrade: restore the backup
 
 - **The model provider** gets the context the owner adds, the answers, the decisions, the pieces under review and the drawing briefs. Nothing else.
 - **Websites** the owner names as context are read from the server.
-- **jsDelivr** serves the icon sets (Heroicons, Lucide, Tabler) and their licence texts. They are fetched when an owner measures or uses a set. Only the set name is in the request. `BLAZONRY_NO_LOOKUPS=true` switches this off.
+- **jsDelivr** serves the icon sets (Heroicons, Lucide, Tabler) and their licence texts. They are fetched when an owner measures or uses a set. Only the set name is in the request. It also serves the letters of open fonts (Fontsource), which the app shows when the owner chooses typefaces and until there is a font file. Only the name of the font is in the request, and the server makes it, not the browser. `BLAZONRY_NO_LOOKUPS=true` switches both off; the app then says that it shows another typeface.
 
 No analytics, no telemetry, no email: invitations and recovery links are one-time links that a person sends.
 

@@ -1,9 +1,10 @@
 <script setup lang="ts">
 // What the interviewer understood of a topic, and the lines that go into the book when the owner says yes. The lines on
 // screen are the lines that are written.
-const props = defineProps<{ proposal: Proposal, sections: string[], owner: boolean, canGoBack: boolean, checking: boolean }>()
+const props = defineProps<{ projectId: string, proposal: Proposal, sections: string[], owner: boolean, canGoBack: boolean, checking: boolean }>()
 const emit = defineEmits<{ approve: [{ text: string, checked: boolean }[]], back: [], change: [string] }>()
 const { t } = useI18n()
+const { stack } = useBrandFonts(() => props.projectId, () => [props.proposal.fonts])
 
 const lines = reactive(props.proposal.decisions.map(d => ({ text: d.text, checked: false, editing: false })))
 const changing = ref(false)
@@ -95,12 +96,12 @@ const ready = computed(() => lines.every(l => l.text.trim()))
         :title="`${c.name} ${c.hex}`"
       />
     </div>
-    <p
+    <FontPair
       v-if="proposal.fonts.length"
-      class="text-sm"
-    >
-      {{ t('sections.type') }}: {{ proposal.fonts.map(f => f.family).join(', ') }}
-    </p>
+      :fonts="proposal.fonts"
+      :stack="stack"
+      data-testid="proposed-fonts"
+    />
     <form
       v-if="changing"
       class="mt-4"

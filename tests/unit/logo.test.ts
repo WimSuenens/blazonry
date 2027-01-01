@@ -3,8 +3,8 @@ import os from 'node:os'
 import path from 'node:path'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { DatabaseSync } from 'node:sqlite'
-import { facts, serializeDoc } from '../../server/interview/brand'
-import { briefOf, cleanLogo, drawConcepts, inlineLogo, logoProblems, parseConcepts, scriptedConcepts, withoutSheet } from '../../server/drawing/logo'
+import { decisionsOf, facts, serializeDoc } from '../../server/interview/brand'
+import { briefOf, cleanLogo, directionIn, drawConcepts, inlineLogo, logoProblems, logoPrompt, parseConcepts, scriptedConcepts, withoutSheet } from '../../server/drawing/logo'
 import { renderGuide } from '../../server/presentation/guide'
 import { renderPresentation } from '../../server/presentation/render'
 import { logoFiles, syncLogo } from '../../server/presentation/project-logo'
@@ -66,7 +66,7 @@ describe('the sheet behind a drawn logo', () => {
 })
 
 describe('the concepts', () => {
-  const brief = (name: string) => ({ ...briefOf(fullBook('en', false)), name })
+  const brief = (name: string, sign?: string) => ({ ...briefOf(fullBook('en', false)), name, sign })
 
   it.each(['Bike shop', 'Café Zoë & Co', 'A', 'Zeppelin <3'])('are drawn without a model and pass the checks for "%s"', (name) => {
     const concepts = scriptedConcepts(brief(name))
@@ -74,9 +74,48 @@ describe('the concepts', () => {
     for (const c of concepts) expect(logoProblems(c.svg, PALETTE), c.direction).toEqual([])
   })
 
+  it.each([
+    ['wordmark', 'The name alone, set in the heading font, on every file; nothing of an earlier logo has to stay.'],
+    ['wordmark', 'De naam alleen, in het lettertype van de koppen.'],
+    ['monogram', 'Une lettre à côté du nom.'],
+    ['monogram', 'Een letter naast de naam, zoals op de gevel.'],
+    ['symbol', 'Een symbool naast de naam: de jaarringen van een boom.'],
+    ['symbol', 'Un symbole à côté du nom.'],
+    // Read by the model: these name two kinds, rule one out, or say nothing the program knows.
+    [null, 'The name alone on the van, a symbol on the app.'],
+    [null, 'No symbol: a letter beside the name.'],
+    [null, 'Growth rings, left of the name.'],
+    [null, undefined]
+  ])('know %s in "%s"', (direction, sign) => expect(directionIn(sign)).toBe(direction))
+
+  it.each(['wordmark', 'monogram', 'symbol'])('are three different ones of the kind the owner decided on: %s', async (direction) => {
+    const sign = { wordmark: 'The name alone.', monogram: 'A letter beside the name.', symbol: 'A symbol beside the name.' }[direction]
+    const { concepts } = await drawConcepts(brief('Bike shop', sign), null)
+    expect(concepts.map(c => [c.id, c.direction])).toEqual([['1', direction], ['2', direction], ['3', direction]])
+    expect(new Set(concepts.map(c => c.svg)).size).toBe(3)
+    for (const c of concepts) expect(logoProblems(c.svg, PALETTE), c.id).toEqual([])
+  })
+
+  it('are asked for with the decision as a rule, and one per kind only without one', () => {
+    const asked = logoPrompt(brief('Bike shop', 'A symbol beside the name: growth rings.'))
+    expect(asked).toContain('"A symbol beside the name: growth rings."\nThis decision is binding.')
+    expect(asked).toContain('All three have the direction "symbol"')
+    expect(asked).not.toMatch(/monogram|one per direction/)
+    expect(logoPrompt(brief('Bike shop', 'Growth rings, left of the name.'))).toContain('the one direction this decision asks for')
+    expect(logoPrompt(brief('Bike shop'))).toContain('one per direction')
+  })
+
+  it('take the decision that settles the sign, else the first one about the logo', () => {
+    const doc = fullBook('en', false)
+    const logo = decisionsOf(doc).filter(d => d.section === 'Logo')
+    expect(briefOf(doc).sign).toBe(logo[0]!.text)
+    expect(briefOf(doc, [logo.at(-1)!.n]).sign).toBe(logo.at(-1)!.text)
+  })
+
   it('are parsed from the blocks a model answers with', () => {
     const answer = `<logo direction="wordmark" idea="Repair first">\n${good}\n</logo>\nnoise\n<logo direction="symbol" idea="">\n</logo>`
-    expect(parseConcepts(answer)).toEqual([{ direction: 'wordmark', idea: 'Repair first', svg: good }, { direction: 'symbol', idea: '', svg: '' }])
+    expect(parseConcepts(answer)).toEqual([{ id: '1', direction: 'wordmark', idea: 'Repair first', svg: good }, { id: '3', direction: 'symbol', idea: '', svg: '' }])
+    expect(parseConcepts(`<logo id="2" direction="symbol" idea="Rings">${good}</logo>`)[0]).toMatchObject({ id: '2', direction: 'symbol' })
   })
 
   it('take one repair round for what fails, and keep what passes', async () => {
@@ -90,7 +129,7 @@ describe('the concepts', () => {
       return answers[asked.length - 1]!
     })
     expect(asked).toHaveLength(2)
-    expect(asked[1]).toContain('monogram: colour #FF0000 is not in the palette')
+    expect(asked[1]).toContain('2, monogram: colour #FF0000 is not in the palette')
     expect(drawn.failed).toEqual([])
     expect(drawn.concepts.map(c => c.direction)).toEqual(['wordmark', 'monogram', 'symbol'])
     expect(drawn.concepts.every(c => c.svg.includes('xmlns='))).toBe(true)

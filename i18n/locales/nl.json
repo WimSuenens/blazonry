@@ -601,7 +601,7 @@
     "text": "Deze beslissingen zijn aannames over je klanten: {decisions}. Met deze vijf vragen toets je ze.",
     "questions": {
       "a": "Wat was er net gebeurd toen je ons zocht?",
-      "b": "Wat had je gedaan als wij niet konden komen?",
+      "b": "Wat had je gedaan zonder ons?",
       "c": "Waaraan herken je ons?",
       "d": "Hoe zou je ons aan een buur beschrijven?",
       "e": "Wat beloofden we, en klopte dat?"
@@ -777,7 +777,7 @@
     "rules": "Een logobestand is een SVG van hoogstens 100 KB. Het gebruikt alleen kleuren uit het palet, bevat geen style-element en elke tekst heeft een textLength. Blazonry voegt de ontbrekende namespace zelf toe.",
     "draw": "Teken drie concepten",
     "drawing": "Aan het tekenen. Dit duurt ongeveer een halve minuut.",
-    "drawHelp": "Het model gebruikt alleen wat het merkboek zegt: de beslissingen, het palet en het lettertype van de koppen. Opnieuw tekenen vervangt de concepten hieronder.",
+    "drawHelp": "Het model gebruikt alleen wat het merkboek zegt: de beslissingen, het palet en het lettertype van de koppen. Als je over het teken besliste, volgen de drie concepten die beslissing. Opnieuw tekenen vervangt de concepten hieronder.",
     "concepts": "Concepten",
     "direction": {
       "wordmark": "Woordmerk",
@@ -1017,6 +1017,8 @@
       "review": "Bekijk de delen opnieuw waar de tekst gearceerd is.",
       "conflict": "De delen met een rode rand spreken elkaar tegen."
     },
+    "letters": "Van {families} is er nog geen voorbeeld. De tekening gebruikt een ander lettertype tot het lettertypebestand er is.",
+    "addFonts": "Voeg de lettertypebestanden toe",
     "list": "Beslissingen op dit blad ({count})",
     "back": "Terug in de tijd",
     "play": "Speel terug",

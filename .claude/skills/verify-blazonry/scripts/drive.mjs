@@ -587,11 +587,12 @@ journeys.topics = {
           await page.getByTestId('gaps-positioning').waitFor()
           sawPart = true
         }
-        // A choice to look at stands alone, with its colours and how well text reads on them.
+        // A choice to look at stands alone, with its colours and how well text reads on them, or its letters.
         if (await card(page).getByTestId('option').count()) {
-          assert.equal(await page.getByTestId('card-count').count(), 0, 'a choice with colours shares its round')
-          assert.match(await card(page).getByTestId('option').first().innerText(), /Text contrast \d+\.\d+:1/)
-          await snap('2-options')
+          assert.equal(await page.getByTestId('card-count').count(), 0, 'a choice to look at shares its round')
+          const type = title === 'Which two families?'
+          assert.match(await card(page).getByTestId('option').first().innerText(), type ? /Fraunces Aa Gg Rr/ : /Text contrast \d+\.\d+:1/)
+          await snap(type ? '2-typefaces' : '2-options')
           await card(page).getByRole('radio').nth(1).check()
         }
         rounds.push(await answerRound(page))
@@ -744,6 +745,24 @@ journeys.scene = {
       assert.ok(await card(page).getByTestId('option').getByRole('radio').last().isChecked(), 'a click on the drawing does not choose')
       await snap('8-palettes')
 
+      // Two pairs of typefaces: the card and the drawing show the letters, and both keep them once it is decided.
+      await upTo('Which two families?')
+      const drawnIn = async svg => [...new Set(await svg.locator('[data-slot] text').evaluateAll(all => all.map(e => e.getAttribute('font-family'))))].join(' ')
+      assert.equal(await variants.count(), 2, 'the pairs of typefaces are not next to each other')
+      await card(page).getByTestId('letters-heading').filter({ hasText: 'Jost' }).waitFor()
+      await variants.filter({ hasText: 'Jost, Work Sans' }).click()
+      assert.ok(await card(page).getByTestId('option').filter({ hasText: 'Jost' }).getByRole('radio').isChecked())
+      assert.match(await drawnIn(variants.filter({ hasText: 'Jost, Work Sans' })), /Jost/)
+      await snap('8b-typefaces')
+      await answerRound(page)
+      await proposal(page).getByTestId('proposed-fonts').getByText('Jost').waitFor()
+      await snap('8c-typefaces-proposed')
+      await proposal(page).getByRole('button', { name: /^Confirm/ }).click()
+      await proposal(page).waitFor({ state: 'hidden', timeout: 90_000 })
+      await next()
+      assert.deepEqual((await stored()).fonts.map(f => f.family), ['Jost', 'Work Sans'])
+      assert.match(await drawnIn(scene.getByTestId('scene-drawing')), /Jost/)
+
       // The end: every surface, and the way back through the decisions.
       await upTo('nothing')
       await page.getByTestId('phase').waitFor()
@@ -777,6 +796,29 @@ journeys.scene = {
         await page.waitForTimeout(600)
         await scene.getByTestId('scene-drawing').screenshot({ path: path.join(ctx.out, `scene-${place}.png`) })
       }
+
+      // A typeface the app does not carry, and no file yet: its letters come through this server. Without them the page
+      // says that it shows another typeface.
+      const other = await newProject(page, ctx, `Letters ${stamp}`)
+      const book = fullBook(await (await page.request.get(`${ctx.url}/api/projects/${other}/brand.md`)).text()).replace('family: Fraunces', 'family: Archivo').replace('fallback: serif', 'fallback: sans-serif')
+      await page.goto(`${ctx.url}/projects/${other}/brand`)
+      await page.getByLabel('Choose a brand.md file').setInputFiles({ name: 'brand.md', mimeType: 'text/markdown', buffer: Buffer.from(book) })
+      await page.getByRole('button', { name: 'Import the file' }).click()
+      await page.getByTestId('imported').waitFor()
+      const found = (await page.request.get(`${ctx.url}/api/fonts/Archivo?weight=600`)).status()
+      await page.goto(`${ctx.url}/projects/${other}/interview`)
+      await scene.waitFor()
+      if (found === 200) {
+        await page.waitForFunction(() => [...document.fonts].some(f => f.family.includes('letters-Archivo-600') && f.status === 'loaded'))
+        assert.equal(await scene.getByTestId('scene-letters').count(), 0)
+        await snap('12-letters-of-archivo')
+      } else ctx.notes.push('NOT RUN: jsDelivr could not be reached, so the letters of Archivo were not shown')
+      await page.route('**/api/fonts/**', route => route.fulfill({ status: 204 }))
+      await page.reload()
+      await scene.getByTestId('scene-letters').getByText('No preview yet for Archivo.').waitFor()
+      await snap('13-no-letters')
+      await scene.getByRole('link', { name: 'Add the font files' }).click()
+      await page.getByTestId('font').first().waitFor()
     }, { as: 'owner' })
   }
 }
@@ -1264,7 +1306,7 @@ journeys.logo = {
       const projectId = await newProject(page, ctx, `Logo ${stamp}`)
       await page.goto(`${ctx.url}/projects/${projectId}/brand`)
       const exported = await (await page.request.get(`${ctx.url}/api/projects/${projectId}/brand.md`)).text()
-      await page.getByLabel('Choose a brand.md file').setInputFiles({ name: 'brand.md', mimeType: 'text/markdown', buffer: Buffer.from(fullBook(exported).replace('Decision 9 of Colour.', 'Background Paper #F6F1E7, text Ink #1D1B16, primary Rust #9C3D1B.')) })
+      await page.getByLabel('Choose a brand.md file').setInputFiles({ name: 'brand.md', mimeType: 'text/markdown', buffer: Buffer.from(fullBook(exported).replace('Decision 9 of Colour.', 'Background Paper #F6F1E7, text Ink #1D1B16, primary Rust #9C3D1B.').replace(/Decision \d+ of Logo\./, 'A symbol beside the name: a wheel.')) })
       await page.getByRole('button', { name: 'Import the file' }).click()
       await page.getByTestId('imported').waitFor()
       assert.equal(await page.getByTestId('section-colour').getByTestId('colour').count(), 3, 'the colours of the decision are not shown')
@@ -1306,6 +1348,8 @@ journeys.logo = {
       if (ctx.state.model === 'scripted') assert.equal(concepts, 3)
       else assert.ok(concepts >= 1, 'the model drew no concept that passes the checks')
       for (const img of await page.getByTestId('logo-concept').locator('img').all()) assert.ok(await img.evaluate(i => i.complete && i.naturalWidth > 0), 'a concept does not render')
+      // The book says a symbol beside the name: no concept is another kind of logo.
+      for (const c of await page.getByTestId('logo-concept').all()) assert.equal(await c.getAttribute('data-direction'), 'symbol', 'a concept ignores the decision about the sign')
       await snap('4-concepts')
       await page.getByTestId('logo-concept').first().getByTestId('logo-use').click()
       await page.getByText('Drawn from the brand book').waitFor()

@@ -3,7 +3,7 @@ definePageMeta({ layout: 'workshop' })
 const { t } = useI18n()
 const id = String(useRoute().params.id)
 
-interface Overview { canEdit: boolean, status: string | null, variants: string[], files: { variant: string, origin: string }[], concepts: { direction: string, idea: string }[], background: string }
+interface Overview { canEdit: boolean, status: string | null, variants: string[], files: { variant: string, origin: string }[], concepts: { id: string, direction: string, idea: string }[], background: string }
 
 const overview = ref<Overview>()
 const missing = ref(false)
@@ -12,7 +12,7 @@ const saved = ref(false)
 const busy = ref(false)
 // The file the last action was for, so that the answer stands beside its button. Empty for the concepts.
 const at = ref('')
-const failed = ref<{ direction: string, problems: string[] }[]>([])
+const failed = ref<{ id: string, direction: string, problems: string[] }[]>([])
 // Concepts and files change under the same address: a counter keeps the browser from showing the old image.
 const stamp = ref(Date.now())
 
@@ -44,7 +44,7 @@ async function act(variant: string, work: () => Promise<unknown>) {
 
 const draw = () => act('', async () => {
   failed.value = []
-  const result = await api<{ failed: { direction: string, problems: string[] }[] }>(`/api/projects/${id}/logo/draw`, { method: 'POST', body: {} })
+  const result = await api<{ failed: { id: string, direction: string, problems: string[] }[] }>(`/api/projects/${id}/logo/draw`, { method: 'POST', body: {} })
   failed.value = result.failed
 })
 const choose = (concept: string) => act('primary', () => api(`/api/projects/${id}/logo/choose`, { method: 'POST', body: { concept } }))
@@ -62,6 +62,8 @@ const upload = (variant: string, event: Event) => act(variant, async () => {
   }
 })
 const file = (variant: string) => overview.value?.files.find(f => f.variant === variant)
+// A concept drawn before concepts had a number takes its place in the list.
+const number = (id: string, i: number) => (/^\d$/.test(id) ? id : String(i + 1))
 const src = (kind: string, ref: string) => `/api/projects/${id}/logo/${kind}/${ref}.svg?v=${stamp.value}`
 </script>
 
@@ -205,26 +207,26 @@ const src = (kind: string, ref: string) => `/api/projects/${id}/logo/${kind}/${r
         </div>
         <p
           v-for="f in failed"
-          :key="f.direction"
+          :key="f.id"
           class="mt-2 text-sm"
           role="status"
         >
-          {{ t('logo.failed', { direction: t(`logo.direction.${f.direction}`), why: f.problems.join('; ') }) }}
+          {{ t('logo.failed', { direction: `${f.id} · ${t(`logo.direction.${f.direction}`)}`, why: f.problems.join('; ') }) }}
         </p>
         <ul class="mt-4 grid gap-6 sm:grid-cols-3">
           <li
-            v-for="c in overview.concepts"
-            :key="c.direction"
+            v-for="(c, i) in overview.concepts"
+            :key="c.id"
             class="border-t border-default pt-3"
             data-testid="logo-concept"
             :data-direction="c.direction"
           >
             <h3 class="font-medium">
-              {{ t(`logo.direction.${c.direction}`) }}
+              {{ number(c.id, i) }} · {{ t(`logo.direction.${c.direction}`) }}
             </h3>
             <img
-              :src="src('logo-concept', c.direction)"
-              :alt="t('logo.conceptAlt', { direction: t(`logo.direction.${c.direction}`) })"
+              :src="src('logo-concept', c.id)"
+              :alt="t('logo.conceptAlt', { direction: `${number(c.id, i)}, ${t(`logo.direction.${c.direction}`)}` })"
               class="mt-2 h-24 w-full border border-default object-contain object-left p-2"
               :style="{ background: overview.background }"
             >
@@ -237,7 +239,7 @@ const src = (kind: string, ref: string) => `/api/projects/${id}/logo/${kind}/${r
               icon="i-heroicons-check"
               :disabled="busy"
               data-testid="logo-use"
-              @click="choose(c.direction)"
+              @click="choose(c.id)"
             >
               {{ t('logo.use') }}
             </UButton>

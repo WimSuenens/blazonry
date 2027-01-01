@@ -1,5 +1,6 @@
 import type { StepId, StepState } from '~~/server/interview/journey'
 import type { Tally } from '~~/server/interview/plan'
+import type { FontChoice } from '~~/server/interview/scene'
 import type { Shield } from '~~/server/interview/shield'
 
 export interface Journey {
@@ -14,7 +15,7 @@ export interface Journey {
     name: string | null
     core: string | null
     colours: { role: string, name: string, hex: string }[]
-    fonts: { role: string, family: string, fallback?: string, file: boolean }[]
+    fonts: FontChoice[]
     logo: boolean
   }
   undecided: number

@@ -601,7 +601,7 @@
     "text": "These decisions are assumptions about your customers: {decisions}. These five questions test them.",
     "questions": {
       "a": "What had just happened when you went looking for us?",
-      "b": "What would you have done if we could not come?",
+      "b": "What would you have done without us?",
       "c": "By what do you recognise us?",
       "d": "How would you describe us to a neighbour?",
       "e": "What did we promise, and was it true?"
@@ -777,7 +777,7 @@
     "rules": "A logo file is an SVG of at most 100 KB. It uses only colours from the palette, holds no style element, and every text has a textLength. Blazonry adds the missing namespace itself.",
     "draw": "Draw three concepts",
     "drawing": "Drawing. This takes about half a minute.",
-    "drawHelp": "The model uses only what the brand book says: the decisions, the palette and the heading font. Drawing again replaces the concepts below.",
+    "drawHelp": "The model uses only what the brand book says: the decisions, the palette and the heading font. When you decided on a sign, all three concepts follow it. Drawing again replaces the concepts below.",
     "concepts": "Concepts",
     "direction": {
       "wordmark": "Wordmark",
@@ -1017,6 +1017,8 @@
       "review": "Look again at the parts that are hatched over their text.",
       "conflict": "The parts with a red outline contradict each other."
     },
+    "letters": "No preview yet for {families}. The drawing uses another typeface until the font file is there.",
+    "addFonts": "Add the font files",
     "list": "Decisions on this sheet ({count})",
     "back": "Back in time",
     "play": "Play it back",

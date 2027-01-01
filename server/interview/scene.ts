@@ -4,6 +4,7 @@ import type { Store } from '../utils/store'
 import { logoFiles } from '../presentation/project-logo'
 import { storedFont } from '../presentation/project-fonts'
 import { decisionsOf, facts } from './brand'
+import type { Font } from './brand'
 import { brandOf } from './session'
 
 // How the company sounds and moves, as three layouts. The owner chooses after Personality and tone. It is not a line of
@@ -26,6 +27,12 @@ export interface Filled { n: number, text: string, section: string, status: 'app
 
 // An imported book does not say which decision settles what: then the first decision of a section stands in its first part.
 const FIRST: Record<string, Part> = { 'Audience': 'who', 'Purpose': 'purpose', 'Positioning': 'proof', 'Core message': 'line', 'Naming': 'name', 'Colour': 'colour', 'Type': 'type', 'Logo': 'logo' }
+
+// A font as the screen needs it. `file`: the owner added the file and its licence text.
+export interface FontChoice { role: string, family: string, licence?: string, fallback?: string, file?: boolean }
+export const fontsToShow = (store: Store, projectId: string, fonts: Font[]): FontChoice[] => fonts.map(x => ({
+  role: x.role, family: x.family, licence: x.licence, fallback: x.fallback, file: x.licence === 'open' && !!storedFont(store, projectId, x.role)?.licenceText
+}))
 
 export function sceneOf(store: Store, project: { id: string, name: string }) {
   const { doc } = brandOf({ store, projectId: project.id, projectName: project.name })
@@ -50,7 +57,7 @@ export function sceneOf(store: Store, project: { id: string, name: string }) {
     reason: store.getStart(project.id).reason,
     direction: store.getDirection(project.id),
     colours: f.colours,
-    fonts: f.fonts.map(x => ({ role: x.role, family: x.family, fallback: x.fallback, file: x.licence === 'open' && !!storedFont(store, project.id, x.role)?.licenceText })),
+    fonts: fontsToShow(store, project.id, f.fonts),
     logo: logoFiles(store, project.id).some(l => l.variant === 'primary'),
     last: Math.max(0, ...decisions.map(d => d.n))
   }

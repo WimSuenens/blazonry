@@ -1,6 +1,6 @@
 import { facts } from '../../../../interview/brand'
 import { brandOf } from '../../../../interview/session'
-import { DIRECTIONS, VARIANTS } from '../../../../drawing/logo'
+import { VARIANTS } from '../../../../drawing/logo'
 import { logoFiles } from '../../../../presentation/project-logo'
 
 // The logo of the project: the files the owner has, and the concepts drawn and not yet chosen. Whoever may read the
@@ -15,7 +15,8 @@ export default defineEventHandler((event) => {
     status: facts(doc).logoStatus ?? null,
     variants: VARIANTS,
     files: logoFiles(store, project.id).map(l => ({ variant: l.variant, origin: l.origin })),
-    concepts: store.listFiles(project.id, 'logo-concept').sort((a, b) => DIRECTIONS.indexOf(a.ref as never) - DIRECTIONS.indexOf(b.ref as never)).map(c => ({ direction: c.ref, idea: String(c.meta.idea ?? '') })),
+    // Concepts drawn before they had a number are kept under their direction.
+    concepts: store.listFiles(project.id, 'logo-concept').sort((a, b) => a.ref.localeCompare(b.ref)).map(c => ({ id: c.ref, direction: String(c.meta.direction ?? c.ref), idea: String(c.meta.idea ?? '') })),
     palette: facts(doc).colours.length,
     // What the files are shown on: the ground they are made for.
     background: facts(doc).colours.find(c => c.role === 'background')?.hex ?? '#FFFFFF'
