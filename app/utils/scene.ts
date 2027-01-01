@@ -25,7 +25,7 @@ const quoted = (text: string) => /[“"«]\s*([^”"»]+?)\s*[”"»]/.exec(text
 export const lineOf = (text: string) => quoted(text) ?? text.replace(/^[^:.]{2,24}:\s+/, '')
 const nameIn = (text: string) => quoted(text) ?? (text.length <= 30 ? text.replace(/\.$/, '') : null)
 
-export function withPending(scene: Scene, pending: Pending[], colours: Scene['colours'] = []): Sheet {
+export function withPending(scene: Scene, pending: Pending[], colours: Scene['colours'] = [], fonts: Scene['fonts'] = []): Sheet {
   const parts: Sheet['parts'] = { ...scene.parts }
   let name = scene.name
   for (const { settles, text } of pending) {
@@ -35,7 +35,7 @@ export function withPending(scene: Scene, pending: Pending[], colours: Scene['co
       parts[part] = { n: null, text, section: '', status: 'draft', ...(i ? { merged: true as const } : {}) }
     })
   }
-  return { ...scene, parts, name, colours: colours.length ? colours : scene.colours }
+  return { ...scene, parts, name, colours: colours.length ? colours : scene.colours, fonts: fonts.length ? fonts : scene.fonts }
 }
 
 // The sheet as it was when the first `count` decisions stood on it. A direction comes with the tone it was chosen for.

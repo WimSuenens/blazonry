@@ -159,7 +159,7 @@ export function surface(place: Place, sheet: Sheet, pen: Pen): VNode[] {
     out.push(box(0, 0, W, H, c.background, HAIR), line(0, 34, W, 34), box(70, 9, 330, 17, '#fff', { 'stroke': INK, 'stroke-width': 0.8 }), ...[18, 34, 50].map(x => h('circle', { cx: x, cy: 17, r: 4.5, fill: 'none', ...HAIR })))
     if (field) out.push(box(0, 34, 500, H - 34, c.primary))
     if (align === 'center') out.push(line(40, 118, W - 40, 118, thin))
-    if (rows) out.push(...[118, 318, 398, 470].map(y => line(40, y, W - 40, y, thin)), line(560, 118, 560, 470, thin))
+    if (rows) out.push(...[118, 318, 398, 470].map(y => line(40, y, W - 40, y, thin)), line(560, 118, 560, 398, thin))
     mark(align === 'center' ? 290 : 40, 58, 300, 40, field ? on : strong, field)
     if (align === 'center') {
       words('line', 130, 146, 620, 116, 62, { ...heading, fill: c.text, align, middle: true }, lineOf(say('line')))

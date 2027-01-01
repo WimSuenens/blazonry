@@ -4,7 +4,7 @@ import { journey } from '../../../interview/journey'
 import { plan, tally } from '../../../interview/plan'
 import { brandOf } from '../../../interview/session'
 import { shield } from '../../../interview/shield'
-import { storedFont } from '../../../presentation/project-fonts'
+import { fontsToShow } from '../../../interview/scene'
 import { logoFiles } from '../../../presentation/project-logo'
 
 // The route of a project, for the rail of the workshop. Whoever may read the project may read it; a collaborator gets
@@ -38,7 +38,7 @@ export default defineEventHandler((event) => {
       name: parts.find(s => s.heading === 'Naming')?.lines.some(l => 'd' in l) ? f.name || project.name : null,
       core: core && (/[“"«]\s*([^”"»]+?)\s*[”"»]/.exec(core)?.[1] ?? core),
       colours: f.colours,
-      fonts: f.fonts.map(font => ({ role: font.role, family: font.family, fallback: font.fallback, file: font.licence === 'open' && !!storedFont(store, project.id, font.role)?.licenceText })),
+      fonts: fontsToShow(store, project.id, f.fonts),
       logo: files.some(l => l.variant === 'primary')
     },
     undecided: decisions.filter(d => !d.length).length,

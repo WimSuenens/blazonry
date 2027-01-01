@@ -1,12 +1,13 @@
 import { HttpAgent } from '@ag-ui/client'
 import type { Message, Tool } from '@ag-ui/core'
 import type { Tally } from '~~/server/interview/plan'
+import type { FontChoice } from '~~/server/interview/scene'
 
 export interface Swatch { role: string, name: string, hex: string }
-export interface Option { label: string, colours?: Swatch[] }
+export interface Option { label: string, colours?: Swatch[], fonts?: FontChoice[] }
 export interface Card { id: string, title: string, body: string, why: string, recommendation: string, from: string[], options: Option[], trait?: string, answer?: string }
 export interface ProposedDecision { text: string, settles: string[], restsOn: number[], customers: boolean, detail: boolean, writes: boolean }
-export interface Proposal { understood: string, decisions: ProposedDecision[], colours: Swatch[], fonts: { role: string, family: string }[] }
+export interface Proposal { understood: string, decisions: ProposedDecision[], colours: Swatch[], fonts: FontChoice[] }
 export type RoundAnswer = { id: string, answer: string } | { id: string, skipped: true }
 export interface Line { text: string, checked: boolean }
 export interface Party { id: string, section: string, text: string, locked: boolean }
@@ -33,6 +34,8 @@ export interface InterviewState {
 
 const string = { type: 'string' }
 const colours = { type: 'array', items: { type: 'object', properties: { role: { type: 'string', enum: ['background', 'text', 'primary', 'secondary', 'highlight', 'accent'] }, name: string, hex: string }, required: ['role', 'name', 'hex'] } }
+const FALLBACKS = ['serif', 'sans-serif', 'monospace', 'system-ui', 'cursive', 'fantasy']
+const fonts = { type: 'array', items: { type: 'object', properties: { role: string, family: string, licence: { type: 'string', enum: ['open', 'licensed', 'system'] }, fallback: { type: 'string', enum: FALLBACKS } }, required: ['role', 'family', 'licence'] } }
 
 // The cards and the proposal are tools the browser owns: the agent calls one, the browser draws it, and the owner's
 // word goes back to the agent as the result of that call.
@@ -51,7 +54,7 @@ const askRound: Tool = {
           properties: {
             id: string, title: string, body: string, why: string, recommendation: string,
             from: { type: 'array', items: string },
-            options: { type: 'array', maxItems: 4, items: { type: 'object', properties: { label: string, colours }, required: ['label'] } }
+            options: { type: 'array', maxItems: 4, items: { type: 'object', properties: { label: string, colours, fonts }, required: ['label'] } }
           },
           required: ['id', 'title', 'body', 'why']
         }
@@ -70,7 +73,7 @@ const proposeTopic: Tool = {
       decisions: { type: 'array', minItems: 1, items: { type: 'object', properties: { settles: { type: 'array', items: string }, text: string, rests_on: { type: 'array', items: { type: 'integer' } } }, required: ['settles', 'text'] } },
       name: string,
       colours,
-      fonts: { type: 'array', items: { type: 'object', properties: { role: string, family: string, licence: { type: 'string', enum: ['open', 'licensed', 'system'] }, fallback: { type: 'string', enum: ['serif', 'sans-serif', 'monospace', 'system-ui', 'cursive', 'fantasy'] } }, required: ['role', 'family', 'licence'] } }
+      fonts
     },
     required: ['understood', 'decisions']
   }
@@ -87,6 +90,9 @@ function parse<T>(text: unknown): T | null {
   }
 }
 const list = <T>(value: T[] | undefined | null): T[] => (Array.isArray(value) ? value : [])
+// Whether there is a file is for the store to say, not for a model.
+const namedFonts = (given: FontChoice[] | undefined): FontChoice[] => list(given).filter(f => typeof f?.family === 'string' && f.family.trim() && f.role)
+  .map(f => ({ role: f.role, family: f.family.trim(), licence: f.licence, fallback: FALLBACKS.includes(f.fallback ?? '') ? f.fallback : undefined }))
 
 export function useInterview(projectId: string) {
   const agent = new HttpAgent({ url: `/api/projects/${projectId}/interview`, threadId: crypto.randomUUID() })
@@ -112,7 +118,7 @@ export function useInterview(projectId: string) {
       recommendation: usable ? proposed : '',
       from: list(raw.from).filter(f => (f === 'context' ? state.value?.hasContext : known.has(f))),
       // Ready answers would steer the owner as much as a recommendation does.
-      options: (trait === 'own' ? [] : list(raw.options)).filter(o => o?.label).map(o => ({ label: o.label, colours: list(o.colours).filter(c => /^#[0-9A-Fa-f]{6}$/.test(c?.hex ?? '')) }))
+      options: (trait === 'own' ? [] : list(raw.options)).filter(o => o?.label).map(o => ({ label: o.label, colours: list(o.colours).filter(c => /^#[0-9A-Fa-f]{6}$/.test(c?.hex ?? '')), fonts: namedFonts(o.fonts) }))
     }
   }
   // At most three cards, and a choice you have to see stands by itself.
@@ -144,7 +150,7 @@ export function useInterview(projectId: string) {
         writes: settled.some(n => n.writes)
       }
     })
-    return decisions.length ? { key: pending.value.id, understood: raw?.understood ?? '', decisions, colours: list(raw?.colours), fonts: list(raw?.fonts) } : null
+    return decisions.length ? { key: pending.value.id, understood: raw?.understood ?? '', decisions, colours: list(raw?.colours), fonts: namedFonts(raw?.fonts) } : null
   })
   // The cards of the topic in hand with the answers given, to go back to from the proposal.
   const answered = computed<Card[]>(() => {

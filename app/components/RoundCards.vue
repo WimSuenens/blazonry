@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // The cards of one round, one at a time. Nothing leaves the page before the last card: then all answers go together.
-const props = defineProps<{ cards: Card[], last: string }>()
+const props = defineProps<{ projectId: string, cards: Card[], last: string }>()
 // `preview`: the answer as it stands on the card in hand, for the drawing next to it.
 const emit = defineEmits<{ answers: [RoundAnswer[]], preview: [{ card: Card, text: string, choice: number | null }] }>()
 const { t, te } = useI18n()
@@ -15,8 +15,9 @@ const at = ref(0)
 const card = computed(() => props.cards[at.value]!)
 const field = computed(() => fields[at.value]!)
 const recommended = (o: Option) => o.label === card.value.recommendation
-// A palette is answered with its colours, so the choice can be read without the picture.
+// A palette is answered with its colours and a pair with its typefaces, so the choice can be read without the picture.
 function valueOf(o: Option) {
+  if (o.fonts?.some(f => !o.label.includes(f.family))) return `${o.label} (${o.fonts.map(f => `${f.role} ${f.family}`).join(', ')})`
   return o.colours?.length && !o.label.includes(o.colours[0]!.hex) ? `${o.label} (${o.colours.map(c => `${c.role} ${c.name} ${c.hex}`).join(', ')})` : o.label
 }
 const answerAt = (i: number) => {
@@ -30,6 +31,7 @@ const origin = computed(() => [
   !card.value.options.length && t('round.recommended'),
   card.value.from.length && t('round.from', { source: card.value.from.map(f => (f === 'context' ? t('round.context') : f)).join(', ') })
 ].filter(Boolean).join(' '))
+const { stack } = useBrandFonts(() => props.projectId, () => card.value.options.flatMap(o => (o.fonts?.length ? [o.fonts] : [])))
 const contrast = (o: Option) => {
   const [background, text] = ['background', 'text'].map(role => o.colours?.find(c => c.role === role)?.hex)
   return background && text ? shownRatio(contrastRatio(background, text)) : ''
@@ -103,6 +105,12 @@ function next(skipped = false) {
               v-if="recommended(option)"
               class="block text-sm text-muted"
             >{{ t('card.recommended') }}</span>
+            <FontPair
+              v-if="option.fonts?.length"
+              class="mt-2"
+              :fonts="option.fonts"
+              :stack="stack"
+            />
             <span
               v-if="option.colours?.length"
               class="mt-2 block"

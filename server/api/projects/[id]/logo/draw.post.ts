@@ -11,7 +11,7 @@ export default defineEventHandler(async (event) => {
   if (access !== 'owner') throw createError({ statusCode: 403, statusMessage: 'Only the owner draws logo concepts.' })
   const store = useStore()
   const { doc } = brandOf({ store, projectId: project.id, projectName: project.name })
-  const brief = briefOf(doc)
+  const brief = briefOf(doc, store.listDecisionNeeds(project.id).filter(s => s.need === 'logo.sign').map(s => s.decision))
   if (!brief.name || brief.palette.length < 2) throw createError({ statusCode: 422, statusMessage: 'Draw a logo after the interview has set the name and the colours.' })
   const model = await modelForRun(user.id)
   let drawn
@@ -22,7 +22,7 @@ export default defineEventHandler(async (event) => {
   }
   store.transaction(() => {
     for (const old of store.listFiles(project.id, 'logo-concept')) store.deleteFile(project.id, 'logo-concept', old.ref)
-    for (const c of drawn.concepts) store.putFile(project.id, 'logo-concept', c.direction, { name: `logo-concept-${c.direction}.svg`, meta: { idea: c.idea }, data: Buffer.from(c.svg, 'utf8') })
+    for (const c of drawn.concepts) store.putFile(project.id, 'logo-concept', c.id, { name: `logo-concept-${c.id}.svg`, meta: { idea: c.idea, direction: c.direction }, data: Buffer.from(c.svg, 'utf8') })
   })
-  return { concepts: drawn.concepts.map(c => ({ direction: c.direction, idea: c.idea })), failed: drawn.failed }
+  return { concepts: drawn.concepts.map(c => ({ id: c.id, direction: c.direction, idea: c.idea })), failed: drawn.failed }
 })

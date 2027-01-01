@@ -52,11 +52,9 @@ const nameColour = computed(() => {
   return p?.background && p.primary && contrastRatio(p.primary, p.background) >= 3 ? { color: p.primary } : {}
 })
 
-const { family } = useBrandFonts(() => props.projectId, () => sheet.value.fonts)
-const stack = (index: number) => {
-  const fontFamily = family(index)
-  return fontFamily ? { fontFamily } : {}
-}
+const { stack } = useBrandFonts(() => props.projectId, () => [sheet.value.fonts])
+const heading = computed(() => ({ fontFamily: stack(sheet.value.fonts, 'heading') }))
+const body = computed(() => ({ fontFamily: stack(sheet.value.fonts, 'body') }))
 // A new file has the same address, so the address carries what the logo decision says about it.
 const logoSrc = computed(() => `/api/projects/${props.projectId}/logo/logo/primary?v=${props.journey.approved.length}-${props.journey.drafts}`)
 const rows = computed(() => [
@@ -225,12 +223,12 @@ const name = (heading: string) => t(`sections.${sectionKey(heading)}`)
           <span
             v-else-if="row.section === 'Naming'"
             class="min-w-0 text-3xl leading-tight font-semibold wrap-break-word"
-            :style="{ ...stack(0), ...nameColour }"
+            :style="{ ...heading, ...nameColour }"
           >{{ sheet.name }}</span>
           <span
             v-else-if="row.section === 'Core message'"
             class="min-w-0 wrap-break-word"
-            :style="stack(1)"
+            :style="body"
           >{{ sheet.core }}</span>
           <span
             v-else-if="row.section === 'Colour'"
@@ -250,9 +248,9 @@ const name = (heading: string) => t(`sections.${sectionKey(heading)}`)
           >
             <span
               class="mr-2 text-2xl font-semibold"
-              :style="stack(0)"
+              :style="heading"
             >Aa</span>
-            <span :style="stack(1)">{{ sheet.fonts.map(f => f.family).join(', ') }}</span>
+            <span :style="body">{{ sheet.fonts.map(f => f.family).join(', ') }}</span>
           </span>
           <img
             v-else

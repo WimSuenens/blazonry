@@ -96,6 +96,14 @@ test('a font file embeds only with its licence text, and a file that is not a fo
   expect(await (await page.request.get(`/api/projects/${projectId}/brand.md`)).text()).not.toContain('assets/fonts/fraunces.ttf')
 })
 
+test('the letters of an open font are for who is signed in, and are not looked up when lookups are off', async ({ page, browser }) => {
+  // BLAZONRY_NO_LOOKUPS is on in this server.
+  expect((await page.request.get('/api/fonts/Archivo?weight=600')).status()).toBe(204)
+  const stranger = await browser.newContext({ storageState: { cookies: [], origins: [] } })
+  expect((await stranger.request.get('/api/fonts/Archivo?weight=600')).status()).toBe(401)
+  await stranger.close()
+})
+
 test('a logo file is checked, a concept can be drawn and chosen, and the logo reaches the pages and the folder', async ({ page }) => {
   const svg = (fill: string, extra = '') => `<svg viewBox="0 0 220 60" role="img" aria-label="Export shop"><title>Export shop</title><text x="10" y="42" textLength="190" lengthAdjust="spacingAndGlyphs" font-family="Georgia, serif" font-size="34" fill="${fill}">Export shop</text>${extra}</svg>`
   await page.goto(`/projects/${projectId}/export`)

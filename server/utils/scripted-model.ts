@@ -65,15 +65,16 @@ const asObject = (value: unknown): Json => {
 
 const text = (id: string, delta: string): Part[] => [{ type: 'text-start', id }, { type: 'text-delta', id, delta }, { type: 'text-end', id }]
 
-// What the scripted model fills in where a real model would use judgment: two palettes to choose from, the fonts of the
-// example answers, and a name taken from "The name is X."
+// What the scripted model fills in where a real model would use judgment: two palettes and two pairs of
+// typefaces to choose from, and a name taken from "The name is X."
 const PALETTE = [
   { role: 'background', name: 'Paper', hex: '#F5F2EA' }, { role: 'text', name: 'Ink', hex: '#1A1B22' },
   { role: 'primary', name: 'Copper', hex: '#B5532B' }, { role: 'secondary', name: 'Pine', hex: '#1F4D3A' }, { role: 'highlight', name: 'Yellow', hex: '#F2C94C' }
 ]
 const swap = (hex: string) => PALETTE.map(c => (c.role === 'primary' ? { ...c, name: 'Pine', hex } : c.role === 'secondary' ? { ...c, name: 'Copper', hex: '#B5532B' } : c))
 const PALETTES = [{ label: byId.get('colour.palette')!.example, colours: PALETTE }, { label: 'Background Paper, text Ink, primary Pine, secondary Copper, highlight Yellow.', colours: swap('#1F4D3A') }]
-const FONTS = [{ role: 'heading', family: 'Fraunces', licence: 'open', fallback: 'serif' }, { role: 'body', family: 'Inter', licence: 'open', fallback: 'sans-serif' }]
+const pair = (heading: string, fallback: string, body: string) => [{ role: 'heading', family: heading, licence: 'open', fallback }, { role: 'body', family: body, licence: 'open', fallback: 'sans-serif' }]
+const PAIRS = [{ label: byId.get('type.families')!.example, fonts: pair('Fraunces', 'serif', 'Inter') }, { label: 'Headings in Jost, body text in Work Sans.', fonts: pair('Jost', 'sans-serif', 'Work Sans') }]
 
 type Need = { id: string, title: string, ask: string, why: string, trait?: string, given?: string, writes?: string }
 type Next = { sections: string[], basis: string, needs: Need[], earlier: { id: string, section: string }[] }
@@ -85,7 +86,8 @@ function round(next: Next, needs: Need[]): Part[] {
     id: n.id, title: n.title, body: n.ask, why: n.why,
     recommendation: next.basis === 'none' || n.trait === 'own' ? '' : example(n.id),
     from: next.basis === 'context' ? ['context'] : next.earlier.slice(0, 1).map(d => d.id),
-    ...(n.id === 'colour.palette' ? { options: PALETTES } : {})
+    ...(n.id === 'colour.palette' ? { options: PALETTES } : {}),
+    ...(n.id === 'type.families' ? { options: PAIRS } : {})
   }))
   return toolCall(`call-ask-${cards.map(c => c.id).join('-')}`, 'ask_round', { cards })
 }
@@ -105,7 +107,7 @@ function propose(next: Next, attempt: number): Part[] {
     })),
     ...(name ? { name: /\bis\s+([^\s.,;]+)/.exec(textOf(name))?.[1] ?? textOf(name) } : {}),
     ...(given('colour.palette') ? { colours: PALETTES.find(p => textOf(given('colour.palette')!).startsWith(p.label))?.colours ?? PALETTE } : {}),
-    ...(given('type.licence') ? { fonts: FONTS } : {})
+    ...(given('type.licence') ? { fonts: PAIRS.find(p => (given('type.families')?.given ?? '').startsWith(p.label))?.fonts ?? PAIRS[0]!.fonts } : {})
   })
 }
 

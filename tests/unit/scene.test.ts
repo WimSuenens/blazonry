@@ -37,6 +37,12 @@ describe('the state of the drawing', () => {
     expect(grown.parts.purpose!.n).toBe(4)
   })
 
+  it('draws in the typefaces of the proposal, and in those of the book without one', () => {
+    const fonts = [{ role: 'heading', family: 'Archivo' }]
+    expect(withPending(grown, [], [], fonts).fonts).toEqual(fonts)
+    expect(withPending({ ...grown, fonts }, []).fonts).toEqual(fonts)
+  })
+
   it('draws a name only when the answer holds one', () => {
     expect(withPending(empty, [{ settles: ['naming.name'], text: 'Spokes' }]).name).toBe('Spokes')
     expect(withPending(empty, [{ settles: ['naming.name'], text: 'We keep the name “Spokes” as it is on the window.' }]).name).toBe('Spokes')
@@ -95,6 +101,15 @@ describe('the drawing', () => {
     expect(slots(drawn)).toMatchObject({ values: 'review', line: 'approved', proof: 'open', name: 'approved' })
     expect(flat(drawn).filter(n => n.props?.['data-tag']).map(n => n.props!['data-tag']).sort()).toEqual(['line', 'name', 'purpose', 'values'])
     expect(flat(surface('site', sheet, pen({ tags: false }))).some(n => n.props?.['data-tag'])).toBe(false)
+  })
+
+  it('draws no line through a text', () => {
+    const nodes = flat(surface('site', { ...grown, direction: 'exact' }, pen({ tags: false })))
+    const upright = nodes.filter(n => n.type === 'line' && n.props!.x1 === n.props!.x2)
+    const values = nodes.find(n => n.props?.['data-slot'] === 'values')!
+    const top = Math.min(...flat(values.children).filter(n => n.type === 'tspan').map(n => Number(n.props!.y))) - 20
+    expect(upright).toHaveLength(1)
+    expect(Number(upright[0]!.props!.y2)).toBeLessThanOrEqual(top)
   })
 
   it('outlines only what contradicts', () => {
