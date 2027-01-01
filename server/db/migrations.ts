@@ -320,5 +320,18 @@ export const migrations: Migration[] = [
       );
       CREATE INDEX comments_of_project ON comments (project_id, created_at);
     `
+  },
+  {
+    id: 13,
+    name: 'what somebody has seen of the comments',
+    sql: `
+      -- seen_until is the moment of the newest comment that the brand book showed this person.
+      CREATE TABLE comment_visits (
+        project_id TEXT NOT NULL REFERENCES projects (id) ON DELETE CASCADE,
+        user_id TEXT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        seen_until TEXT NOT NULL,
+        PRIMARY KEY (project_id, user_id)
+      );
+    `
   }
 ]

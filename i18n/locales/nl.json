@@ -681,7 +681,15 @@
     "bookTitle": "Over het merkboek als geheel",
     "bookText": "Ontbreekt er iets, of hoort je opmerking niet bij één beslissing? Iedereen in het project leest mee.",
     "gone": "Over geschrapte beslissingen",
-    "goneText": "Deze beslissingen staan niet meer in het merkboek, of kregen door een import een andere tekst."
+    "goneText": "Deze beslissingen staan niet meer in het merkboek, of kregen door een import een andere tekst.",
+    "new": "nieuw",
+    "openCount": "{count} open reactie | {count} open reacties",
+    "newCount": "{count} nieuw",
+    "newOnly": "{count} nieuwe reactie | {count} nieuwe reacties",
+    "stillOpen": "Nog in bespreking",
+    "mayApprove": "Je kunt goedkeuren terwijl er reacties open staan.",
+    "readers": "{count} lezer van de presentatie zei hier iets over. | {count} lezers van de presentatie zeiden hier iets over.",
+    "readersLink": "Lees de feedback"
   },
   "context": {
     "title": "Context",

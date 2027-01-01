@@ -1,4 +1,5 @@
 import { lineOf } from '../../../../app/utils/scene'
+import { countOf } from '../../../comments/comments'
 import { startGiven } from '../../../context/compile'
 import { HEADINGS, facts } from '../../../interview/brand'
 import { journey } from '../../../interview/journey'
@@ -33,6 +34,7 @@ export default defineEventHandler((event) => {
     sources,
     topics,
     drafts,
+    comments: countOf(store, project.id, user.id),
     approved,
     shield: shield(doc, progress),
     sheet: {

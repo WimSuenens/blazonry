@@ -297,6 +297,10 @@ export function createStore(db: DatabaseSync, now: () => Date = () => new Date()
     emptyComment: (projectId: string, id: string) => run('UPDATE comments SET text = \'\', deleted = 1 WHERE project_id = ? AND id = ?', projectId, id),
     deleteComment: (projectId: string, id: string) => run('DELETE FROM comments WHERE project_id = ? AND id = ?', projectId, id),
     closeComment: (projectId: string, id: string, closed: CommentRow['closed']) => run('UPDATE comments SET closed = ? WHERE project_id = ? AND id = ?', closed, projectId, id),
+    commentsSeen: (projectId: string, userId: string) => (one('SELECT seen_until AS at FROM comment_visits WHERE project_id = ? AND user_id = ?', projectId, userId)?.at as string | undefined) ?? '',
+    // Never later than now, and never back: an older page that answers late does not make comments new again.
+    seeComments: (projectId: string, userId: string, until: string) => run(`INSERT INTO comment_visits (project_id, user_id, seen_until) VALUES (?, ?, min(?, ?))
+      ON CONFLICT (project_id, user_id) DO UPDATE SET seen_until = max(seen_until, excluded.seen_until)`, projectId, userId, until, stamp()),
     // The decisions with these numbers are not in the book any more. A number can come back with another text, so this stays.
     detachComments: (projectId: string, decisions: number[]) => run('UPDATE comments SET detached = 1 WHERE project_id = ? AND decision IN (SELECT value FROM json_each(?))', projectId, JSON.stringify(decisions)),
 

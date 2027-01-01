@@ -681,7 +681,15 @@
     "bookTitle": "Sur la charte dans son ensemble",
     "bookText": "Il manque quelque chose, ou votre remarque ne concerne pas une seule décision ? Tout le projet la lit.",
     "gone": "Sur des décisions supprimées",
-    "goneText": "Ces décisions ne sont plus dans la charte, ou ont un autre texte après une importation."
+    "goneText": "Ces décisions ne sont plus dans la charte, ou ont un autre texte après une importation.",
+    "new": "nouveau",
+    "openCount": "{count} commentaire ouvert | {count} commentaires ouverts",
+    "newCount": "{count} nouveau | {count} nouveaux",
+    "newOnly": "{count} nouveau commentaire | {count} nouveaux commentaires",
+    "stillOpen": "Encore en discussion",
+    "mayApprove": "Vous pouvez approuver même si des commentaires restent ouverts.",
+    "readers": "{count} lecteur de la présentation en a parlé. | {count} lecteurs de la présentation en ont parlé.",
+    "readersLink": "Lire les retours"
   },
   "context": {
     "title": "Contexte",

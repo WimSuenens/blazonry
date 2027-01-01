@@ -2,7 +2,8 @@
 definePageMeta({ layout: 'workshop' })
 const { t } = useI18n()
 const inWords = useServerText()
-const id = String(useRoute().params.id)
+const route = useRoute()
+const id = String(route.params.id)
 
 interface Proposal { name: string, text: string, original: string, state: 'new' | 'stale' | 'applied' }
 interface DecisionFeedback {
@@ -27,6 +28,7 @@ interface Report {
 }
 interface Book { access: 'owner' | 'member' | 'admin-read', name: string, status: string, version: number, sections: { decisions: { n: number, status: string }[] }[] }
 
+const { journey } = useJourney(id)
 const book = ref<Book | null>(null)
 const missing = ref(false)
 const error = ref('')
@@ -49,7 +51,12 @@ async function load() {
     missing.value = true
   }
 }
-onMounted(load)
+onMounted(async () => {
+  await load()
+  // A link from the brand book names a decision that is only on the page now.
+  await nextTick()
+  if (route.hash) document.getElementById(route.hash.slice(1))?.scrollIntoView()
+})
 onProjectChanged(async () => {
   await load()
   frame.value++
@@ -129,6 +136,11 @@ const stateLabel = (state: Proposal['state']) => t(`presentation.state.${state}`
           {{ t('book.approveAll', { count: drafts }, drafts) }}
         </UButton>
       </div>
+      <OpenComments
+        v-if="isOwner && drafts && journey"
+        :project-id="id"
+        :count="journey.comments"
+      />
       <p class="mt-2 max-w-[66ch] text-sm text-muted">
         {{ t('presentation.downloadText') }}
       </p>
@@ -242,6 +254,7 @@ const stateLabel = (state: Proposal['state']) => t(`presentation.state.${state}`
           <ul class="mt-6 space-y-6">
             <li
               v-for="decision in report.decisions"
+              :id="`feedback-${decision.id}`"
               :key="decision.id"
               class="border-t border-default pt-4"
               data-testid="feedback-decision"

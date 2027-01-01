@@ -5,7 +5,7 @@ const { t } = useI18n()
 const { user } = useAuth()
 const localePath = useLocalePath()
 
-interface Row { id: string, name: string, mine: boolean, shield: Shield }
+interface Row { id: string, name: string, mine: boolean, shield: Shield, comments: { open: number, unseen: number } }
 const projects = ref<Row[]>([])
 const name = ref('')
 const { locale } = useI18n()
@@ -77,6 +77,11 @@ async function create() {
         <span class="mt-1 text-sm text-muted">
           {{ t('shield.count', { count: project.shield.fields.filter(f => f.status === 'approved').length }) }}<template v-if="project.mine">, {{ t('projects.mine') }}</template>
         </span>
+        <CommentCount
+          v-bind="project.comments"
+          class="mt-1 text-sm"
+          :class="project.comments.unseen ? 'font-medium' : 'text-muted'"
+        />
       </li>
     </ul>
     <form

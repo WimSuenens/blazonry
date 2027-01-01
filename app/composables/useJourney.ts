@@ -9,6 +9,7 @@ export interface Journey {
   sources: number
   topics: Tally
   drafts: number
+  comments: { open: number, unseen: number }
   approved: number[] // the numbers of the approved decisions
   shield: Shield
   sheet: {

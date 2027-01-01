@@ -1,6 +1,6 @@
 import { DatabaseSync } from 'node:sqlite'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { addComment, closeComment, commentsOf, editComment, mustBeTakeable, removeComment, replyTo } from '../../server/comments/comments'
+import { addComment, closeComment, commentsOf, countOf, editComment, mustBeTakeable, removeComment, replyTo } from '../../server/comments/comments'
 import type { Comments, Thread } from '../../server/comments/comments'
 import { serializeDoc } from '../../server/interview/brand'
 import { brandOf, changeDecision, dropDecision, importBook, writeDecision } from '../../server/interview/session'
@@ -150,5 +150,45 @@ describe('comments and a book that changes', () => {
     say(cas)
     owner.store.removeMember(owner.projectId, cas.user.id)
     expect(first(owner)).toMatchObject({ author: 'Cas', text: 'Why only bicycles?' })
+  })
+})
+
+describe('what somebody has not seen yet', () => {
+  const count = (who: Ctx) => countOf(who.store, who.projectId, who.user.id)
+  const visit = (who: Ctx) => who.store.seeComments(who.projectId, who.user.id, see(who).latest!)
+  const tick = () => new Promise(resolve => setTimeout(resolve, 3))
+
+  it('is what others wrote since the last visit, and each person has their own', async () => {
+    expect(count(owner)).toEqual({ open: 0, unseen: 0 })
+    expect(see(owner).latest).toBeNull()
+    say(cas)
+    expect([owner, cas, dee].map(count)).toEqual([{ open: 1, unseen: 1 }, { open: 1, unseen: 0 }, { open: 1, unseen: 1 }])
+    expect(first(owner).unseen).toBe(true)
+    visit(owner)
+    expect([owner, dee].map(w => count(w).unseen)).toEqual([0, 1])
+    expect(first(owner).unseen).toBe(false)
+    await tick()
+    replyTo(owner, doc(), first(owner).id, 'We start small.')
+    expect([owner, cas, dee].map(w => count(w).unseen)).toEqual([0, 1, 2])
+    expect(first(cas)).toMatchObject({ unseen: false, replies: [{ unseen: true }] })
+  })
+
+  it('counts a closed comment as new but not as open, and a removed one as neither', () => {
+    say(cas)
+    closeComment(cas, doc(), first(cas).id, true)
+    expect(count(owner)).toEqual({ open: 0, unseen: 1 })
+    removeComment(cas, doc(), first(cas).id)
+    expect(count(owner)).toEqual({ open: 0, unseen: 0 })
+  })
+
+  it('never goes back to an earlier moment, nor past the present', async () => {
+    say(cas)
+    owner.store.seeComments(owner.projectId, owner.user.id, '2999-01-01T00:00:00.000Z')
+    await tick()
+    say(cas, 'And tyres?')
+    expect(count(owner).unseen).toBe(1)
+    visit(owner)
+    owner.store.seeComments(owner.projectId, owner.user.id, '2000-01-01T00:00:00.000Z')
+    expect(count(owner).unseen).toBe(0)
   })
 })
