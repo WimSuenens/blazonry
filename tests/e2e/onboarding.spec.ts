@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from '@playwright/test'
+import { expect, test, type Browser, type Locator, type Page } from '@playwright/test'
 import { addAuthenticator, COLLABORATOR_STATE, OWNER_STATE, SETUP_TOKEN } from './authenticator'
 
 // One installation, one story: the administrator sets it up, invites an owner, the owner invites a collaborator.
@@ -17,7 +17,11 @@ async function newPerson(browser: Browser) {
 
 async function acceptLink(browser: Browser, link: string, name: string) {
   const person = await newPerson(browser)
-  await person.page.goto(link)
+  // The invitation itself is read by the script; until then the page says that it is loading.
+  const release = await holdScripts(person.page)
+  await person.page.goto(link, { waitUntil: 'commit' })
+  await expect(person.page.getByTestId('still-loading')).toBeVisible()
+  release()
   await person.page.getByLabel('Your name').fill(name)
   await person.page.getByRole('button', { name: 'Create the account with a passkey' }).click()
   return person
@@ -151,6 +155,37 @@ test('an owner makes a project and invites a collaborator, and the administrator
   await page.getByRole('button', { name: 'Withdraw the access' }).click()
   await expect(page.getByTestId('grant-state')).toHaveText('The administrator cannot read this project.')
   expect((await adminPage.page.request.get(`/api/projects/${projectId}`)).status()).toBe(404)
+  await context.close()
+})
+
+test('a signed-in page takes nothing in before its script runs', async ({ browser }) => {
+  const context = await browser.newContext({ storageState: OWNER_STATE })
+  const waits = async (page: Page, path: string, controls: Locator[]) => {
+    const release = await holdScripts(page)
+    await page.goto(path, { waitUntil: 'commit' })
+    await expect(page.getByTestId('still-loading')).toBeVisible()
+    const all = [page.getByRole('button', { name: 'Sign out' }), ...controls]
+    for (const control of all) await expect(control).toBeDisabled()
+    // Whatever is added to these pages later must wait as well.
+    await expect(page.locator('button:enabled, input:enabled, select:enabled, textarea:enabled')).toHaveCount(0)
+    release()
+    for (const control of all) await expect(control).toBeEnabled()
+    await expect(page.getByTestId('still-loading')).toHaveCount(0)
+  }
+  const owner = async (path: string, controls: (page: Page) => Locator[]) => {
+    const page = await context.newPage()
+    await waits(page, path, controls(page))
+  }
+  const admin = await adminPage.context.newPage()
+  await Promise.all([
+    owner('/projects', page => [page.getByLabel('Name of the project'), page.getByRole('button', { name: 'Create the project' })]),
+    owner('/account', page => [page.getByLabel('Name of the new passkey'), page.getByRole('button', { name: 'Add a passkey' })]),
+    owner(`${projectUrl}/brand`, () => []),
+    // The switch shows no position until the setting is known.
+    waits(admin, '/admin', [admin.getByLabel('Email address'), admin.getByRole('button', { name: 'Create a link' })])
+  ])
+  await expect(admin.getByRole('switch', { name: 'Fall back to the installation key' })).toBeEnabled()
+  await admin.close()
   await context.close()
 })
 

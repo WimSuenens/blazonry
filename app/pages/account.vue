@@ -6,6 +6,7 @@ const passkeys = ref<Passkey[]>([])
 const label = ref('')
 const error = ref('')
 const busy = ref(false)
+const ready = useReady()
 
 async function load() {
   passkeys.value = await api<Passkey[]>('/api/account/passkeys')
@@ -76,16 +77,22 @@ async function remove(id: string) {
       class="mt-5 flex flex-wrap items-end gap-3"
       @submit.prevent="add"
     >
-      <UFormField :label="t('account.label')">
-        <UInput v-model="label" />
-      </UFormField>
-      <UButton
-        type="submit"
-        :loading="busy"
+      <fieldset
+        class="contents"
+        :disabled="!ready"
       >
-        {{ t('account.add') }}
-      </UButton>
+        <UFormField :label="t('account.label')">
+          <UInput v-model="label" />
+        </UFormField>
+        <UButton
+          type="submit"
+          :loading="busy"
+        >
+          {{ t('account.add') }}
+        </UButton>
+      </fieldset>
     </form>
+    <StillLoading v-if="!ready" />
     <UAlert
       v-if="error"
       class="mt-4"

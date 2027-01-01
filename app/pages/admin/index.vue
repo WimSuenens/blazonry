@@ -10,12 +10,14 @@ interface Link { email: string, link: string }
 
 const people = ref<Person[]>([])
 const invitations = ref<Invitation[]>([])
-const fallback = ref(true)
+// Unknown until it is loaded: a switch must not show a position nobody chose.
+const fallback = ref<boolean | null>(null)
 const keys = reactive<Record<string, string>>({})
 const email = ref('')
 const link = ref<Link & { person: string | null } | null>(null)
 const editing = ref<string | null>(null)
 const error = ref('')
+const ready = useReady()
 
 async function load() {
   people.value = await api<Person[]>('/api/admin/users')
@@ -87,20 +89,25 @@ function edit(person: Person) {
             class="mt-3 grid gap-3"
             @submit.prevent="invite"
           >
-            <UFormField :label="t('admin.email')">
-              <UInput
-                v-model="email"
-                type="email"
-                class="w-full"
-                required
-              />
-            </UFormField>
-            <UButton
-              type="submit"
-              class="justify-self-start"
+            <fieldset
+              class="contents"
+              :disabled="!ready"
             >
-              {{ t('admin.createLink') }}
-            </UButton>
+              <UFormField :label="t('admin.email')">
+                <UInput
+                  v-model="email"
+                  type="email"
+                  class="w-full"
+                  required
+                />
+              </UFormField>
+              <UButton
+                type="submit"
+                class="justify-self-start"
+              >
+                {{ t('admin.createLink') }}
+              </UButton>
+            </fieldset>
           </form>
           <OneTimeLink
             v-if="link && !link.person"
@@ -156,11 +163,13 @@ function edit(person: Person) {
             {{ t('admin.fallbackText') }}
           </p>
           <USwitch
+            v-if="fallback !== null"
             class="mt-3"
             :model-value="fallback"
             :label="t('admin.fallbackToggle')"
             @update:model-value="toggleFallback"
           />
+          <StillLoading v-if="!ready" />
         </section>
       </div>
 
