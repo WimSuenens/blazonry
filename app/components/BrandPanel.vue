@@ -166,7 +166,7 @@ const name = (heading: string) => t(`sections.${sectionKey(heading)}`)
               {{ t(`status.${decision.status}`) }}
             </UBadge>
             <p class="mt-1 wrap-break-word">
-              {{ decision.text }}
+              {{ typeset(decision.text) }}
             </p>
             <UButton
               v-if="owner && decision.status === 'draft'"

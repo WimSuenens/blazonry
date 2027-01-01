@@ -56,7 +56,7 @@ export const NEEDS: Need[] = [
     'Whoever writes or designs for the brand needs a real person in mind. An age, a place and a behaviour make two people picture the same customer.',
     'City cyclists in Ghent aged 25 to 55 who ride daily.'),
   must('Audience', 'moment', 'What had just happened?', 'What had just happened when a customer went looking for you? Choose the situation that comes up most.',
-    'People think of a company in a situation, not in a category. The situation decides what they have to read first.',
+    'A company comes to mind in a situation, not in a category. The situation decides what they have to read first.',
     'The chain broke on the way to work, and the bike is needed again tomorrow.'),
   must('Audience', 'meet', 'Where do they first meet you?', 'Where does the audience meet the company first?',
     'The first meeting decides which files the brand needs first: a shop window, a search result, a delivery van.',

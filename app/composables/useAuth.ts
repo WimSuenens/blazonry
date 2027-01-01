@@ -6,7 +6,7 @@ interface SessionState { loaded: boolean, setupNeeded: boolean, user: SessionUse
 // The sentence of the server in the language the person reads, when this app has it.
 function inLanguage(said: string): string {
   const locale = useNuxtApp().$i18n.locale.value as string
-  return (locale === 'nl' || locale === 'fr' ? ERRORS[locale][said] : undefined) ?? said
+  return typeset((locale === 'nl' || locale === 'fr' ? ERRORS[locale][said] : undefined) ?? said)
 }
 
 // A call to this installation's own API. A failure carries the server's sentence, which the page shows.

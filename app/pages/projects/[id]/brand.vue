@@ -325,7 +325,7 @@ async function importFile() {
               >
                 {{ t(`status.${decision.status}`) }}
               </UBadge>
-              {{ decision.text }}
+              {{ typeset(decision.text) }}
               <span
                 v-if="decision.review.length"
                 class="mt-1 flex flex-wrap items-center gap-2 text-sm"

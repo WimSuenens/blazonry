@@ -27,16 +27,16 @@ watch(() => props.recommendation, (value) => {
         {{ section }}
       </p>
       <h2 class="font-serif text-h3">
-        {{ title }}
+        {{ typeset(title) }}
       </h2>
     </template>
-    <p>{{ body }}</p>
+    <p>{{ typeset(body) }}</p>
     <template v-if="recommendation">
       <p class="mt-4 text-sm text-muted">
         {{ t('card.recommended') }}
       </p>
       <p class="font-medium">
-        {{ recommendation }}
+        {{ typeset(recommendation) }}
       </p>
     </template>
     <template v-if="answer">
@@ -47,7 +47,7 @@ watch(() => props.recommendation, (value) => {
         class="font-medium"
         data-testid="given-answer"
       >
-        {{ answer }}
+        {{ typeset(answer) }}
       </p>
     </template>
     <UFormField
@@ -77,7 +77,7 @@ watch(() => props.recommendation, (value) => {
         class="mt-2"
         data-testid="why"
       >
-        {{ why }}
+        {{ typeset(why) }}
       </p>
       <template v-else>
         <p class="mt-2">
@@ -85,7 +85,7 @@ watch(() => props.recommendation, (value) => {
           <span class="text-muted">{{ t('card.grade') }}:</span> {{ t(`grades.${why.grade}`) }}.
         </p>
         <p class="mt-1">
-          {{ why.text }}
+          {{ typeset(why.text) }}
         </p>
       </template>
     </details>

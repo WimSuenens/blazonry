@@ -69,20 +69,20 @@ function next(skipped = false) {
         tabindex="-1"
         class="font-serif text-h3 outline-none"
       >
-        {{ card.title }}
+        {{ typeset(card.title) }}
       </h2>
     </template>
     <form
       id="round-form"
       @submit.prevent="answerAt(at) && next()"
     >
-      <p>{{ card.body }}</p>
+      <p>{{ typeset(card.body) }}</p>
       <fieldset
         v-if="card.options.length"
         class="mt-4 space-y-2"
       >
         <legend class="sr-only">
-          {{ card.title }}
+          {{ typeset(card.title) }}
         </legend>
         <label
           v-for="(option, i) in card.options"
@@ -98,7 +98,7 @@ function next(skipped = false) {
             class="mt-1 size-4 shrink-0 accent-primary"
           >
           <span class="min-w-0">
-            {{ option.label }}
+            {{ typeset(option.label) }}
             <span
               v-if="recommended(option)"
               class="block text-sm text-muted"
@@ -199,7 +199,7 @@ function next(skipped = false) {
         class="mt-2"
         data-testid="why"
       >
-        {{ card.why }}
+        {{ typeset(card.why) }}
       </p>
     </details>
     <template #footer>

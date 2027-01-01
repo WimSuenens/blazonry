@@ -1,3 +1,4 @@
+import { typeset } from '../interview/typeset'
 import { contrastRatio, shownRatio } from '../../app/utils/contrast'
 import { decisionsOf, facts } from '../interview/brand'
 import type { Doc } from '../interview/brand'
@@ -25,7 +26,7 @@ const SECTION_KEYS: Record<string, keyof typeof en.sections> = { 'Personality an
 
 export interface EmbeddedFonts { css: string, notes: FontNote[] }
 
-export const esc = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+export const esc = (text: string) => typeset(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 export const key = (heading: string) => SECTION_KEYS[heading] ?? heading.toLowerCase() as keyof typeof en.sections
 
 export const sectionNameIn = (lang: Lang, heading: string) => SECTION_NAMES[lang][key(heading)] ?? heading

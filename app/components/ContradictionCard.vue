@@ -63,7 +63,7 @@ function pass() {
       </h2>
     </template>
     <p data-testid="contradiction-why">
-      {{ now.why }}
+      {{ typeset(now.why) }}
     </p>
     <dl class="mt-4 grid gap-3 sm:grid-cols-2">
       <div
@@ -76,7 +76,7 @@ function pass() {
           {{ label(p.id) }}, {{ t(`sections.${sectionKey(p.section)}`) }}
         </dt>
         <dd class="font-medium wrap-break-word">
-          {{ texts[p.id] }}
+          {{ typeset(texts[p.id] ?? '') }}
         </dd>
       </div>
     </dl>
@@ -99,7 +99,7 @@ function pass() {
             v-for="c in o.changes"
             :key="c.id"
             class="mt-1 block text-sm wrap-break-word"
-          ><span class="text-muted">{{ t('contradiction.becomes', { what: label(c.id) }) }}</span> {{ c.text }}</span>
+          ><span class="text-muted">{{ t('contradiction.becomes', { what: label(c.id) }) }}</span> {{ typeset(c.text) }}</span>
         </button>
       </li>
     </ul>

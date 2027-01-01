@@ -59,7 +59,7 @@ describe('the style guide', () => {
 
   it('speaks Dutch and French', () => {
     expect(renderGuide(fullBook('nl', true))).toContain('Is dit op merk?')
-    expect(renderGuide(fullBook('fr', true))).toContain('Est-ce conforme à la marque ?')
+    expect(renderGuide(fullBook('fr', true))).toContain('Est-ce conforme à la marque\u00A0?')
   })
 
   it.skipIf(!scripts)('passes the checker of the branding plugin, in every language and for the real book', async () => {

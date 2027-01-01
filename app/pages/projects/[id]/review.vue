@@ -208,7 +208,7 @@ const tested = computed(() => report.value?.decisions.filter(d => d.verdict !== 
           class="mt-1 text-sm"
           data-testid="review-note"
         >
-          {{ note }}
+          {{ typeset(note) }}
         </p>
 
         <h3 class="mt-6 font-medium">
@@ -233,7 +233,7 @@ const tested = computed(() => report.value?.decisions.filter(d => d.verdict !== 
               <span class="uppercase tracking-wide">{{ t(`review.severity.${finding.severity}`) }}</span>
               · {{ dn(finding.decisions) }}
               <span v-if="finding.draft">({{ t('review.draftDecision') }})</span>
-              — {{ finding.problem }}
+              — {{ typeset(finding.problem) }}
             </p>
             <p
               v-if="finding.evidence"
@@ -245,7 +245,7 @@ const tested = computed(() => report.value?.decisions.filter(d => d.verdict !== 
               v-if="finding.fix"
               class="mt-1 text-sm"
             >
-              <span class="text-muted">{{ t('review.fix') }}:</span> {{ finding.fix }}
+              <span class="text-muted">{{ t('review.fix') }}:</span> {{ typeset(finding.fix) }}
             </p>
           </li>
         </ul>
@@ -266,7 +266,7 @@ const tested = computed(() => report.value?.decisions.filter(d => d.verdict !== 
             <span
               v-if="row.reasons.length"
               class="text-muted"
-            >({{ row.reasons.join('; ') }})</span>
+            >({{ typeset(row.reasons.join('; ')) }})</span>
           </li>
         </ul>
 
@@ -279,7 +279,7 @@ const tested = computed(() => report.value?.decisions.filter(d => d.verdict !== 
               v-for="b in report.beyond"
               :key="b.n + b.text"
             >
-              D{{ b.n }}: {{ b.text }}
+              D{{ b.n }}: {{ typeset(b.text) }}
             </li>
           </ul>
         </template>
