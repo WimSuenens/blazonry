@@ -7,8 +7,10 @@ import { basisOf, compileContext, startGiven } from '../context/compile'
 import { DIRECTIONS } from './scene'
 import { NEEDS, needById } from './topics'
 import type { Need } from './topics'
-import { addDecision, approveDecisions, checkText, decisionsOf, editDecision, facts, highestNumber, parseDoc, removeDecision, serializeDoc, setList, setScalar, skeleton, syncStatus } from './brand'
+import { addDecision, approveDecisions, checkText, decisionsOf, editDecision, facts, highestNumber, parseDoc, removeDecision, serializeDoc, setList, setScalar, skeleton, syncStatus, translateDoc } from './brand'
 import type { Colour, Doc, Font } from './brand'
+import { languageChange } from './translate'
+import type { Language } from './translate'
 import { mineSections, plan } from './plan'
 import type { Viewer } from './plan'
 
@@ -183,6 +185,22 @@ export function changeDecision(ctx: Ctx, n: number, text: string, why?: string, 
     })
     ctx.store.clearReviews(ctx.projectId, n)
     if (before!.text !== decisionsOf(brandOf(ctx).doc).find(d => d.n === n)!.text) ctx.store.reviewDependents(ctx.projectId, n)
+  })
+}
+
+// The book in another language, with every line as the owner accepted it. `was` is what the owner saw: when somebody
+// changed the book in the meantime nothing is written and the answer is false. What rests on what stays as it is: no decision was taken back.
+export function changeLanguage(ctx: Ctx, language: Language, lines: { n: number, was: string, text: string }[]): boolean {
+  return ctx.store.transaction(() => {
+    const now = decisionsOf(brandOf(ctx).doc).filter(d => d.section !== 'Changes')
+    const given = new Map(lines.map(l => [l.n, l]))
+    if (now.length !== given.size || now.some(d => given.get(d.n)?.was !== d.text)) return false
+    try {
+      editBook(ctx, doc => translateDoc(doc, language, new Map(lines.map(l => [l.n, l.text])), languageChange(language, facts(doc).language)))
+    } catch (error) {
+      throw error instanceof Refused ? error : new Refused((error as Error).message)
+    }
+    return true
   })
 }
 

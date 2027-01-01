@@ -609,7 +609,7 @@
   },
   "book": {
     "title": "Brand book of {name}",
-    "facts": "Status {status}, version {version}, language {language}.",
+    "facts": "Status {status}, version {version}, in {language}.",
     "export": "Export brand.md",
     "exportText": "The file follows the brand.md format of the branding plugin. Import it back and nothing is lost.",
     "colours": "Colours",
@@ -1083,5 +1083,21 @@
   "file": {
     "choose": "Choose a file",
     "none": "No file chosen yet"
+  },
+  "language": {
+    "change": "Change the language",
+    "title": "Change the language of the brand book",
+    "to": "New language",
+    "help": "The model translates every decision. You read old and new side by side, and nothing changes before you accept it.",
+    "helpEmpty": "There are no decisions yet, so the language changes at once.",
+    "translate": "Translate the decisions",
+    "working": "Translating. This takes about half a minute.",
+    "compare": "Compare the translation",
+    "compareHelp": "Correct what reads wrong. A translated decision is a draft again, because a translation can shift what it means. You approve it in the brand book.",
+    "line": "Translation of D{n}",
+    "missing": "This line lost a number, a colour or a name in translation. Write it yourself.",
+    "accept": "Accept the translation",
+    "cancel": "Cancel",
+    "differs": "The questions and the brand book are in {language}. Your screen is in {screen}."
   }
 }

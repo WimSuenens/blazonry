@@ -319,6 +319,16 @@ function find(doc: Doc, n: number) {
 const oneLine = (text: string) => text.replace(/\s+/g, ' ').trim()
 const today = () => new Date().toISOString().slice(0, 10)
 
+// A new version of a released file, with the line under Changes that says what happened.
+function raise(doc: Doc, text: string) {
+  const version = Number(facts(doc).version) + 1
+  setScalar(doc, 'version', String(version))
+  const changes = doc.sections.find(s => s.heading === 'Changes')!
+  let at = changes.lines.length
+  while (at > 0 && 'x' in changes.lines[at - 1]! && (changes.lines[at - 1] as { x: string }).x === '') at--
+  changes.lines.splice(at, 0, { x: `- v${version} (${today()}): ${text}` })
+}
+
 // An approved decision changes through a new version (format: "Version and change"): it goes back to draft, and when
 // the whole file was approved, `version` rises and a line under Changes says what and why. A file that is still a
 // draft keeps its version: nothing was released yet.
@@ -327,12 +337,23 @@ function reopen(doc: Doc, n: number, what: 'changed' | 'removed', why: string | 
   if (!reason) throw new Error(`D${n} is approved. Say why it ${what === 'changed' ? 'changes' : 'goes'}: that line goes under Changes.`)
   if (reason.length > 300) throw new Error('The reason is at most 300 characters.')
   if (facts(doc).status !== 'approved') return
-  const version = Number(facts(doc).version) + 1
-  setScalar(doc, 'version', String(version))
-  const changes = doc.sections.find(s => s.heading === 'Changes')!
-  let at = changes.lines.length
-  while (at > 0 && 'x' in changes.lines[at - 1]! && (changes.lines[at - 1] as { x: string }).x === '') at--
-  changes.lines.splice(at, 0, { x: `- v${version} (${today()}): D${n} ${what}: ${reason}` })
+  raise(doc, `D${n} ${what}: ${reason}`)
+}
+
+// The whole book in another language: one step, one version and one line under Changes. A translation can shift what a
+// line means, so a line that reads differently is a draft again.
+export function translateDoc(doc: Doc, language: string, texts: Map<number, string>, why: string) {
+  const changed = decisionsOf(doc).flatMap((d) => {
+    const text = texts.get(d.n)
+    return text !== undefined && cleanText(text) !== d.text ? [{ line: find(doc, d.n).line, text: cleanText(text) }] : []
+  })
+  if (facts(doc).status === 'approved' && changed.length) raise(doc, oneLine(why))
+  for (const { line, text } of changed) {
+    line.t = text
+    line.s = 'draft'
+  }
+  setScalar(doc, 'language', language)
+  syncStatus(doc)
 }
 
 export function editDecision(doc: Doc, n: number, text: string, why?: string) {

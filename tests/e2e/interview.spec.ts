@@ -83,7 +83,7 @@ test('the owner answers a round, edits, skips and confirms, and the book shows w
   await expect(audience.getByTestId('assumption')).toHaveCount(0)
   await expect(audience).toContainText('The chain just broke on the way to work.')
   await expect(audience).toContainText('Put aside: the first meeting.')
-  await expect(page.getByTestId('book-facts')).toHaveText('Status draft, version 1, language en.')
+  await expect(page.getByTestId('book-facts')).toHaveText('Status draft, version 1, in English.')
 })
 
 test('the owner hands the Purpose section to the collaborator, and waits for it', async ({ page }) => {

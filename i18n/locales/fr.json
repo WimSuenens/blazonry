@@ -609,7 +609,7 @@
   },
   "book": {
     "title": "Charte de marque de {name}",
-    "facts": "Statut {status}, version {version}, langue {language}.",
+    "facts": "Statut {status}, version {version}, en {language}.",
     "export": "Exporter brand.md",
     "exportText": "Le fichier suit le format brand.md du plugin de branding. Réimportez-le et rien n'est perdu.",
     "colours": "Couleurs",
@@ -1083,5 +1083,21 @@
   "file": {
     "choose": "Choisir un fichier",
     "none": "Aucun fichier choisi"
+  },
+  "language": {
+    "change": "Changer la langue",
+    "title": "Changer la langue de la charte",
+    "to": "Nouvelle langue",
+    "help": "Le modèle traduit chaque décision. Vous lisez l’ancien et le nouveau texte côte à côte, et rien ne change avant votre accord.",
+    "helpEmpty": "Il n’y a pas encore de décision, donc la langue change tout de suite.",
+    "translate": "Traduire les décisions",
+    "working": "Traduction en cours. Cela prend environ une demi-minute.",
+    "compare": "Comparer la traduction",
+    "compareHelp": "Corrigez ce qui sonne faux. Une décision traduite redevient un brouillon, car une traduction peut en déplacer le sens. Vous l’approuvez dans la charte.",
+    "line": "Traduction de D{n}",
+    "missing": "Cette ligne a perdu un chiffre, une couleur ou un nom dans la traduction. Écrivez-la vous-même.",
+    "accept": "Accepter la traduction",
+    "cancel": "Annuler",
+    "differs": "Les questions et la charte sont en {language}. Votre écran est en {screen}."
   }
 }

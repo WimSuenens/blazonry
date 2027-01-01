@@ -2,7 +2,7 @@
 // Drives one journey of the feature map against a launched instance and writes the proof.
 //   node .claude/skills/verify-blazonry/scripts/drive.mjs <run-id> <journey>
 // Journeys: home, marketing-locales, onboarding, projects, key-slots, account, interview-accept, interview-edit,
-// interview-skip-why, context, delegation, brand-book, presentation, export, logo, icons, own-icons, templates, review, agent-stream. `real-model` and `interview-failures` need an instance launched with VERIFY_MODEL (see their comments). `onboarding` runs first on a fresh instance: it makes the people the other journeys sign in as.
+// interview-skip-why, context, delegation, brand-book, brand-language, presentation, export, logo, icons, own-icons, templates, review, agent-stream. `real-model` and `interview-failures` need an instance launched with VERIFY_MODEL (see their comments). `onboarding` runs first on a fresh instance: it makes the people the other journeys sign in as.
 // Exit 0 when every assertion held.
 import { chromium, firefox, webkit } from '@playwright/test'
 import assert from 'node:assert/strict'
@@ -930,7 +930,7 @@ journeys['brand-book'] = {
       await card(page).getByRole('heading', { name: 'Why does this work matter?' }).waitFor()
       await page.goto(`${ctx.url}/projects/${projectId}/brand`)
       await page.getByTestId('section-audience').getByTestId('decision').nth(1).waitFor()
-      assert.equal(await page.getByTestId('book-facts').innerText(), 'Status draft, version 1, language en.')
+      assert.equal(await page.getByTestId('book-facts').innerText(), 'Status draft, version 1, in English.')
       await snap('1-book')
 
       const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name: 'Export brand.md' }).click()])
@@ -1009,7 +1009,7 @@ journeys.presentation = {
       await page.getByLabel('Choose a brand.md file').setInputFiles({ name: 'brand.md', mimeType: 'text/markdown', buffer: Buffer.from(fullBook(exported)) })
       await page.getByRole('button', { name: 'Import the file' }).click()
       await page.getByTestId('imported').waitFor()
-      assert.equal(await page.getByTestId('book-facts').innerText(), 'Status draft, version 1, language en.')
+      assert.equal(await page.getByTestId('book-facts').innerText(), 'Status draft, version 1, in English.')
       await page.getByTestId('section-done').first().waitFor()
       await snap('1-drafts')
 
@@ -1017,7 +1017,7 @@ journeys.presentation = {
       const first = page.getByTestId('section-purpose').getByTestId('decision').first()
       await first.getByRole('button', { name: 'Approve', exact: true }).click()
       await page.getByRole('button', { name: 'Approve all 10 drafts' }).click()
-      await page.getByText('Status approved, version 1, language en.').waitFor()
+      await page.getByText('Status approved, version 1, in English.').waitFor()
       assert.equal(await page.getByTestId('approve-all').count(), 0)
       await snap('2-approved')
 
@@ -1028,7 +1028,7 @@ journeys.presentation = {
       assert.equal(await positioning.getByRole('button', { name: 'Save' }).isDisabled(), true, 'saving without a reason must be impossible')
       await positioning.getByLabel('Why does it change?').fill('The market moved.')
       await positioning.getByRole('button', { name: 'Save' }).click()
-      await page.getByText('Status draft, version 2, language en.').waitFor()
+      await page.getByText('Status draft, version 2, in English.').waitFor()
       await page.getByText(/v2 \(\d{4}-\d{2}-\d{2}\): D3 changed: The market moved\./).waitFor()
       await snap('3-changed')
 
@@ -1153,7 +1153,7 @@ journeys.export = {
       // Approved: the guide appears.
       await page.goto(`${ctx.url}/projects/${projectId}/brand`)
       await page.getByRole('button', { name: 'Approve all 11 drafts' }).click()
-      await page.getByText('Status approved, version 1, language en.').waitFor()
+      await page.getByText('Status approved, version 1, in English.').waitFor()
 
       // Fonts: no file, then a file without its licence text, then both.
       await page.goto(`${ctx.url}/projects/${projectId}/fonts`)
@@ -1207,6 +1207,50 @@ journeys.export = {
       assert.ok(overflow <= 0, `the guide scrolls sideways by ${overflow}px at 390 px`)
       await snap('5-guide-390', reader)
       await reader.close()
+    }, { as: 'owner' })
+  }
+}
+
+journeys['brand-language'] = {
+  feature: 'brand-book',
+  entry: 'browser: a project\'s /interview in another language than the book, then /brand ("Change the language", "Translate the decisions", "Accept the translation")',
+  async run(ctx) {
+    needPerson('owner')
+    await inBrowser(ctx, async (page, snap) => {
+      const projectId = await newProject(page, ctx, `Language ${stamp}`)
+      const markdown = async () => (await page.request.get(`${ctx.url}/api/projects/${projectId}/brand.md`)).text()
+      await page.goto(`${ctx.url}/nl/projects/${projectId}/interview`)
+      const differs = page.getByTestId('language-differs')
+      await differs.waitFor()
+      assert.match(await differs.innerText(), /in het Engels\. Je scherm staat in het Nederlands\./)
+      await differs.getByRole('button', { name: 'De taal wijzigen' }).click()
+      await snap('1-differs')
+      await differs.getByRole('button', { name: 'De taal wijzigen' }).click()
+      await differs.waitFor({ state: 'detached' })
+      assert.match(await markdown(), /^language: nl$/m)
+
+      // A full, approved book: old and new side by side, nothing written before the yes, then one version more.
+      await page.goto(`${ctx.url}/projects/${projectId}/brand`)
+      await page.getByLabel('Choose a brand.md file').setInputFiles({ name: 'brand.md', mimeType: 'text/markdown', buffer: Buffer.from(fullBook(await markdown()).replace('Decision 9 of Colour.', 'Background Paper #F6F1E7, text Ink #1D1B16.')) })
+      await page.getByRole('button', { name: 'Import the file' }).click()
+      await page.getByTestId('imported').waitFor()
+      await page.getByTestId('approve-all').click()
+      await page.getByText('Status approved, version 1, in Dutch.').waitFor()
+      const before = await markdown()
+      const panel = page.getByTestId('book-language')
+      await panel.getByRole('button', { name: 'Change the language' }).click()
+      await panel.getByRole('button', { name: 'Translate the decisions' }).click()
+      await panel.getByTestId('translated').first().waitFor({ timeout: 180000 })
+      assert.equal(await panel.getByTestId('translated').count(), 11)
+      assert.equal(await markdown(), before, 'asking for a translation changed the book')
+      await snap('2-compare')
+      await panel.getByRole('textbox', { name: 'Translation of D1', exact: true }).fill('Written by the owner.')
+      await panel.getByRole('button', { name: 'Accept the translation' }).click()
+      await page.getByText('Status draft, version 2, in English.').waitFor()
+      const after = await markdown()
+      assert.match(after, /^- D1 \[draft\] Written by the owner\.$/m)
+      assert.match(after, /^- v2 \(.+\): the language is English, it was Dutch$/m)
+      await snap('3-accepted')
     }, { as: 'owner' })
   }
 }
@@ -1312,7 +1356,7 @@ journeys.icons = {
       await page.getByRole('button', { name: 'Import the file' }).click()
       await page.getByTestId('imported').waitFor()
       await page.getByRole('button', { name: 'Approve all 11 drafts' }).click()
-      await page.getByText('Status approved, version 1, language en.').waitFor()
+      await page.getByText('Status approved, version 1, in English.').waitFor()
 
       await page.goto(`${ctx.url}/projects/${projectId}/export`)
       await page.getByTestId('step-draw').getByRole('link', { name: 'Draw' }).click()
@@ -1400,7 +1444,7 @@ journeys['own-icons'] = {
       await page.getByRole('button', { name: 'Import the file' }).click()
       await page.getByTestId('imported').waitFor()
       await page.getByRole('button', { name: 'Approve all 11 drafts' }).click()
-      await page.getByText('Status approved, version 1, language en.').waitFor()
+      await page.getByText('Status approved, version 1, in English.').waitFor()
 
       await page.goto(`${ctx.url}/projects/${projectId}/own-icons`)
       assert.match(await page.getByTestId('own-rules').innerText(), /24 px grid with a 1\.5 px stroke, as the Imagery decisions say/)
@@ -1466,7 +1510,7 @@ journeys.templates = {
       await page.getByRole('button', { name: 'Import the file' }).click()
       await page.getByTestId('imported').waitFor()
       await page.getByRole('button', { name: 'Approve all 11 drafts' }).click()
-      await page.getByText('Status approved, version 1, language en.').waitFor()
+      await page.getByText('Status approved, version 1, in English.').waitFor()
 
       await page.goto(`${ctx.url}/projects/${projectId}/export`)
       await page.getByTestId('page-templates').click()
@@ -1541,7 +1585,7 @@ journeys.review = {
       await page.getByRole('button', { name: 'Import the file' }).click()
       await page.getByTestId('imported').waitFor()
       await page.getByRole('button', { name: 'Approve all 11 drafts' }).click()
-      await page.getByText('Status approved, version 1, language en.').waitFor()
+      await page.getByText('Status approved, version 1, in English.').waitFor()
       const brand = await (await page.request.get(`${ctx.url}/api/projects/${projectId}/brand.md`)).text()
       const name = brand.match(/^name: "?([^"\n]+)"?$/m)[1]
 

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 definePageMeta({ layout: 'workshop' })
-const { t } = useI18n()
+const { t, locale } = useI18n()
+const nameOf = useLanguageName()
 const localePath = useLocalePath()
 const id = String(useRoute().params.id)
 
@@ -169,6 +170,20 @@ const stuck = computed(() => started.value && !busy.value && !stop.value && !rou
             class="text-primary underline underline-offset-4"
           >{{ t('interview.addContext') }}</NuxtLink>
         </p>
+        <div
+          v-if="!started && ['ask', 'revisit'].includes(state.phase) && state.brand.language !== locale"
+          class="mt-6 space-y-3"
+          data-testid="language-differs"
+        >
+          <p>{{ t('language.differs', { language: nameOf(state.brand.language), screen: nameOf(locale) }) }}</p>
+          <BookLanguage
+            v-if="state.access === 'owner'"
+            :project-id="id"
+            :language="state.brand.language"
+            :decisions="state.decisions.length"
+            @changed="refresh"
+          />
+        </div>
         <p
           v-if="state.phase === 'waiting'"
           class="mt-6"
