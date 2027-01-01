@@ -22,6 +22,26 @@ jobs:
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test:e2e
 
+  # Signing in stays in Chromium, the only browser with a virtual passkey; every other test runs in the browser named here.
+  browsers:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [firefox, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium ${{ matrix.browser }}
+      - run: pnpm test:e2e
+        env:
+          E2E_BROWSER: ${{ matrix.browser }}
+
   image:
     runs-on: ubuntu-latest
     steps:
