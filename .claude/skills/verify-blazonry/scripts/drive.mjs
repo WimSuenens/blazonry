@@ -591,6 +591,9 @@ journeys.topics = {
         if (await card(page).getByTestId('option').count()) {
           assert.equal(await page.getByTestId('card-count').count(), 0, 'a choice to look at shares its round')
           const type = title === 'Which two families?'
+          // The recommendation for the typefaces is worded differently from its option, and is still that option.
+          assert.match(await card(page).getByTestId('option').first().innerText(), /Recommended/)
+          assert.ok(await card(page).getByTestId('option').first().getByRole('radio').isChecked(), 'the recommended option is not selected')
           assert.match(await card(page).getByTestId('option').first().innerText(), type ? /Fraunces Aa Gg Rr/ : /Text contrast \d+\.\d+:1/)
           await snap(type ? '2-typefaces' : '2-options')
           await card(page).getByRole('radio').nth(1).check()
@@ -906,6 +909,27 @@ journeys.contradictions = {
       }
       await page.getByRole('button', { name: 'Continue the interview' }).click()
       await card(page).getByRole('heading', { name: 'Which name?' }).waitFor()
+
+      // What the company says it does is longer than the sentence rule that comes later: counted, without a model.
+      const long = 'We repair every city bike that can still be saved, in our own workshop in Ghent, before we ever talk about a new one.'
+      const second = await newProject(page, ctx, `Too long ${stamp}`, BIKE_CONTEXT)
+      await startInterview(page, ctx, second)
+      await upTo('Which three traits, and which two not?', { 'Why does this work matter?': long })
+      await answerRound(page)
+      await proposal(page).getByRole('button', { name: /^Confirm/ }).click()
+      await clash.waitFor()
+      assert.match(await clash.innerText(), /One sentence has 24 words, and the limit is 18\./)
+      assert.ok((await clash.innerText()).includes(long))
+      await snap('4-too-long')
+      await clash.getByRole('button', { name: 'Reword it myself' }).click()
+      await clash.getByRole('textbox', { name: /^D\d+/ }).fill('We repair every city bike that can still be saved.')
+      await clash.getByRole('button', { name: 'Use my text' }).click()
+      await directionCard(page).waitFor()
+      await direct(page)
+      await page.getByTestId('reviews').or(card(page)).first().waitFor()
+      const shorter = (await (await page.request.get(`${ctx.url}/api/projects/${second}/interview`)).json()).decisions
+      assert.ok(shorter.some(d => d.text === 'We repair every city bike that can still be saved.'))
+      assert.ok(!shorter.some(d => d.text === long))
     }, { as: 'owner' })
   }
 }

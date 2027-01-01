@@ -54,7 +54,7 @@ const wordCount = (s: string) => (s.match(/\S+/g) ?? []).length
 
 // The counted limits a decision of Personality and tone states in words: sentence length, and a ban on exclamation marks.
 export function toneLimits(text: string): { maxWords?: number, noExclamation?: boolean } {
-  const a = text.match(/(\d+)\s*(?:words?|woorden|mots)\b[^.;]*?(?:sentence|zin|phrase)/i) ?? text.match(/(?:sentences?|zinnen|phrases?)[^.;]*?(\d+)\s*(?:words?|woorden|mots)/i)
+  const a = text.match(/(\d+)\s*(?:words?|woorden|mots)\b[^.;]*?(?:sentence|\bzin(?:nen)?\b|phrase)/i) ?? text.match(/(?:sentences?|\bzin(?:nen)?\b|phrases?)[^.;]*?(\d+)\s*(?:words?|woorden|mots)/i)
   const noExclamation = /exclamation|uitroepteken|point d.exclamation/i.test(text) && /\b(no|never|geen|nooit|jamais|sans|zonder|pas de|aucun)\b/i.test(text)
   return { maxWords: a ? Number(a[1]) : undefined, noExclamation: noExclamation || undefined }
 }

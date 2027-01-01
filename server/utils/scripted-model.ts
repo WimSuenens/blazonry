@@ -76,6 +76,9 @@ const PALETTES = [{ label: byId.get('colour.palette')!.example, colours: PALETTE
 const pair = (heading: string, fallback: string, body: string) => [{ role: 'heading', family: heading, licence: 'open', fallback }, { role: 'body', family: body, licence: 'open', fallback: 'sans-serif' }]
 const PAIRS = [{ label: byId.get('type.families')!.example, fonts: pair('Fraunces', 'serif', 'Inter') }, { label: 'Headings in Jost, body text in Work Sans.', fonts: pair('Jost', 'sans-serif', 'Work Sans') }]
 
+// A real model words its recommendation differently from the option it means, and so does this one.
+const PAIR_MEANT = 'Fraunces above, with Inter for the text.'
+
 type Need = { id: string, title: string, ask: string, why: string, trait?: string, given?: string, writes?: string }
 type Next = { sections: string[], basis: string, needs: Need[], earlier: { id: string, section: string }[] }
 const example = (id: string) => byId.get(id)?.example ?? ''
@@ -84,7 +87,7 @@ function round(next: Next, needs: Need[]): Part[] {
   const alone = needs.find(n => n.trait === 'alone')
   const cards = (needs[0] === alone && alone ? [alone] : needs.filter(n => n.trait !== 'alone')).slice(0, 3).map(n => ({
     id: n.id, title: n.title, body: n.ask, why: n.why,
-    recommendation: next.basis === 'none' || n.trait === 'own' ? '' : example(n.id),
+    recommendation: next.basis === 'none' || n.trait === 'own' ? '' : n.id === 'type.families' ? PAIR_MEANT : example(n.id),
     from: next.basis === 'context' ? ['context'] : next.earlier.slice(0, 1).map(d => d.id),
     ...(n.id === 'colour.palette' ? { options: PALETTES } : {}),
     ...(n.id === 'type.families' ? { options: PAIRS } : {})
