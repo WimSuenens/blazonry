@@ -295,5 +295,30 @@ export const migrations: Migration[] = [
       -- The name of the document a text is the summary of. The document itself is not kept.
       ALTER TABLE context_sources ADD COLUMN file TEXT;
     `
+  },
+  {
+    id: 12,
+    name: 'comments of the people in a project',
+    sql: `
+      -- A comment or a proposal at a decision, or about the whole book (decision is null), and the answers under it
+      -- (parent_id). about is the text of the decision it was written about. detached: that decision left the book, or an
+      -- imported book holds something else under its number. deleted: the text is gone, its answers are not.
+      CREATE TABLE comments (
+        id TEXT PRIMARY KEY,
+        project_id TEXT NOT NULL REFERENCES projects (id) ON DELETE CASCADE,
+        parent_id TEXT REFERENCES comments (id) ON DELETE CASCADE,
+        user_id TEXT NOT NULL REFERENCES users (id),
+        decision INTEGER,
+        kind TEXT NOT NULL CHECK (kind IN ('comment', 'proposal')),
+        text TEXT NOT NULL,
+        about TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        edited_at TEXT,
+        closed TEXT CHECK (closed IN ('closed', 'taken')),
+        detached INTEGER NOT NULL DEFAULT 0,
+        deleted INTEGER NOT NULL DEFAULT 0
+      );
+      CREATE INDEX comments_of_project ON comments (project_id, created_at);
+    `
   }
 ]

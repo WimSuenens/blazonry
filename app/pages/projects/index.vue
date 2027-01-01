@@ -96,9 +96,8 @@ async function create() {
         </UFormField>
         <label class="grid gap-1 text-sm font-medium">
           {{ t('projects.language') }}
-          <select
+          <SelectField
             v-model="language"
-            class="h-8 border border-default bg-default px-2 text-sm disabled:opacity-75"
           >
             <option
               v-for="option in languages"
@@ -107,7 +106,7 @@ async function create() {
             >
               {{ option.label }}
             </option>
-          </select>
+          </SelectField>
         </label>
         <UButton type="submit">
           {{ t('projects.create') }}

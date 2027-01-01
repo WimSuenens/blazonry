@@ -93,6 +93,18 @@ export const PATTERNS: [en: string, nl: string, fr: string][] = [
   ['the file holds more than one <svg>', 'het bestand bevat meer dan één <svg>', 'le fichier contient plus d’un <svg>'],
   ['the answer holds no concept with this number', 'het antwoord bevat geen concept met dit nummer', 'la réponse ne contient pas de concept avec ce numéro'],
 
+  // Comments
+  ['A project holds at most {max} comments. Remove some first.', 'Een project bevat hoogstens {max} reacties. Verwijder er eerst enkele.', 'Un projet contient {max} commentaires au plus. Supprimez-en d’abord quelques-uns.'],
+  ['Write something first.', 'Schrijf eerst iets.', 'Écrivez d’abord quelque chose.'],
+  ['Another text is proposed at a decision.', 'Een andere tekst stel je voor bij een beslissing.', 'Un autre texte se propose auprès d’une décision.'],
+  ['This decision changed while you were writing. Read it again first.', 'Deze beslissing is gewijzigd terwijl je schreef. Lees ze eerst opnieuw.', 'Cette décision a changé pendant que vous écriviez. Relisez-la d’abord.'],
+  ['This is the text the decision already has.', 'De beslissing heeft deze tekst al.', 'La décision a déjà ce texte.'],
+  ['This comment does not exist any more.', 'Deze reactie bestaat niet meer.', 'Ce commentaire n’existe plus.'],
+  ['This comment is closed. Open it again first.', 'Deze reactie is afgesloten. Open ze eerst opnieuw.', 'Ce commentaire est clos. Rouvrez-le d’abord.'],
+  ['This comment cannot be changed any more.', 'Deze reactie kan niet meer aangepast worden.', 'Ce commentaire ne peut plus être modifié.'],
+  ['This comment is not yours to change.', 'Deze reactie is niet van jou.', 'Ce commentaire n’est pas le vôtre.'],
+  ['This proposal cannot be taken over any more.', 'Dit voorstel kan niet meer overgenomen worden.', 'Cette proposition ne peut plus être reprise.'],
+
   // Decisions
   ['That would break the brand book: {why}', 'Dat zou het merkboek breken: {why}', 'Cela casserait la charte : {why}'],
   ['The proposal is not complete: {why}', 'Het voorstel is niet volledig: {why}', 'La proposition n’est pas complète : {why}'],

@@ -643,6 +643,46 @@
     "asked": "Mark as checked",
     "askedOne": "Mark {number} as checked"
   },
+  "comments": {
+    "add": "Comment",
+    "addTo": "Comment on {n}",
+    "kind": "What do you want to say?",
+    "kinds": {
+      "comment": "A comment",
+      "proposal": "Another text for this decision"
+    },
+    "label": {
+      "comment": "Your comment",
+      "proposal": "Your text for this decision"
+    },
+    "send": {
+      "comment": "Place the comment",
+      "proposal": "Place the proposal"
+    },
+    "owner": "owner",
+    "edited": "edited",
+    "edit": "Change",
+    "change": "Change what you wrote",
+    "proposes": "Proposes this text",
+    "earlier": "Written about an earlier text: “{text}”",
+    "replaced": "The text was: “{text}”",
+    "take": "Use this text",
+    "taking": "A proposal by {name}. Change it where you want, then save.",
+    "taken": "Taken over in the brand book.",
+    "reply": "Answer",
+    "replyLabel": "Your answer",
+    "replySend": "Place the answer",
+    "close": "Close",
+    "reopen": "Open again",
+    "closed": "{count} closed comment | {count} closed comments",
+    "deleted": "This comment was removed.",
+    "sure": "Remove this for good?",
+    "removeNow": "Remove",
+    "bookTitle": "About the brand book as a whole",
+    "bookText": "Is something missing, or does a remark belong to no single decision? Everybody in the project reads it.",
+    "gone": "About removed decisions",
+    "goneText": "These decisions are no longer in the brand book, or have another text after an import."
+  },
   "context": {
     "title": "Context",
     "intro": "Tell Blazonry what you already know about the company. The interview recommends answers from this and from your earlier decisions, and from nothing else.",

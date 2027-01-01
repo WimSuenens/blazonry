@@ -12,6 +12,7 @@ export interface User { id: string, email: string, name: string, role: Role, cre
 export interface Credential { id: string, userId: string, publicKey: Uint8Array, counter: number, transports: string[] | null, label: string | null, createdAt: string }
 export interface Invitation { id: string, kind: 'invite' | 'recovery', email: string, role: 'owner' | 'collaborator' | null, userId: string | null, projectId: string | null, invitedBy: string, createdAt: string, expiresAt: string, acceptedAt: string | null, revokedAt: string | null }
 export interface ContextSource { id: string, projectId: string, kind: 'text' | 'url', title: string, url: string | null, file: string | null, extract: string, createdAt: string, updatedAt: string }
+export interface CommentRow { id: string, parentId: string | null, userId: string, author: string, decision: number | null, kind: 'comment' | 'proposal', text: string, about: string, createdAt: string, editedAt: string | null, closed: 'closed' | 'taken' | null, detached: boolean, deleted: boolean }
 export interface Project { id: string, name: string, ownerId: string, createdAt: string }
 
 export const SESSION_DAYS = 14
@@ -280,6 +281,24 @@ export function createStore(db: DatabaseSync, now: () => Date = () => new Date()
       return id
     },
     deleteFeedbackFile: (projectId: string, id: string) => (run('DELETE FROM feedback_files WHERE project_id = ? AND id = ?', projectId, id) as { changes: number | bigint }).changes > 0,
+
+    // what the people of the project say about the book (server/comments/comments.ts holds the rules)
+    listComments: (projectId: string): CommentRow[] => q('SELECT c.*, u.name AS author FROM comments c JOIN users u ON u.id = c.user_id WHERE c.project_id = ? ORDER BY c.created_at, c.rowid', projectId).map(r => ({
+      id: r.id as string, parentId: (r.parent_id as string | null) ?? null, userId: r.user_id as string, author: r.author as string, decision: (r.decision as number | null) ?? null, kind: r.kind as CommentRow['kind'], text: r.text as string, about: r.about as string,
+      createdAt: r.created_at as string, editedAt: (r.edited_at as string | null) ?? null, closed: (r.closed as CommentRow['closed']) ?? null, detached: r.detached === 1, deleted: r.deleted === 1
+    })),
+    countComments: (projectId: string) => Number(one('SELECT count(*) AS n FROM comments WHERE project_id = ?', projectId)!.n),
+    addComment: (projectId: string, c: { userId: string, parentId?: string, decision: number | null, kind: CommentRow['kind'], text: string, about: string }) => {
+      const id = randomUUID()
+      run('INSERT INTO comments (id, project_id, parent_id, user_id, decision, kind, text, about, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', id, projectId, c.parentId ?? null, c.userId, c.decision, c.kind, c.text, c.about, stamp())
+      return id
+    },
+    editComment: (projectId: string, id: string, text: string, about: string) => run('UPDATE comments SET text = ?, about = ?, edited_at = ? WHERE project_id = ? AND id = ?', text, about, stamp(), projectId, id),
+    emptyComment: (projectId: string, id: string) => run('UPDATE comments SET text = \'\', deleted = 1 WHERE project_id = ? AND id = ?', projectId, id),
+    deleteComment: (projectId: string, id: string) => run('DELETE FROM comments WHERE project_id = ? AND id = ?', projectId, id),
+    closeComment: (projectId: string, id: string, closed: CommentRow['closed']) => run('UPDATE comments SET closed = ? WHERE project_id = ? AND id = ?', closed, projectId, id),
+    // The decisions with these numbers are not in the book any more. A number can come back with another text, so this stays.
+    detachComments: (projectId: string, decisions: number[]) => run('UPDATE comments SET detached = 1 WHERE project_id = ? AND decision IN (SELECT value FROM json_each(?))', projectId, JSON.stringify(decisions)),
 
     // files of a project: fonts and their licence texts
     getFile: (projectId: string, kind: string, ref: string) => {
