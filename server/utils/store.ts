@@ -220,6 +220,8 @@ export function createStore(db: DatabaseSync, now: () => Date = () => new Date()
     clearReviews: (projectId: string, decision: number) => run('DELETE FROM decision_reviews WHERE project_id = ? AND decision = ?', projectId, decision),
     // Only what rests on it directly: when one of those changes too, its own dependents follow.
     reviewDependents: (projectId: string, decision: number) => run('INSERT OR IGNORE INTO decision_reviews (project_id, decision, because, why) SELECT project_id, decision, rests_on, \'\' FROM decision_links WHERE project_id = ? AND rests_on = ?', projectId, decision),
+    listHeldTogether: (projectId: string) => q('SELECT pair FROM held_together WHERE project_id = ?', projectId).map(r => r.pair as string),
+    holdTogether: (projectId: string, pair: string) => run('INSERT OR IGNORE INTO held_together (project_id, pair) VALUES (?, ?)', projectId, pair),
     // Forgets a decision; returns the needs that no other decision settles.
     unlinkDecision(projectId: string, decision: number): string[] {
       const needs = q('SELECT need_id FROM decision_needs a WHERE project_id = ? AND decision = ? AND NOT EXISTS (SELECT 1 FROM decision_needs b WHERE b.project_id = a.project_id AND b.need_id = a.need_id AND b.decision <> a.decision)', projectId, decision).map(r => r.need_id as string)

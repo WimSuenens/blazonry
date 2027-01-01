@@ -1101,5 +1101,16 @@
     "accept": "De vertaling overnemen",
     "cancel": "Annuleren",
     "differs": "De vragen en het merkboek zijn in het {language}. Je scherm staat in het {screen}."
+  },
+  "check": {
+    "start": "Controleer het hele merkboek",
+    "help": "Elke beslissing wordt met elke andere vergeleken. Jij kiest wat er verandert.",
+    "working": "We vergelijken de beslissingen. Dat kan een minuut duren.",
+    "none": "We vergeleken {count} beslissing en vonden geen tegenspraak. | We vergeleken {count} beslissingen en vonden geen tegenspraak.",
+    "noneSeen": "We vonden geen tegenspraak in wat we konden vergelijken.",
+    "solved": "Je keuzes staan in het merkboek.",
+    "more": "Je keuzes staan in het merkboek. Er is nog meer: controleer het opnieuw.",
+    "incomplete": "Niet alles kon vergeleken worden. Controleer het merkboek opnieuw, of lees het zelf na.",
+    "stop": "Stop zonder wijzigingen"
   }
 }

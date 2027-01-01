@@ -13,10 +13,10 @@ export interface Line { text: string, checked: boolean }
 export interface Party { id: string, section: string, text: string, locked: boolean }
 export interface Contradiction { why: string, parties: Party[], options: { keep: string, changes: { id: string, text: string }[] }[] }
 // How the owner solved the contradictions of a topic: the texts by id as they stand now, why the changed ones changed,
-// and the new lines a collaborator leaves to the owner.
-export interface Solved { texts: Record<string, string>, changed: Record<string, string>, leave: { line: number, because: number, why: string }[] }
+// the new lines a collaborator leaves to the owner, and the texts the owner said can stand together.
+export interface Solved { texts: Record<string, string>, changed: Record<string, string>, leave: { line: number, because: number, why: string }[], held: string[][] }
 export interface ToReview { n: number, section: string, text: string, because: { n: number, text: string | null, why: string }[] }
-export type ProposalAnswer = { approved: true, decisions: Line[], changes?: { n: number, text: string, why: string }[], leave?: Solved['leave'] } | { answers: RoundAnswer[] } | { change: string }
+export type ProposalAnswer = { approved: true, decisions: Line[], changes?: { n: number, text: string, why: string }[], leave?: Solved['leave'], held?: Solved['held'] } | { answers: RoundAnswer[] } | { change: string }
 export interface SectionProgress { section: string, open: string[], skipped: string[], settled: number, assignee: string | null, assigneeId: string | null }
 export interface InterviewState {
   phase: 'ask' | 'revisit' | 'waiting' | 'done' | 'nothing'

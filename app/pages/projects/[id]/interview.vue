@@ -64,11 +64,11 @@ async function confirm(p: Proposal & { key: string }, lines: Line[]) {
 }
 const write = (p: Proposal & { key: string }, given: ProposalAnswer) =>
   directed(p.decisions.some(d => d.settles.some(need => need.startsWith('personality.'))), () => answer(p.key, given))
-async function solve(p: Proposal & { key: string }, { texts, changed, leave }: Solved) {
+async function solve(p: Proposal & { key: string }, { texts, changed, leave, held }: Solved) {
   const decisions = clash.value!.lines.map((l, i) => ({ ...l, text: texts[`L${i + 1}`] ?? l.text }))
   const changes = Object.entries(changed).filter(([n]) => n.startsWith('D')).map(([n, why]) => ({ n: Number(n.slice(1)), text: texts[n]!, why }))
   clash.value = null
-  await write(p, { approved: true, decisions, changes, leave })
+  await write(p, { approved: true, decisions, changes, leave, held })
 }
 
 // Once the tone is decided the owner chooses how the company looks and sounds, from three drawings in grey. What comes

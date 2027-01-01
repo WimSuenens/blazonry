@@ -274,5 +274,18 @@ export const migrations: Migration[] = [
         direction TEXT NOT NULL
       );
     `
+  },
+  {
+    id: 10,
+    name: 'decisions that can stand together',
+    sql: `
+      -- The owner said that these decisions do not contradict each other. pair is a hash of their texts, so another text
+      -- is asked about again.
+      CREATE TABLE held_together (
+        project_id TEXT NOT NULL REFERENCES projects (id) ON DELETE CASCADE,
+        pair TEXT NOT NULL,
+        PRIMARY KEY (project_id, pair)
+      );
+    `
   }
 ]

@@ -104,10 +104,12 @@ export function contradictionPrompt({ subjects, others, language, wide, solve, p
     const all = [...subjects, ...others]
     return `Language of the decisions: ${language}.\n\nThese contradict each other, that is settled: ${solve}\n${list(all)}\n\nGive only the ways out, as {"options":[...]} in the form you know. A text may change only for: ${all.filter(i => !i.locked).map(i => i.id).join(', ')}.${all.length === 1 ? ' The line contradicts itself: two options with keep "both", one text for each of its two statements.' : ''}`
   }
+  // A whole book has no new lines: every decision is compared with the ones after it.
+  const whole = !subjects.some(s => isLine(s.id))
   const task = wide
-    ? 'Look only for a conflict that takes three decisions to see, at least one of them new: two of them hold together, and the third makes it impossible. Conflicts between two decisions are checked elsewhere: leave them out.'
+    ? `Look only for a conflict that takes three decisions to see${whole ? '' : ', at least one of them new'}: two of them hold together, and the third makes it impossible. Conflicts between two decisions are checked elsewhere: leave them out.`
     : `Compare ${subjects[0]!.id} with every other decision, one pair at a time, and with itself. Leave out conflicts between the others.`
-  return `Language of the decisions: ${language}.\n\nNew:\n${list(subjects)}\n\nOther decisions:\n${others.length ? list(others) : '(none)'}\n\n${task}`
+  return `Language of the decisions: ${language}.\n\n${whole ? 'To check' : 'New'}:\n${list(subjects)}\n\nOther decisions:\n${others.length ? list(others) : '(none)'}\n\n${task}`
 }
 
 // One option that cannot be read does not take the others with it.
@@ -135,14 +137,17 @@ function read<T extends z.ZodType>(shape: T, raw: string): z.output<T> | null {
 }
 
 // What holds up of a model's answer; null when it cannot be read at all.
-export function parseContradictions(raw: string, items: Item[], language = 'en'): Conflict[] | null {
-  return holding(raw, items, language, 'conflict')
+// `fresh` says which ones are checked: a conflict between two others is not for this answer.
+type Fresh = (id: string) => boolean
+const isLine: Fresh = id => id.startsWith('L')
+export function parseContradictions(raw: string, items: Item[], language = 'en', fresh = isLine): Conflict[] | null {
+  return holding(raw, items, language, 'conflict', fresh)
 }
 
 // The same for what the model named "tension": seen, quoted, and not called a conflict.
-const doubts = (raw: string, items: Item[], language: string): Conflict[] => holding(raw, items, language, 'tension') ?? []
+const doubts = (raw: string, items: Item[], language: string, fresh: Fresh): Conflict[] => holding(raw, items, language, 'tension', fresh) ?? []
 
-function holding(raw: string, items: Item[], language: string, verdict: 'conflict' | 'tension'): Conflict[] | null {
+function holding(raw: string, items: Item[], language: string, verdict: 'conflict' | 'tension', fresh: Fresh): Conflict[] | null {
   const parsed = read(answer, raw)
   if (!parsed) return null
   const byId = new Map(items.map(i => [i.id, i]))
@@ -153,7 +158,7 @@ function holding(raw: string, items: Item[], language: string, verdict: 'conflic
       const quote = plain(f.quotes[id] ?? '')
       return quote && plain(byId.get(id)?.text ?? '').includes(quote)
     })
-    if (!real || !ids.some(id => id.startsWith('L'))) return []
+    if (!real || !ids.some(fresh)) return []
     return [{ ids, why: readable(f.why, language), options: waysOut(f.options, ids, byId) }]
   })
 }
@@ -189,7 +194,7 @@ function usable(o: Solution, ids: string[], byId: Map<string, Item>): Solution |
       // The list a model reads names the section in brackets, and some copy that along.
       const label = `[${item.section}]`
       const text = cleanText(c.text.trim().startsWith(label) ? c.text.trim().slice(label.length) : c.text)
-      if (text === item.text || LINE_ID.test(text)) return null
+      if (text === item.text || LINE_ID.test(text) || (/\bD\d+\b/.test(text) && !/\bD\d+\b/.test(item.text))) return null
       changes.push({ id: c.id, text })
     } catch {
       return null
@@ -206,43 +211,59 @@ function halves({ id, text }: Item): Solution[] {
 
 // A model finds it hard to see that a rule about images reaches the logo, so that pair is always asked about by itself.
 const NEVER = /\b(no|not|never|without|geen|niet|nooit|zonder|pas|sans|aucune?|jamais)\b/i
-function logoPairs(lines: Item[], book: Item[]): string[][] {
+function logoPairs(lines: Item[], book: Item[], fresh: Fresh): string[][] {
   const all = [...book, ...lines]
   return all.filter(i => i.section === 'Logo').flatMap(logo => all
-    .filter(rule => ['Imagery', 'Rules'].includes(rule.section) && NEVER.test(rule.text) && [logo, rule].some(x => x.id.startsWith('L')))
+    .filter(rule => ['Imagery', 'Rules'].includes(rule.section) && NEVER.test(rule.text) && [logo, rule].some(x => fresh(x.id)))
     .map(rule => [logo.id, rule.id]))
 }
 
-const LIMIT = 3
-const DOUBTS = 6
+// For the lines of one topic, and for a whole book.
+const SHOWN = { topic: 3, book: 6 }
+const DOUBTS = { topic: 6, book: 12 }
 const order = (id: string) => (id.startsWith('D') ? 0 : 1e6) + Number(id.slice(1))
 
 // `complete` is false when a part of the reading failed: then the page says that not everything was compared.
-export async function findContradictions(input: { lines: Item[], book: Item[], palette: string[], language: string }, judge: Judge | null): Promise<{ conflicts: Conflict[], complete: boolean }> {
-  const { lines, book, palette, language } = input
+// `held` knows what the owner said can stand together: that is not asked again.
+type Held = (texts: string[]) => boolean
+export async function findContradictions(input: { lines: Item[], book: Item[], palette: string[], language: string, held?: Held }, judge: Judge | null): Promise<{ conflicts: Conflict[], complete: boolean }> {
+  const { conflicts, complete } = await compare(input, judge, 'topic')
+  return { conflicts, complete }
+}
+
+// Every decision against the ones after it. `more` is true when there is more than is shown at once.
+export const checkWholeBook = ({ items, ...rest }: { items: Item[], palette: string[], language: string, held?: Held }, judge: Judge | null) => compare({ lines: items, book: [], ...rest }, judge, 'book')
+
+async function compare(input: { lines: Item[], book: Item[], palette: string[], language: string, held?: Held }, judge: Judge | null, scope: 'topic' | 'book'): Promise<{ conflicts: Conflict[], complete: boolean, more: boolean }> {
+  const { lines, book, palette, language, held = () => false } = input
+  const checked = new Set(lines.map(l => l.id))
+  const fresh: Fresh = id => checked.has(id)
+  const stands = (ids: string[]) => held(items.filter(i => ids.includes(i.id)).map(i => i.text))
   const items = [...book, ...lines]
-  const found = countable(lines, book, palette, language).filter(c => c.ids.some(id => id.startsWith('L')))
+  const found = countable(lines, book, palette, language).filter(c => c.ids.some(fresh))
   let complete = judge !== null
   const doubted: Conflict[] = []
   if (judge) {
     const asks = lines.map((line, i) => judge({ subjects: [line], others: [...book, ...lines.slice(i + 1)], language, wide: false }))
     if (items.length > 2) asks.push(judge({ subjects: lines, others: book, language, wide: true }))
     for (const result of await Promise.allSettled(asks)) {
-      const read = result.status === 'fulfilled' ? parseContradictions(result.value, items, language) : null
+      const read = result.status === 'fulfilled' ? parseContradictions(result.value, items, language, fresh) : null
       if (read) found.push(...read)
       else complete = false
-      if (result.status === 'fulfilled') doubted.push(...doubts(result.value, items, language))
+      if (result.status === 'fulfilled') doubted.push(...doubts(result.value, items, language, fresh))
     }
     // What was seen and called a tension, and a logo next to a rule for images: one narrow question each.
     const key = (ids: string[]) => [...ids].sort().join()
     const known = new Set(found.map(c => key(c.ids)))
     const pairs = new Map<string, Conflict>()
-    for (const ids of logoPairs(lines, book)) pairs.set(key(ids), { ids, why: '', options: [] })
+    for (const ids of logoPairs(lines, book, fresh)) pairs.set(key(ids), { ids, why: '', options: [] })
     for (const c of doubted) if (c.ids.length === 2) pairs.set(key(c.ids), c)
-    const open = [...pairs].filter(([k]) => !known.has(k)).slice(0, DOUBTS).map(([, c]) => c)
+    const unsure = [...pairs].filter(([k, c]) => !known.has(k) && !stands(c.ids)).map(([, c]) => c)
+    const open = unsure.slice(0, DOUBTS[scope])
+    if (unsure.length > open.length) complete = false
     found.push(...(await Promise.all(open.map(async (c) => {
       const parties = items.filter(i => c.ids.includes(i.id))
-      const isNew = (i: Item) => i.id.startsWith('L')
+      const isNew = (i: Item) => fresh(i.id)
       const raw = await judge({ subjects: parties.filter(isNew), others: parties.filter(i => !isNew(i)), language, wide: false, strict: true }).catch(() => '')
       const said = read(z.object({ clash: z.boolean(), why: z.string().trim().min(1).max(300) }), raw)
       if (!said) complete = false
@@ -257,12 +278,13 @@ export async function findContradictions(input: { lines: Item[], book: Item[], p
     if (before) before.options = before.options.length ? before.options : c.options
     else byKey.set(ids.join(), { ...c, ids })
   }
-  const conflicts = [...byKey.values()].slice(0, LIMIT)
+  const all = [...byKey.values()].filter(c => !stands(c.ids))
+  const conflicts = all.slice(0, SHOWN[scope])
   // A conflict without a way out is asked for once more, by itself. When that fails too, the owner still has their own words.
   if (judge) {
     await Promise.all(conflicts.map(async (c) => {
       const parties = items.filter(i => c.ids.includes(i.id))
-      const isNew = (i: Item) => i.id.startsWith('L')
+      const isNew = (i: Item) => fresh(i.id)
       const ask = { subjects: parties.filter(isNew), others: parties.filter(i => !isNew(i)), language, wide: false }
       // An exception that makes both true is easily written and seldom sound, so it is read once more. Without a clear
       // yes it is not offered: the other ways out and the owner's own words are.
@@ -290,5 +312,5 @@ export async function findContradictions(input: { lines: Item[], book: Item[], p
       if (!c.options.length && parties.length === 1) c.options = waysOut(halves(parties[0]!), c.ids, byId)
     }))
   }
-  return { conflicts, complete }
+  return { conflicts, complete, more: all.length > conflicts.length }
 }

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Decisions that cannot both hold, one contradiction at a time. The owner decides; every text that would be written is
 // on screen before it is.
-const props = defineProps<{ contradictions: Contradiction[], owner: boolean }>()
+const props = defineProps<{ contradictions: Contradiction[], owner: boolean, leaveLabel?: string }>()
 const emit = defineEmits<{ solved: [Solved], back: [], show: [string[]] }>()
 const { t } = useI18n()
 
@@ -11,6 +11,7 @@ watch(now, c => emit('show', c.parties.map(p => p.id)), { immediate: true })
 const texts = reactive<Record<string, string>>(Object.fromEntries(props.contradictions.flatMap(c => c.parties.map(p => [p.id, p.text]))))
 const changed = reactive<Record<string, string>>({})
 const leave = ref<Solved['leave']>([])
+const held: string[][] = []
 
 const isNew = (id: string) => id.startsWith('L')
 const several = computed(() => now.value.parties.filter(p => isNew(p.id)).length > 1)
@@ -33,7 +34,7 @@ async function next(changes: { id: string, text: string }[]) {
     changed[c.id] = now.value.why
   }
   own.value = null
-  if (at.value === props.contradictions.length - 1) return emit('solved', { texts: { ...texts }, changed: { ...changed }, leave: leave.value })
+  if (at.value === props.contradictions.length - 1) return emit('solved', { texts: { ...texts }, changed: { ...changed }, leave: leave.value, held })
   at.value++
   await nextTick()
   heading.value?.focus()
@@ -42,7 +43,7 @@ function pass() {
   if (canLeave.value) {
     const because = Number(now.value.parties.find(p => !isNew(p.id))!.id.slice(1))
     for (const p of now.value.parties) if (isNew(p.id)) leave.value.push({ line: Number(p.id.slice(1)) - 1, because, why: now.value.why })
-  }
+  } else held.push(now.value.parties.map(p => texts[p.id]!))
   next([])
 }
 </script>
@@ -160,7 +161,7 @@ function pass() {
             variant="ghost"
             @click="emit('back')"
           >
-            {{ t('round.previous') }}
+            {{ leaveLabel ?? t('round.previous') }}
           </UButton>
         </template>
       </div>
