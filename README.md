@@ -24,7 +24,7 @@ One project per company. The owner and the people they invite work through these
 3. **Approval and presentation**: the owners approve decisions; a presentation lets readers comment and send proposals back.
 4. **Style guide, tokens, fonts**: `style-guide.html` (from an approved book), design tokens as JSON and CSS, open fonts embedded with their licence text.
 5. **Logo and icons**: logo concepts drawn by the model and checked against the palette. Icons come from a library set, measured against the decided stroke, or are drawn for the brand.
-6. **Templates**: a square social post, a one-pager, a letterhead (also for Word), an email signature and slides (also for PowerPoint), chosen from lo-fi mockups and built from the book.
+6. **Templates**: a square social post, a one-pager, a letterhead, a quote and a report (also for Word), an email signature and slides (also for PowerPoint), chosen from lo-fi mockups and built from the book.
 7. **Review**: any text or HTML, SVG or CSS file checked decision by decision against the book.
 
 The folder follows format 1 of the [branding plugin](https://github.com/WimSuenens/agent-plugins), so its skills and checks work on it.
@@ -88,7 +88,7 @@ Each project has a brand book. The interview works through its eleven parts: Aud
 ## Known limits
 
 - The model's drawings are concepts. A designer finishes a logo or an icon set, and nobody has checked the name against trademarks or domains.
-- The templates are examples to finish. Word and PowerPoint need the brand fonts on the computer; the open ones are in the folder to install. The email signature has no logo image.
+- The templates are examples to finish. Word and PowerPoint need the brand fonts on the computer; the open ones are in the folder to install. Some email programs drop the image when a signature is pasted; the logo is then added by hand.
 - Texts that the app writes are in English, Dutch and French. A sentence with a name or a number inside, in an error from the server, stays English. A native reader has not yet read the Dutch and French copy.
 - A review measures what text and files can show. Colour shares, contrast, placement and images are not measured.
 - Passkeys were driven in Chromium only. The browser tests also run in Firefox and in WebKit, the engine of Safari, but not in Safari itself.

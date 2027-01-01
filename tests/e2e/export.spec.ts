@@ -228,7 +228,7 @@ test('a layout is chosen for each template with a comment, and the templates rea
   expect(added.ok(), await added.text()).toBe(true)
   await page.goto(`/projects/${projectId}/export`)
   await page.getByTestId('page-templates').click()
-  await expect(page.getByTestId('template-type')).toHaveCount(5)
+  await expect(page.getByTestId('template-type')).toHaveCount(7)
   for (const img of await page.getByTestId('template-type').first().locator('img').all()) await expect.poll(() => img.evaluate(i => (i as HTMLImageElement).complete && (i as HTMLImageElement).naturalWidth > 0)).toBe(true)
 
   const social = page.getByTestId('template-type').filter({ has: page.locator('[data-testid="choose-social-square"]') })

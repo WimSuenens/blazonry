@@ -868,7 +868,7 @@
     "remove": "Supprimer",
     "chosen": "Construit à partir de la charte actuelle :",
     "mockupAlt": "Maquette de la mise en page {layout}, {section}",
-    "rules": "Le texte d’un modèle est marqué exemple. Seules les couleurs et polices de la charte sont utilisées. La signature d’e-mail n’a pas d’image de logo : ajoutez-la dans votre messagerie.",
+    "rules": "Le texte d’un modèle est marqué exemple. Seules les couleurs et polices de la charte sont utilisées. Ouvrez la signature d’e-mail, sélectionnez-la et copiez-la dans les réglages de votre messagerie.",
     "office": {
       "pptx": "Télécharger le fichier PowerPoint",
       "potx": "Télécharger le modèle PowerPoint",
@@ -877,12 +877,15 @@
       "fonts": "Installez d’abord les polices. Sans elles, Word et PowerPoint affichent d’autres lettres.",
       "getFonts": "Télécharger les polices",
       "withoutLogo": "Le logo n’est pas encore dans ces fichiers : le nom y figure en lettres. Le propriétaire l’ajoute en ouvrant cette page.",
-      "preparing": "Préparation des fichiers Word et PowerPoint…"
+      "preparing": "Préparation des fichiers Word et PowerPoint…",
+      "signatureWithoutLogo": "Le logo n’est pas encore dans cette signature : le nom y figure en lettres. Le propriétaire l’ajoute en ouvrant cette page."
     },
     "type": {
       "social-square": "Publication sociale, carrée",
       "onepager": "Page unique",
       "letter": "Papier à lettres",
+      "quote": "Devis",
+      "report": "Rapport",
       "email-signature": "Signature d’e-mail",
       "slide": "Diapositives"
     },
@@ -894,6 +897,10 @@
       "onepager-B": "Histoire",
       "letter-A": "Logo à gauche",
       "letter-B": "Logo au centre",
+      "quote-A": "Logo à gauche",
+      "quote-B": "Logo au centre",
+      "report-A": "Couverture avec aplat",
+      "report-B": "Couverture sobre",
       "email-signature-A": "Empilée",
       "email-signature-B": "Côte à côte",
       "slide-A": "Barre sur le côté",

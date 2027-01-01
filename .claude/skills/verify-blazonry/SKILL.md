@@ -71,7 +71,7 @@ Read [features/README.md](features/README.md) before driving: it holds the basel
 
 `pnpm test:e2e` and `pnpm vitest run` are the repo's own tests. They start their own server on port 3100, with their own data directory (`.data-e2e`) and setup token, and stay green independently; they are not proof for a verification run.
 
-**Other browsers.** `VERIFY_BROWSER=webkit` (or `firefox`) before the command runs a journey there. Run `onboarding`, `projects` and `account` in Chromium first: they make passkeys, and only Chromium has a virtual one. The other journeys sign in beside it in Chromium and take the session over. `E2E_BROWSER` does the same for `pnpm test:e2e`, and CI runs both browsers. Playwright's Firefox does not start on macOS 27 (`Could not find profile folder`): leave it to CI.
+**Other browsers.** `VERIFY_BROWSER=webkit` (or `firefox`) before the command runs a journey there. Run `onboarding` and `account` in Chromium first: they make passkeys, and only Chromium has a virtual one. `projects` runs in any browser, with the joining done by a Chromium beside it. The other journeys sign in beside it in Chromium and take the session over. `E2E_BROWSER` does the same for `pnpm test:e2e`, and CI runs both browsers. Playwright's Firefox does not start on macOS 27 (`Could not find profile folder`): leave it to CI.
 
 ## Evidence
 

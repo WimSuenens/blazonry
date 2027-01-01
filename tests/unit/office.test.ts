@@ -7,6 +7,7 @@ import { readTables } from '../../server/presentation/fonts'
 import { forgetInstallFonts, fontsZip, installableFonts, namedBold } from '../../server/presentation/install-fonts'
 import { markKey, markOf, markSize, pngSize } from '../../server/presentation/project-mark'
 import { builtTemplates } from '../../server/presentation/project-templates'
+import { buildTemplate } from '../../server/templates/build'
 import { buildDocx } from '../../server/templates/docx'
 import { CATALOGUE, layoutOf } from '../../server/templates/layouts'
 import { buildPptx } from '../../server/templates/pptx'
@@ -55,8 +56,8 @@ function wellFormed(text: string): boolean {
 
 const mark = { png: png(300, 100), width: 300, height: 100 }
 const doc = fullBook('en', true)
-const all = (['slide', 'letter'] as const).flatMap(type => CATALOGUE[type].layouts.flatMap(layout => [false, true].flatMap(template => [mark, undefined].map(m => ({ type, layout, template, mark: m })))))
-const build = (x: typeof all[number], book = doc) => unzip((x.type === 'slide' ? buildPptx : buildDocx)({ doc: book, layout: x.layout, mark: x.mark, template: x.template }))
+const all = (['slide', 'letter', 'quote', 'report'] as const).flatMap(type => CATALOGUE[type].layouts.flatMap(layout => [false, true].flatMap(template => [mark, undefined].map(m => ({ type, layout, template, mark: m })))))
+const build = (x: typeof all[number], book = doc) => unzip((x.type === 'slide' ? buildPptx : buildDocx)({ type: x.type, doc: book, layout: x.layout, mark: x.mark, template: x.template }))
 
 describe('an Office file', () => {
   it('is well-formed, and every part that is named exists', () => {
@@ -91,7 +92,7 @@ describe('an Office file', () => {
       if (/theme1\.xml$/.test(name)) for (const font of facts(doc).fonts) expect(text).toContain(`typeface="${font.family}"`)
       const used = [...text.matchAll(/(?:srgbClr val|w:color w:val|w:color)="([0-9A-F]{6})"/g)].map(m => m[1]!)
       // A letter is printed on white.
-      for (const hex of used) expect(x.type === 'letter' ? [...palette, 'FFFFFF'] : palette, `${x.type} ${name}`).toContain(hex)
+      for (const hex of used) expect(x.type !== 'slide' ? [...palette, 'FFFFFF'] : palette, `${x.type} ${name}`).toContain(hex)
     }
   })
 
@@ -125,8 +126,26 @@ describe('an Office file', () => {
     }
   })
 
+  it('has a price table in a quote, and headings, a list and a table in a report', () => {
+    for (const layout of CATALOGUE.quote.layouts) {
+      const text = build({ type: 'quote', layout, template: false, mark }).get('word/document.xml')!.toString()
+      expect(text).toContain('Name of the recipient')
+      expect(text).toContain('<w:tblHeader/>')
+      expect(text).toContain('Subtotal')
+    }
+    for (const layout of CATALOGUE.report.layouts) {
+      const files = build({ type: 'report', layout, template: false, mark })
+      const text = files.get('word/document.xml')!.toString()
+      for (const style of ['Title', 'Heading1', 'Heading2', 'ListBullet', 'Quote', 'BrandTable', 'Caption']) {
+        expect(text, style).toContain(`w:val="${style}"`)
+        expect(files.get('word/styles.xml')!.toString(), style).toContain(`w:styleId="${style}"`)
+      }
+      expect(text).toContain('<w:pageBreakBefore/>')
+    }
+  })
+
   it('speaks the language of the book', () => {
-    const files = unzip(buildDocx({ doc: fullBook('nl', true), layout: layoutOf('letter', 'A')!, template: false }))
+    const files = unzip(buildDocx({ type: 'letter', doc: fullBook('nl', true), layout: layoutOf('letter', 'A')!, template: false }))
     expect(files.get('word/document.xml')!.toString()).toContain('Geachte heer of mevrouw,')
     expect(files.get('word/styles.xml')!.toString()).toContain('w:lang w:val="nl-BE"')
   })
@@ -143,6 +162,17 @@ beforeEach(() => {
 })
 const SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 100"><rect width="300" height="100" fill="#1D1B16"/></svg>'
 const choose = (type: string, layout: string) => store.putFile(projectId, 'template', type, { name: `${type}.json`, meta: { layout, note: '' }, data: Buffer.alloc(0) })
+
+describe('the email signature', () => {
+  it('carries the logo as a PNG with the name as its text, and the name in letters without one', () => {
+    for (const layout of CATALOGUE['email-signature'].layouts) {
+      const html = buildTemplate({ doc, type: 'email-signature', layout, fontsCss: '', mark })
+      expect(html).toMatch(/<img src="data:image\/png;base64,[^"]+" width="144" height="48" alt="[^"]+"/)
+      expect(html).not.toMatch(/<svg|<script|https?:/)
+      expect(buildTemplate({ doc, type: 'email-signature', layout, fontsCss: '' })).not.toContain('<img')
+    }
+  })
+})
 
 describe('the image of the logo', () => {
   it('has a size from the drawing, and is read from a PNG only', () => {

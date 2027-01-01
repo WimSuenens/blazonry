@@ -65,7 +65,7 @@ describe('a built template', () => {
     for (const { type, layout } of all) {
       const html = buildTemplate({ doc, type, layout, fontsCss: '' })
       expect(html, `${type} ${layout.id}`).toContain('example')
-      if (type !== 'email-signature' && type !== 'letter') expect(html).toContain('Repair first, then replace.')
+      if (layout.sections.some(s => s.blocks.some(b => b.role === 'headline' || b.role === 'quote'))) expect(html).toContain('Repair first, then replace.')
       expect(html).not.toMatch(/<script|https?:\/\//)
     }
   })
