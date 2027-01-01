@@ -958,14 +958,13 @@
   },
   "review": {
     "title": "Vérifier une pièce",
-    "intro": "Collez un texte ou ajoutez un fichier HTML, SVG ou CSS. Chaque décision de la charte reçoit une réponse : conforme, non conforme ou non testable. Les couleurs, les polices, le nom, la ligne clé et les règles chiffrées sont mesurés. Le reste est lu par le modèle, s’il y en a un.",
+    "intro": "Chaque décision de la charte reçoit une réponse : conforme, non conforme ou non testable. Les couleurs, les polices, le nom, la ligne clé et les règles chiffrées sont mesurés. Le reste est lu par le modèle, s’il y en a un.",
     "name": "Nom de la pièce",
     "text": "Texte de la pièce",
-    "file": "Ou un fichier",
+    "file": "Le fichier",
     "fileHelp": "HTML, SVG, CSS ou texte brut, jusqu’à 200 Ko. Le fichier est lu comme texte et jamais ouvert.",
     "asLogo": "Ce SVG est le logo",
     "run": "Vérifier la pièce",
-    "running": "Vérification en cours.",
     "tooBig": "Ce fichier dépasse 200 Ko.",
     "summary": "{counts}. {tested} décisions sur {total} ont été testées.",
     "findings": "Constats",
@@ -985,7 +984,23 @@
       "major": "majeur",
       "minor": "mineur",
       "polish": "finition"
-    }
+    },
+    "how": "Que voulez-vous faire vérifier ?",
+    "hows": {
+      "text": "Un texte",
+      "file": "Un fichier",
+      "page": "Une page web"
+    },
+    "address": "Adresse de la page",
+    "addressHelp": "Une page de votre propre site. Son texte et ses feuilles de style sont lus, sans navigateur. Le contraste, les images et le logo ne sont pas jugés.",
+    "runningPage": "La page est lue et comparée à la charte.",
+    "runningPiece": "La pièce est comparée à la charte.",
+    "runPage": "Vérifier la page",
+    "again": "Vérifier à nouveau",
+    "cut": "La partie de l’adresse après « ? » n’est pas conservée. Ajoutez-la si la page en a besoin.",
+    "uses": "{count}× dans les styles",
+    "nearest": "la plus proche : {name}",
+    "offPalette": "Couleurs hors palette"
   },
   "journey": {
     "label": "Votre parcours",

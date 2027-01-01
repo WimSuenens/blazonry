@@ -17,6 +17,7 @@ export const PATTERNS: [en: string, nl: string, fr: string][] = [
   ['Only addresses on the usual web ports (80 and 443) are read.', 'Alleen adressen op de gewone webpoorten (80 en 443) worden gelezen.', 'Seules les adresses sur les ports web habituels (80 et 443) sont lues.'],
   ['The site answered with an error ({status}).', 'De site antwoordde met een fout ({status}).', 'Le site a répondu par une erreur ({status}).'],
   ['That address is not a web page.', 'Dat adres is geen webpagina.', 'Cette adresse n’est pas une page web.'],
+  ['There is hardly any text on that page. A page that builds its text with JavaScript cannot be read. Paste the text instead.', 'Op die pagina staat nauwelijks tekst. Een pagina die haar tekst met JavaScript opbouwt, kan niet gelezen worden. Plak dan de tekst.', 'Cette page ne contient presque pas de texte. Une page qui construit son texte avec JavaScript ne peut pas être lue. Collez plutôt le texte.'],
   ['The site did not answer in time.', 'De site antwoordde niet op tijd.', 'Le site n’a pas répondu à temps.'],
   ['The site could not be reached ({code}).', 'De site was niet bereikbaar ({code}).', 'Le site est injoignable ({code}).'],
   ['The site sent us to an address that is not valid.', 'De site stuurde ons door naar een ongeldig adres.', 'Le site nous a renvoyés vers une adresse non valide.'],

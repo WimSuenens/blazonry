@@ -43,6 +43,7 @@ node .claude/skills/verify-blazonry/scripts/drive.mjs "$RUN_ID" <journey>
 | `account` | [accounts](features/accounts.md) | browser `/account`, recovery link |
 | `hero-demo` | [marketing](features/marketing.md) | browser `/`, `/nl`, `/fr`, the three example brands in the hero |
 | `front-door` | [marketing](features/marketing.md) | browser `/` with the marketing page off (its own instance: `VERIFY_MARKETING=false launch.sh`, then `onboarding`) |
+| `web-page` | [web-page](features/web-page.md) | browser `/projects/<id>/review`, a page by its address (its own instance: `VERIFY_ALLOW_PRIVATE=true launch.sh`, then `onboarding`) |
 | `home` | [home](features/home.md) | browser `/`, header button as a visitor |
 | `marketing-locales` | [marketing](features/marketing.md) | browser `/`, `/nl`, `/fr`, header language links |
 | `topics` | [interview](features/interview.md) | owner, a new project from the first card to the last, then `/brand` |

@@ -25,7 +25,7 @@ One project per company. The owner and the people they invite work through these
 4. **Style guide, tokens, fonts**: `style-guide.html` (from an approved book), design tokens as JSON and CSS, open fonts embedded with their licence text.
 5. **Logo and icons**: logo concepts drawn by the model and checked against the palette. Icons come from a library set, measured against the decided stroke, or are drawn for the brand.
 6. **Templates**: a square social post, a one-pager, a letterhead, a quote and a report (also for Word), an email signature and slides (also for PowerPoint), chosen from lo-fi mockups and built from the book.
-7. **Review**: any text or HTML, SVG or CSS file checked decision by decision against the book.
+7. **Review**: any text, HTML, SVG or CSS file, or page of your site checked decision by decision against the book.
 
 The folder follows format 1 of the [branding plugin](https://github.com/WimSuenens/agent-plugins), so its skills and checks work on it.
 

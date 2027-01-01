@@ -958,14 +958,13 @@
   },
   "review": {
     "title": "Review a piece",
-    "intro": "Paste a text or add an HTML, SVG or CSS file. Each decision of the brand book gets an answer: pass, fail or not testable. Colours, fonts, the name, the core line and counted rules are measured. The rest is read by the model, when there is one.",
+    "intro": "Each decision of the brand book gets an answer: pass, fail or not testable. Colours, fonts, the name, the core line and counted rules are measured. The rest is read by the model, when there is one.",
     "name": "Name of the piece",
     "text": "Text of the piece",
-    "file": "Or a file",
+    "file": "The file",
     "fileHelp": "HTML, SVG, CSS or plain text, up to 200 KB. The file is read as text and never opened.",
     "asLogo": "This SVG is the logo",
     "run": "Review the piece",
-    "running": "Reviewing.",
     "tooBig": "That file is larger than 200 KB.",
     "summary": "{counts}. {tested} of {total} decisions were tested.",
     "findings": "Findings",
@@ -985,7 +984,23 @@
       "major": "major",
       "minor": "minor",
       "polish": "polish"
-    }
+    },
+    "how": "What do you want reviewed?",
+    "hows": {
+      "text": "A text",
+      "file": "A file",
+      "page": "A web page"
+    },
+    "address": "Address of the page",
+    "addressHelp": "One page of your own site. Its text and its style sheets are read, without a browser. Contrast, images and the logo are not judged.",
+    "runningPage": "Reading the page and holding it next to the brand book.",
+    "runningPiece": "Holding the piece next to the brand book.",
+    "runPage": "Review the page",
+    "again": "Review again",
+    "cut": "The part of the address after “?” is not kept. Add it yourself if the page needs it.",
+    "uses": "{count}× in the styles",
+    "nearest": "nearest: {name}",
+    "offPalette": "Colours outside the palette"
   },
   "journey": {
     "label": "Your route",
