@@ -2,7 +2,8 @@ import { z } from 'zod'
 import { checkLogo } from '../drawing/check-logo'
 import { decisionsOf, facts } from '../interview/brand'
 import type { Doc } from '../interview/brand'
-import { langOf } from '../presentation/render'
+import { lineOf } from '../../app/utils/scene'
+import { colonIn, langOf } from '../presentation/render'
 import { checkWeb, visibleLines } from './check-web'
 import { REVIEW_WORDS } from './labels'
 import type { ReviewWords } from './labels'
@@ -70,12 +71,12 @@ export function measure(doc: Doc, piece: Piece): Check[] {
   const nt = (decisions: number[], reason: Reason): Check => ({ decisions, how: 'measured', verdict: 'not-testable', reason })
   const sect = (section: string) => of(section).map(d => d.n)
 
-  // Core message: the first decision is the line.
+  // Core message: the first decision holds the line, often after a label and between quotation marks.
   const core = of('Core message')[0]
   if (core) {
     if (!body) checks.push(nt([core.n], 'noText'))
-    else if (squash(body).includes(squash(core.text))) checks.push({ decisions: [core.n], how: 'measured', verdict: 'pass' })
-    else checks.push({ decisions: [core.n], how: 'measured', verdict: 'fail', problem: w.coreMissing, evidence: cut(lines[0] ?? ''), fix: w.coreFix(core.text) })
+    else if (squash(body).includes(squash(lineOf(core.text)))) checks.push({ decisions: [core.n], how: 'measured', verdict: 'pass' })
+    else checks.push({ decisions: [core.n], how: 'measured', verdict: 'fail', problem: w.coreMissing, evidence: cut(lines[0] ?? ''), fix: w.coreFix(lineOf(core.text)) })
   }
 
   // Naming: every spelling of the name must be the decided one.
@@ -257,19 +258,20 @@ export function assemble(doc: Doc, piece: Piece, checks: Check[], judged: Judged
 
 export function markdownOf(r: Report): string {
   const w = REVIEW_WORDS[langOf(r.language)]
+  const colon = colonIn(langOf(r.language))
   const counts = SEVERITIES.map(s => ({ s, n: r.findings.filter(x => x.severity === s).length })).filter(x => x.n).map(x => `${x.n} ${w.severity[x.s]}`).join(', ') || '0'
   const tested = r.decisions.filter(d => d.verdict !== 'not-testable').length
   const dn = (list: number[]) => list.map(n => `D${n}`).join(', ')
-  const out = [`# ${w.heading}: ${r.title}`, '', `${w.piece}: ${r.piece.name} (${r.piece.kind}, ${r.piece.chars})`, `${w.book}: ${r.bookStatus}, v${r.bookVersion}`, `${r.date}`, '', w.summary(counts, tested, r.decisions.length), '']
+  const out = [`# ${w.heading}${colon} ${r.title}`, '', `${w.piece}${colon} ${r.piece.name} (${r.piece.kind}, ${r.piece.chars})`, `${w.book}${colon} ${r.bookStatus}, v${r.bookVersion}`, `${r.date}`, '', w.summary(counts, tested, r.decisions.length), '']
   for (const n of r.notes) out.push(`- ${n}`)
   out.push('', `## ${w.findings}`, '')
   if (!r.findings.length) out.push(w.none, '')
-  for (const x of r.findings) out.push(`[${w.severity[x.severity]}] ${dn(x.decisions)}${x.draft ? ` (${w.draftDecision})` : ''} — ${x.problem}`, `  ${w.evidence}: ${x.evidence}`, `  ${w.fix}: ${x.fix}`, '')
+  for (const x of r.findings) out.push(`[${w.severity[x.severity]}] ${dn(x.decisions)}${x.draft ? ` (${w.draftDecision})` : ''} — ${x.problem}`, `  ${w.evidence}${colon} ${x.evidence}`, `  ${w.fix}${colon} ${x.fix}`, '')
   out.push(`## ${w.coverage}`, '')
   for (const c of r.coverage) out.push(`- ${w.sectionLine(c.section, c.findings, c.passed, c.notTested)}${c.reasons.length ? ` (${c.reasons.join('; ')})` : ''}`)
   if (r.beyond.length) {
     out.push('', `## ${w.beyond}`, '')
-    for (const b of r.beyond) out.push(`- D${b.n}: ${b.text}`)
+    for (const b of r.beyond) out.push(`- D${b.n}${colon} ${b.text}`)
   }
   return `${out.join('\n')}\n`
 }

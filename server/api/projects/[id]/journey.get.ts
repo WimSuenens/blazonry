@@ -1,3 +1,4 @@
+import { lineOf } from '../../../../app/utils/scene'
 import { startGiven } from '../../../context/compile'
 import { HEADINGS, facts } from '../../../interview/brand'
 import { journey } from '../../../interview/journey'
@@ -36,7 +37,7 @@ export default defineEventHandler((event) => {
     shield: shield(doc, progress),
     sheet: {
       name: parts.find(s => s.heading === 'Naming')?.lines.some(l => 'd' in l) ? f.name || project.name : null,
-      core: core && (/[“"«]\s*([^”"»]+?)\s*[”"»]/.exec(core)?.[1] ?? core),
+      core: core && lineOf(core),
       colours: f.colours,
       fonts: fontsToShow(store, project.id, f.fonts),
       logo: files.some(l => l.variant === 'primary')

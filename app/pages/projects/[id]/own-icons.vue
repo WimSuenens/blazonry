@@ -1,6 +1,7 @@
 <script setup lang="ts">
 definePageMeta({ layout: 'workshop' })
 const { t } = useI18n()
+const inWords = useServerText()
 const id = String(useRoute().params.id)
 
 interface Overview {
@@ -157,7 +158,7 @@ const src = (kind: string, ref: string) => `/api/projects/${id}/icons/own/${kind
           class="mt-2 text-sm"
           role="status"
         >
-          {{ t('ownIcons.failed', { direction: f.direction, name: f.name, why: f.problems.join('; ') }) }}
+          {{ t('ownIcons.failed', { direction: f.direction, name: f.name, why: f.problems.map(inWords).join('; ') }) }}
         </p>
         <div class="mt-4 overflow-x-auto">
           <table

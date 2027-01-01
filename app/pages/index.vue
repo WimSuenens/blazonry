@@ -207,7 +207,7 @@ function download() {
               {{ principle.term }}
             </h3>
             <p class="mt-2 text-sm">
-              {{ t('knowledge.grade') }}: <span class="border border-or px-2 py-0.5">{{ t(`grades.${principle.grade}`) }}</span>
+              {{ t('knowledge.grade') }}{{ t('colon') }} <span class="border border-or px-2 py-0.5">{{ t(`grades.${principle.grade}`) }}</span>
             </p>
             <p class="mt-3">
               {{ principle.text }}

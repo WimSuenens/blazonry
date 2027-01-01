@@ -22,7 +22,9 @@ export interface Sheet extends Omit<Scene, 'parts'> { parts: Partial<Record<Part
 
 // A name decision is a sentence. Only a short one, or what stands between quotation marks, is a name to draw.
 const quoted = (text: string) => /[“"«]\s*([^”"»]+?)\s*[”"»]/.exec(text)?.[1]
-export const lineOf = (text: string) => quoted(text) ?? text.replace(/^[^:.]{2,24}:\s+/, '')
+// Without quotation marks only a label goes ("Kernzin:", "Our core line:"): another colon can be part of the line itself.
+const LABEL = /^(?:[\p{L}’']+\s+){0,2}(?:line|tagline|slogan|message|kernzin|kernboodschap|boodschap|slagzin|ligne|phrase|accroche)(?:\s+[\p{L}’']+){0,2}\s*:\s+/iu
+export const lineOf = (text: string) => quoted(text) ?? text.replace(LABEL, '')
 const nameIn = (text: string) => quoted(text) ?? (text.length <= 30 ? text.replace(/\.$/, '') : null)
 
 export function withPending(scene: Scene, pending: Pending[], colours: Scene['colours'] = [], fonts: Scene['fonts'] = []): Sheet {

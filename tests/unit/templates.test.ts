@@ -4,7 +4,7 @@ import path from 'node:path'
 import zlib from 'node:zlib'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { DatabaseSync } from 'node:sqlite'
-import { serializeDoc } from '../../server/interview/brand'
+import { editDecision, serializeDoc } from '../../server/interview/brand'
 import { bundle } from '../../server/presentation/bundle'
 import { renderGuide } from '../../server/presentation/guide'
 import { builtTemplates, choicesOf } from '../../server/presentation/project-templates'
@@ -67,6 +67,16 @@ describe('a built template', () => {
       expect(html, `${type} ${layout.id}`).toContain('example')
       if (layout.sections.some(s => s.blocks.some(b => b.role === 'headline' || b.role === 'quote'))) expect(html).toContain('Repair first, then replace.')
       expect(html).not.toMatch(/<script|https?:\/\//)
+    }
+  })
+
+  it('shows the line itself as a headline, without its label and quotation marks', () => {
+    for (const [text, line] of [['Core line: "Say it once. Precisely."', 'Say it once. Precisely.'], ['Kernzin: “Zeg het één keer.”', 'Zeg het één keer.'], ['Ligne clé : « Dites-le une fois. »', 'Dites-le une fois.'], ['Core line: Say it once.', 'Say it once.'], ['Kernzin: Zeg het één keer.', 'Zeg het één keer.'], ['Ligne clé : Dites-le une fois.', 'Dites-le une fois.'], ['We mend: nothing else.', 'We mend: nothing else.']] as const) {
+      const d = fullBook('en', false)
+      editDecision(d, 6, text, '')
+      const html = buildTemplate({ doc: d, type: 'slide', layout: layoutOf('slide', 'A')!, fontsCss: '' })
+      expect(html).toContain(`>${line}<`)
+      for (const label of ['Core line', 'Kernzin', 'Ligne clé']) expect(html).not.toContain(label)
     }
   })
 

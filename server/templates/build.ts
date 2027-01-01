@@ -1,4 +1,5 @@
 import { contrastRatio } from '../../app/utils/contrast'
+import { lineOf } from '../../app/utils/scene'
 import { decisionsOf, facts } from '../interview/brand'
 import type { Doc } from '../interview/brand'
 import { inlineLogo } from '../drawing/logo'
@@ -50,7 +51,11 @@ export function letterPalette(p: Palette): Palette {
   const paper = '#FFFFFF'
   return { ...p, paper, ink: contrastRatio(p.ink, paper) >= 4.5 ? p.ink : p.paper }
 }
-export const coreOf = (doc: Doc) => decisionsOf(doc).find(d => d.section === 'Core message')?.text ?? facts(doc).name
+// The line itself, as a customer reads it: without a label such as "Core line:" and without the quotation marks.
+export function coreOf(doc: Doc): string {
+  const core = decisionsOf(doc).find(d => d.section === 'Core message')
+  return core ? lineOf(core.text) : facts(doc).name
+}
 export const scaleOf = (text: string) => (text.length > 70 ? 0.7 : text.length > 40 ? 0.85 : 1)
 
 export const officeName = (type: TypeId, version: number, draft: boolean, kind: Office) => fileName(type, version, draft).replace(/html$/, kind)

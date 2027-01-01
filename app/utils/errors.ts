@@ -1,6 +1,8 @@
 // The sentences the server answers with, in Dutch and French. The server speaks English; the app shows the sentence of the
-// language the person reads. A sentence not listed here (one with a name or a number inside) is shown as the server wrote it.
-// tests/unit/locales.test.ts checks that every fixed sentence of the server is here, and that these follow the brand's copy rules.
+// language the person reads. Sentences with a name or a number inside, and the reasons they hold, are in `error-patterns.ts`.
+// tests/unit/locales.test.ts checks that every sentence of the server is in one of the two, and that these follow the brand's copy rules.
+import { PATTERNS } from './error-patterns'
+
 export const ERRORS: Record<'nl' | 'fr', Record<string, string>> = {
   nl: {
     'Something went wrong. Try again.': 'Er ging iets mis. Probeer het opnieuw.',
@@ -62,11 +64,11 @@ export const ERRORS: Record<'nl' | 'fr', Record<string, string>> = {
     'That person is not a collaborator of this project.': 'Die persoon is geen medewerker van dit project.',
     'That template is not chosen, or the brand has a new version. Open the templates page.': 'Die template is niet gekozen, of het merk heeft een nieuwe versie. Open de templatepagina.',
     'The admin cannot disable itself.': 'De beheerder kan zichzelf niet uitschakelen.',
-    'The brand book holds no decisions yet. Review a piece after the interview.': 'Het merkboek bevat nog geen besluiten. Toets een stuk na het interview.',
+    'The brand book holds no decisions yet. Review a piece after the interview.': 'Het merkboek bevat nog geen beslissingen. Toets een stuk na het interview.',
     'The database does not answer.': 'De database antwoordt niet.',
     'The file is not a valid brand.md.': 'Het bestand is geen geldige brand.md.',
-    'The grid and the stroke are decisions of the brand book.': 'Het raster en de lijndikte zijn besluiten van het merkboek.',
-    'The grid and the stroke are decisions of the brand book. Choose a library set first, or name the stroke in the Imagery decisions.': 'Het raster en de lijndikte zijn besluiten van het merkboek. Kies eerst een bibliotheekset, of noem de lijndikte in de Imagery-besluiten.',
+    'The grid and the stroke are decisions of the brand book.': 'Het raster en de lijndikte zijn beslissingen van het merkboek.',
+    'The grid and the stroke are decisions of the brand book. Choose a library set first, or name the stroke in the Imagery decisions.': 'Het raster en de lijndikte zijn beslissingen van het merkboek. Kies eerst een bibliotheekset, of noem de lijndikte in de Imagery-beslissingen.',
     'The model did not answer. Try again in a minute.': 'Het model antwoordde niet. Probeer het over een minuut opnieuw.',
     'The passkey could not be verified.': 'De passkey kon niet worden gecontroleerd.',
     'The passkey request does not match this invitation.': 'Het passkey-verzoek hoort niet bij deze uitnodiging.',
@@ -75,7 +77,7 @@ export const ERRORS: Record<'nl' | 'fr', Record<string, string>> = {
     'The setup token is not right.': 'Het setuptoken klopt niet.',
     'The variants are primary, mono and icon.': 'De varianten zijn primary, mono en icon.',
     'This account is not active.': 'Dit account is niet actief.',
-    'This brand book already holds decisions. Confirm that you want to replace it.': 'Dit merkboek bevat al besluiten. Bevestig dat je het wilt vervangen.',
+    'This brand book already holds decisions. Confirm that you want to replace it.': 'Dit merkboek bevat al beslissingen. Bevestig dat je het wilt vervangen.',
     'This email address already has an account.': 'Dit e-mailadres heeft al een account.',
     'This installation already has an admin.': 'Deze installatie heeft al een beheerder.',
     'This invitation is not valid any more.': 'Deze uitnodiging is niet meer geldig.',
@@ -170,4 +172,51 @@ export const ERRORS: Record<'nl' | 'fr', Record<string, string>> = {
     'You cannot remove your last passkey.': 'Vous ne pouvez pas supprimer votre dernière clé d’accès.',
     'You read this project with the owner\'s permission. You cannot interview.': 'Vous lisez ce projet avec l’accord du propriétaire. Vous ne pouvez pas mener l’entretien.'
   }
+}
+
+const READ = PATTERNS.map(([en, nl, fr]) => {
+  const names: string[] = []
+  const source = en.split(/(\{\w+\})/).map((part) => {
+    const name = /^\{(\w+)\}$/.exec(part)?.[1]
+    if (!name) return part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    names.push(name)
+    // One part never reaches past a semicolon: that is where the next reason starts.
+    return name === 'why' ? '([\\s\\S]+)' : '([^;]+?)'
+  }).join('')
+  return { en: new RegExp(`^${source}$`), names, nl, fr }
+})
+
+// What the server said, in the language of the page. `section` says the name of a section. What is not known stays as it is.
+export function serverText(said: string, locale: string, section: (heading: string) => string = s => s): string {
+  if (locale !== 'nl' && locale !== 'fr') return said
+  return sentence(said, locale, section) ?? said
+}
+
+function sentence(said: string, locale: 'nl' | 'fr', section: (heading: string) => string): string | null {
+  const fixed = ERRORS[locale][said]
+  if (fixed) return fixed
+  for (const pattern of READ) {
+    const found = pattern.en.exec(said)
+    if (!found) continue
+    const values = Object.fromEntries(pattern.names.map((name, i) => {
+      const value = found[i + 1]!
+      return [name, name === 'why' ? reasons(value, locale, section) : name === 'section' ? section(value) : value]
+    }))
+    return pattern[locale].replace(/\{(\w+)\}/g, (_, name: string) => values[name] ?? '')
+  }
+  return null
+}
+
+// Reasons are joined with a semicolon, and a reason can hold one itself: the longest run that is a known sentence wins.
+function reasons(said: string, locale: 'nl' | 'fr', section: (heading: string) => string): string {
+  const parts = said.split('; ')
+  const out: string[] = []
+  for (let from = 0; from < parts.length;) {
+    let to = parts.length
+    let text: string | null = null
+    for (; to > from && text === null; to--) text = sentence(parts.slice(from, to).join('; '), locale, section)
+    out.push(text ?? parts[from]!)
+    from = text === null ? from + 1 : to + 1
+  }
+  return out.join('; ')
 }

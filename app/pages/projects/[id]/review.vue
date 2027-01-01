@@ -254,13 +254,13 @@ const tested = computed(() => report.value?.decisions.filter(d => d.verdict !== 
               v-if="finding.evidence"
               class="mt-1 text-sm"
             >
-              <span class="text-muted">{{ t('review.evidence') }}:</span> {{ finding.evidence }}
+              <span class="text-muted">{{ t('review.evidence') }}{{ t('colon') }}</span> {{ finding.evidence }}
             </p>
             <p
               v-if="finding.fix"
               class="mt-1 text-sm"
             >
-              <span class="text-muted">{{ t('review.fix') }}:</span> {{ typeset(finding.fix) }}
+              <span class="text-muted">{{ t('review.fix') }}{{ t('colon') }}</span> {{ typeset(finding.fix) }}
             </p>
           </li>
         </ul>
@@ -294,7 +294,7 @@ const tested = computed(() => report.value?.decisions.filter(d => d.verdict !== 
               v-for="b in report.beyond"
               :key="b.n + b.text"
             >
-              D{{ b.n }}: <BrandText :text="b.text" />
+              D{{ b.n }}{{ t('colon') }} <BrandText :text="b.text" />
             </li>
           </ul>
         </template>

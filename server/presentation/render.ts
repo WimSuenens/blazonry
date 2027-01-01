@@ -29,6 +29,8 @@ export interface EmbeddedFonts { css: string, notes: FontNote[] }
 export const esc = (text: string) => typeset(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 export const key = (heading: string) => SECTION_KEYS[heading] ?? heading.toLowerCase() as keyof typeof en.sections
 
+// A colon after a label: French puts a space before it that does not break.
+export const colonIn = (lang: Lang) => ({ en, nl, fr })[lang].colon
 export const sectionNameIn = (lang: Lang, heading: string) => SECTION_NAMES[lang][key(heading)] ?? heading
 
 export const langOf = (language: string): Lang => {
@@ -205,7 +207,7 @@ export function renderPresentation(doc: Doc, fonts: EmbeddedFonts = { css: '', n
     ? `<table><caption class="small">${esc(w.contrast)}</caption><thead><tr><th>${esc(w.pair)}</th><th>${esc(w.ratio)}</th><th>${esc(w.allowed)}</th></tr></thead><tbody>${pairs.map(p => `<tr><td>${esc(p.a)} / ${esc(p.b)}</td><td>${shownRatio(p.ratio)}</td><td>${esc(use(p.ratio))}</td></tr>`).join('')}</tbody></table>`
     : ''
   const fontsFacts = f.fonts.length
-    ? `<div class="panel spec" aria-label="${esc(w.type)}">${f.fonts.map(x => `<p style="margin:0 0 1rem"><span class="small">${esc(x.role)} · ${esc(x.family)} · ${esc(w.licence)}: ${esc(x.licence)}</span><br><span class="a" style="font-family:${esc(fontStack([x], /./, 'system-ui, sans-serif'))}">${esc(w.specimen)}</span></p>`).join('')}${fontLines(f.fonts.map(x => x.family), fonts, lang)}</div>`
+    ? `<div class="panel spec" aria-label="${esc(w.type)}">${f.fonts.map(x => `<p style="margin:0 0 1rem"><span class="small">${esc(x.role)} · ${esc(x.family)} · ${esc(w.licence)}${colonIn(lang)} ${esc(x.licence)}</span><br><span class="a" style="font-family:${esc(fontStack([x], /./, 'system-ui, sans-serif'))}">${esc(w.specimen)}</span></p>`).join('')}${fontLines(f.fonts.map(x => x.family), fonts, lang)}</div>`
     : ''
   const library = f.icons.find(i => i.source !== 'custom')
   const iconLine = `${assets.icons && library ? specimenRow(assets.icons, library.set) : ''}${assets.own ? ownRow(assets.own, assets.own.set) : ''}${library ? `<p class="small">${esc(fill(w.icons, { set: library.set, licence: assets.icons?.spdx ?? library.licence, source: library.source }))}</p>` : ''}${assets.own ? `<p class="small">${esc(assets.own.set)}. ${esc(w.ownIcons)}</p>` : ''}`

@@ -81,8 +81,8 @@ watch(() => props.recommendation, (value) => {
       </p>
       <template v-else>
         <p class="mt-2">
-          <span class="text-muted">{{ t('card.principle') }}:</span> {{ why.principle }}.
-          <span class="text-muted">{{ t('card.grade') }}:</span> {{ t(`grades.${why.grade}`) }}.
+          <span class="text-muted">{{ t('card.principle') }}{{ t('colon') }}</span> {{ why.principle }}.
+          <span class="text-muted">{{ t('card.grade') }}{{ t('colon') }}</span> {{ t(`grades.${why.grade}`) }}.
         </p>
         <p class="mt-1">
           {{ typeset(why.text) }}

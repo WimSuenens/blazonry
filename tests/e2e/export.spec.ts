@@ -328,7 +328,7 @@ test('a refusal of the server is shown in the language the person reads', async 
   await page.getByRole('button', { name: 'Create the project' }).click()
   await page.getByRole('heading', { name: 'Empty shop', level: 1 }).waitFor()
   const id = new URL(page.url()).pathname.split('/').pop()!
-  for (const [prefix, said] of [['/nl', 'Het merkboek bevat nog geen besluiten.'], ['/fr', 'La charte ne contient encore aucune décision.'], ['', 'The brand book holds no decisions yet.']] as const) {
+  for (const [prefix, said] of [['/nl', 'Het merkboek bevat nog geen beslissingen.'], ['/fr', 'La charte ne contient encore aucune décision.'], ['', 'The brand book holds no decisions yet.']] as const) {
     await page.goto(`${prefix}/projects/${id}/review`)
     await page.getByTestId('review-text').fill('Some text.')
     await page.getByTestId('review-run').click()

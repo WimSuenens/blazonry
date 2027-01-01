@@ -18,7 +18,9 @@ export interface Conflict { ids: string[], why: string, options: Solution[] }
 // `solve` holds why these decisions clash: then the judge is asked for ways out only. `proposed` holds the same decisions
 // with an exception that should make both true: then the judge says whether it does. `strict` asks one thing about one
 // pair: does the one tell you to make, do or say what the other rules out?
-export type Judge = (input: { subjects: Item[], others: Item[], language: string, wide: boolean, solve?: string, proposed?: Item[], strict?: boolean }) => Promise<string>
+// `refused` goes with `solve`: what was proposed before, and why it was no way out.
+export interface Refusal { text: string, why: string }
+export type Judge = (input: { subjects: Item[], others: Item[], language: string, wide: boolean, solve?: string, proposed?: Item[], strict?: boolean, refused?: Refusal[] }) => Promise<string>
 
 const WHY = {
   en: { words: (n: number, max: number) => `One sentence has ${n} words, and the limit is ${max}.`, exclamation: 'One uses an exclamation mark, and the other rules it out.', banned: (w: string) => `One uses the word “${w}”, and the other rules it out.`, colour: (h: string) => `${h} is not in the palette.` },
@@ -92,7 +94,7 @@ Answer with one JSON object and nothing else:
 An empty list is the usual and a good answer. For a line that contradicts itself, ids holds only that id, and options holds two options with keep "both", each changing that id: one text for each of the two statements.
 A new text changes only what the conflict needs and keeps the rest and its form (a line that starts with "Core line:" and quotes a sentence still does), stays one line, and adds no fact, number, price or promise that is in neither decision. The three texts differ from each other. why and the texts never name an id such as L1: say what the decision says. Every conflict has options: it is not finished without them. The option "both" is the only one you may leave out, and often should: give it only when the exception names a concrete situation (a day, a kind of job, a place) in which one rule steps aside, so that somebody can follow both lines to the letter. "Free delivery, except on orders under 20 euro" does that. Saying both opposites in one line, joining them with "although", or an exception such as "unless the other rule applies" does not. Write why and the texts in the language of the decisions, also when these instructions are in English.`
 
-export function contradictionPrompt({ subjects, others, language, wide, solve, proposed, strict }: Parameters<Judge>[0]): string {
+export function contradictionPrompt({ subjects, others, language, wide, solve, proposed, strict, refused }: Parameters<Judge>[0]): string {
   const list = (items: Item[]) => items.map(i => `${i.id} [${i.section}] ${i.text}`).join('\n')
   if (proposed) {
     return `Language of the decisions: ${language}.\n\nThese contradict each other:\n${list([...subjects, ...others])}\n\nSomebody proposes an exception, so that both hold. They would then read:\n${list(proposed)}\n\nIs that sound? It is, only when all of this is true: somebody can do what every line says, to the letter, on every day and in every case; the exception names a concrete situation and does not just repeat or deny the other line; the changed line still says the main thing it said before, outside that situation; and a customer or colleague would find the line sensible. When you doubt, it is not sound.\nAnswer with one JSON object and nothing else: {"why":"<one short sentence>","sound":true|false}`
@@ -102,7 +104,7 @@ export function contradictionPrompt({ subjects, others, language, wide, solve, p
   }
   if (solve) {
     const all = [...subjects, ...others]
-    return `Language of the decisions: ${language}.\n\nThese contradict each other, that is settled: ${solve}\n${list(all)}\n\nGive only the ways out, as {"options":[...]} in the form you know. A text may change only for: ${all.filter(i => !i.locked).map(i => i.id).join(', ')}.${all.length === 1 ? ' The line contradicts itself: two options with keep "both", one text for each of its two statements.' : ''}`
+    return `Language of the decisions: ${language}.\n\nThese contradict each other, that is settled: ${solve}\n${list(all)}\n\n${refused?.length ? `Proposed before, and turned down:\n${refused.map(r => `- ${r.text} (${r.why})`).join('\n')}\nDo not give these again, and do not make the same mistake in other words.\n\n` : ''}Give only the ways out, as {"options":[...]} in the form you know. Read every new text next to the other line before you give it: one person has to be able to follow both, to the letter. A text may change only for: ${all.filter(i => !i.locked).map(i => i.id).join(', ')}.${all.length === 1 ? ' The line contradicts itself: two options with keep "both", one text for each of its two statements.' : ''}`
   }
   // A whole book has no new lines: every decision is compared with the ones after it.
   const whole = !subjects.some(s => isLine(s.id))
@@ -286,29 +288,42 @@ async function compare(input: { lines: Item[], book: Item[], palette: string[], 
       const parties = items.filter(i => c.ids.includes(i.id))
       const isNew = (i: Item) => fresh(i.id)
       const ask = { subjects: parties.filter(isNew), others: parties.filter(i => !isNew(i)), language, wide: false }
-      // An exception that makes both true is easily written and seldom sound, so it is read once more. Without a clear
-      // yes it is not offered: the other ways out and the owner's own words are.
-      const sound = async (o: Solution) => {
-        if (o.keep !== 'both' || parties.length === 1) return true
-        const proposed = parties.map(p => ({ ...p, text: o.changes.find(x => x.id === p.id)?.text ?? p.text }))
-        const raw = await judge({ ...ask, proposed }).catch(() => '')
-        return read(z.object({ sound: z.boolean() }), raw)?.sound === true
+      const refused: Refusal[] = []
+      const after = (o: Solution) => parties.map(p => ({ ...p, text: o.changes.find(x => x.id === p.id)?.text ?? p.text }))
+      // What a script counted, a script can count again: a text that is still too long is no way out.
+      const clashes = (list: Item[]) => countable(list, [], palette, language).some(x => [...x.ids].sort().join() === [...c.ids].sort().join())
+      const wasCounted = clashes(parties)
+      // Why a way out is none, or null when it can be offered.
+      const objection = async (o: Solution): Promise<string | null> => {
+        const now = after(o)
+        if (wasCounted && clashes(now)) return c.why
+        if (parties.length === 1) return null
+        // An exception that makes both true is easily written and seldom sound, so it is read once more. Without a clear
+        // yes it is not offered: the other ways out and the owner's own words are.
+        if (o.keep === 'both') {
+          const said = read(z.object({ sound: z.boolean(), why: z.string().catch('') }), await judge({ ...ask, proposed: now }).catch(() => ''))
+          return said?.sound === true ? null : said?.why || c.why
+        }
+        // A text that gives way to the other can still say the same thing in other words. Only a clear yes to "do these two
+        // clash" takes it away, and only for a pair: that is what the narrow question is about.
+        if (parties.length > 2) return null
+        const said = read(z.object({ clash: z.boolean(), why: z.string().catch('') }), await judge({ ...ask, subjects: now.filter(isNew), others: now.filter(i => !isNew(i)), strict: true }).catch(() => ''))
+        return said?.clash ? said.why || c.why : null
       }
       const kept = async (options: Solution[]) => {
-        const verdicts = await Promise.all(options.map(sound))
-        return options.filter((_, i) => verdicts[i])
+        const objections = await Promise.all(options.map(objection))
+        options.forEach((o, i) => {
+          if (objections[i] !== null) refused.push({ text: o.changes.map(x => x.text).join(' / '), why: objections[i]! })
+        })
+        return options.filter((_, i) => objections[i] === null)
       }
-      // What a script counted, a script can count again: a text that is still too long is no way out.
-      const counted = (o: Solution) => {
-        const now = parties.map(p => ({ ...p, text: o.changes.find(x => x.id === p.id)?.text ?? p.text }))
-        const key = (list: Conflict[]) => list.filter(x => [...x.ids].sort().join() === [...c.ids].sort().join())
-        return !key(countable(parties, [], palette, language)).length || !key(countable(now, [], palette, language)).length
-      }
-      c.options = await kept(c.options.filter(counted))
-      if (c.options.length || parties.every(i => i.locked)) return
-      const raw = await judge({ ...ask, solve: c.why }).catch(() => '')
+      c.options = await kept(c.options)
+      // Asked once more when there is nothing to offer, or when something was turned down: then with the reason.
+      if (parties.every(i => i.locked) || (c.options.length && !refused.length)) return
+      const raw = await judge({ ...ask, solve: c.why, ...(refused.length ? { refused: [...refused] } : {}) }).catch(() => '')
       const byId = new Map(items.map(i => [i.id, i]))
-      c.options = await kept(waysOut(read(answered, raw)?.options ?? [], c.ids, byId).filter(counted))
+      const open = waysOut(read(answered, raw)?.options ?? [], c.ids, byId).filter(o => parties.length === 1 || !c.options.some(x => x.keep === o.keep))
+      c.options = [...c.options, ...await kept(open)].sort((a, b) => Number(a.keep === 'both') - Number(b.keep === 'both'))
       if (!c.options.length && parties.length === 1) c.options = waysOut(halves(parties[0]!), c.ids, byId)
     }))
   }

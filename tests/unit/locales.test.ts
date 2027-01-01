@@ -1,6 +1,8 @@
 import fs from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { ERRORS } from '../../app/utils/errors'
+import { PATTERNS } from '../../app/utils/error-patterns'
+import { ERRORS, serverText } from '../../app/utils/errors'
+import { serverSentences } from './server-sentences'
 
 type Tree = { [key: string]: string | Tree | (string | Tree)[] }
 const LOCALES = ['en', 'nl', 'fr'] as const
@@ -85,19 +87,44 @@ describe('keys in use', () => {
 
 // The sentences the server answers with are English; the app shows the Dutch or French one from `app/utils/errors.ts`.
 describe('the sentences of the server', () => {
-  const serverFiles = (dir: string): string[] => fs.readdirSync(dir, { withFileTypes: true }).flatMap(e => (e.isDirectory() ? serverFiles(`${dir}/${e.name}`) : e.name.endsWith('.ts') ? [`${dir}/${e.name}`] : []))
-  const fixed = new Set<string>(['Something went wrong. Try again.'])
-  for (const file of serverFiles('server')) {
-    for (const m of fs.readFileSync(file, 'utf8').matchAll(/statusMessage:\s*(?:'((?:[^'\\]|\\.)*)'|"((?:[^"\\]|\\.)*)"|`([^`$]*)`)/g)) fixed.add((m[1] ?? m[2] ?? m[3])!.replace(/\\'/g, '\''))
-  }
+  const said = serverSentences()
+  // What the app itself says when a request fails without a sentence.
+  const fixed = new Set(['Something went wrong. Try again.', ...said.filter(s => !PATTERNS.some(([en]) => en === s.text)).filter(s => s.text in ERRORS.nl).map(s => s.text)])
 
-  it.each(['nl', 'fr'] as const)('%s has every fixed sentence, and no sentence that is gone', (locale) => {
+  it.each(['nl', 'fr'] as const)('%s has no fixed sentence that is gone', (locale) => {
     expect(fixed.size).toBeGreaterThan(60)
     expect(Object.keys(ERRORS[locale]).sort()).toEqual([...fixed].sort())
   })
 
+  it.each(['nl', 'fr'] as const)('%s has every sentence the server can say, also with a name or a number inside', (locale) => {
+    expect(said.length).toBeGreaterThan(190)
+    expect(said.filter(s => serverText(s.text, locale) === s.text).map(s => `${s.file}: ${s.text}`)).toEqual([])
+  })
+
+  it('keep the same parts in every language, and none that the server no longer says', () => {
+    const parts = (text: string) => [...text.matchAll(/\{\w+\}/g)].map(m => m[0]).sort()
+    const fills = (text: string) => text.replace(/\{\w+\}/g, '7')
+    const now = new Set(said.map(s => s.text))
+    for (const [en, nl, fr] of PATTERNS) {
+      expect(parts(nl), en).toEqual(parts(en))
+      expect(parts(fr), en).toEqual(parts(en))
+    }
+    // The file in front of a reason is put there by the page that lists them.
+    expect(PATTERNS.map(([en]) => en).filter(en => !now.has(fills(en)) && !en.startsWith('{file}'))).toEqual([])
+  })
+
+  it('fill in the part, translate what it holds, and leave the unknown as it is', () => {
+    expect(serverText('The site answered with an error (503).', 'nl')).toBe('De site antwoordde met een fout (503).')
+    expect(serverText('The section "Core message" is not yours to change.', 'nl', () => 'Kernboodschap')).toBe('De sectie “Kernboodschap” kun je niet wijzigen.')
+    expect(serverText('This logo does not pass: colour #FF00FF is not in the palette of brand.md; the logo names no colour; give every shape an explicit fill or stroke from the palette; something new.', 'nl'))
+      .toBe('Dit logo komt niet door de controle: kleur #FF00FF staat niet in het palet van brand.md; het logo noemt geen kleur; geef elke vorm een vulling of lijn uit het palet; something new.')
+    expect(serverText('This set does not pass: bike.svg: the icon draws nothing; lamp.svg: the icon holds a raster image.', 'fr')).toBe('Ce jeu ne passe pas le contrôle : bike.svg : l’icône ne dessine rien; lamp.svg : l’icône contient une image matricielle.')
+    expect(serverText('No such sentence.', 'nl')).toBe('No such sentence.')
+    expect(serverText('The site answered with an error (503).', 'en')).toBe('The site answered with an error (503).')
+  })
+
   it.each(['nl', 'fr'] as const)('%s follows the brand copy rules', (locale) => {
-    for (const [english, text] of Object.entries(ERRORS[locale])) {
+    for (const [english, text] of [...Object.entries(ERRORS[locale]), ...PATTERNS.map(([en, nl, fr]) => [en, { nl, fr }[locale]] as const)]) {
       expect(text, english).not.toContain('!')
       expect(text.trim(), english).not.toBe('')
       for (const sentence of text.split(/(?<=[.:?])\s+/)) expect(sentence.split(/\s+/).length, `${locale}: ${text}`).toBeLessThanOrEqual(20)

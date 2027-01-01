@@ -26,3 +26,4 @@ Preconditions: a launched instance; the owner exists (`onboarding`, then `projec
 - Nothing here opens the files in Word or PowerPoint. After a change to them, somebody opens them once in Word, PowerPoint, Pages and Keynote: Pages once moved the logo because the header held a table. `qlmanage -t -s 1400 -o <folder> <file>` on a Mac shows the first page, without the place of the footer.
 - Built on demand: a new brand version renames the file and the old link answers 404 until the page is opened again.
 - The text colour on a filled box is the palette colour with the higher contrast; the signature uses the primary colour only where it reaches 4.5:1 on white.
+- A headline or quote shows the core line itself: a label such as `Core line:` and the quotation marks stay in the book (`lineOf`). The review looks for that same line in a piece.

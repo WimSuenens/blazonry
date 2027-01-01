@@ -1,6 +1,7 @@
 <script setup lang="ts">
 definePageMeta({ layout: 'workshop' })
 const { t } = useI18n()
+const inWords = useServerText()
 const id = String(useRoute().params.id)
 
 interface Proposal { name: string, text: string, original: string, state: 'new' | 'stale' | 'applied' }
@@ -225,7 +226,7 @@ const stateLabel = (state: Proposal['state']) => t(`presentation.state.${state}`
               :key="file.id"
               class="flex items-center gap-2 text-muted"
             >
-              <span>{{ t('presentation.skipped', { reason: file.reason }) }}</span>
+              <span>{{ t('presentation.skipped', { reason: inWords(file.reason) }) }}</span>
               <UButton
                 size="xs"
                 color="neutral"
@@ -272,7 +273,7 @@ const stateLabel = (state: Proposal['state']) => t(`presentation.state.${state}`
                   :key="proposal.name + proposal.text"
                   class="text-sm"
                 >
-                  <span class="font-medium">{{ proposal.name }}</span>, {{ stateLabel(proposal.state) }}:
+                  <span class="font-medium">{{ proposal.name }}</span>, {{ stateLabel(proposal.state) }}{{ t('colon') }}
                   “{{ proposal.text }}”
                   <span
                     v-if="proposal.state === 'stale'"
@@ -305,7 +306,7 @@ const stateLabel = (state: Proposal['state']) => t(`presentation.state.${state}`
                   v-for="comment in decision.comments"
                   :key="comment.name + comment.text"
                 >
-                  <span class="font-medium">{{ comment.name }}</span>: {{ comment.text }}
+                  <span class="font-medium">{{ comment.name }}</span>{{ t('colon') }} {{ comment.text }}
                   <span
                     v-if="comment.earlierText"
                     class="block text-muted"
@@ -343,7 +344,7 @@ const stateLabel = (state: Proposal['state']) => t(`presentation.state.${state}`
                 v-for="comment in report.general"
                 :key="comment.name + comment.text"
               >
-                <span class="font-medium">{{ comment.name }}</span>: {{ comment.text }}
+                <span class="font-medium">{{ comment.name }}</span>{{ t('colon') }} {{ comment.text }}
               </li>
               <template
                 v-for="slide in report.slides"
@@ -368,7 +369,7 @@ const stateLabel = (state: Proposal['state']) => t(`presentation.state.${state}`
                 v-for="entry in report.gone"
                 :key="entry.id + entry.name"
               >
-                <span class="font-medium">{{ entry.name }}</span>, {{ entry.id }}: {{ entry.proposal ?? entry.comment ?? entry.original }}
+                <span class="font-medium">{{ entry.name }}</span>, {{ entry.id }}{{ t('colon') }} {{ entry.proposal ?? entry.comment ?? entry.original }}
               </li>
             </ul>
           </template>
