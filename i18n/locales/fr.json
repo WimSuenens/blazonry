@@ -1101,5 +1101,16 @@
     "accept": "Accepter la traduction",
     "cancel": "Annuler",
     "differs": "Les questions et la charte sont en {language}. Votre écran est en {screen}."
+  },
+  "check": {
+    "start": "Vérifier toute la charte",
+    "help": "Chaque décision est comparée à toutes les autres. Vous choisissez ce qui change.",
+    "working": "Nous comparons les décisions. Cela peut prendre une minute.",
+    "none": "Nous avons comparé {count} décision, sans trouver de contradiction. | Nous avons comparé {count} décisions, sans trouver de contradiction.",
+    "noneSeen": "Aucune contradiction dans ce que nous avons pu comparer.",
+    "solved": "Vos choix sont dans la charte.",
+    "more": "Vos choix sont dans la charte. Il en reste : vérifiez-la à nouveau.",
+    "incomplete": "Tout n’a pas pu être comparé. Vérifiez à nouveau la charte, ou relisez-la vous-même.",
+    "stop": "Arrêter sans rien changer"
   }
 }

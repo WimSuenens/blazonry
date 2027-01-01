@@ -166,6 +166,12 @@ async function importFile() {
         :language="book.language"
         :decisions="book.sections.reduce((sum, s) => sum + s.decisions.length, 0)"
       />
+      <BookCheck
+        v-if="isOwner && book.sections.reduce((sum, s) => sum + s.decisions.length, 0) > 1"
+        class="mt-4"
+        :project-id="id"
+        @changed="load"
+      />
       <UAlert
         v-if="error"
         class="mt-4"

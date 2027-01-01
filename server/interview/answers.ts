@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { decisionsOf } from './brand'
+import { keepTogether } from './check-book'
 import { Refused, brandOf, interviewState, changeDecision, keepAnswer, setColours, setFonts, setName, skipQuestion, writeDecision } from './session'
 import type { Ctx } from './session'
 import { mineSections } from './plan'
@@ -28,7 +29,9 @@ const reply = z.object({
   decisions: z.array(z.object({ text: z.string().max(2000), checked: z.boolean().optional() })).optional(),
   // How a contradiction was solved: earlier decisions that get another text, and lines a collaborator leaves to the owner.
   changes: z.array(z.object({ n: z.number().int(), text: z.string().max(2000), why: z.string().max(300) })).max(20).default([]),
-  leave: z.array(z.object({ line: z.number().int().min(0), because: z.number().int(), why: z.string().max(300) })).max(20).default([])
+  leave: z.array(z.object({ line: z.number().int().min(0), because: z.number().int(), why: z.string().max(300) })).max(20).default([]),
+  // What the owner said can stand together, by text.
+  held: z.array(z.array(z.string().max(2000)).min(1).max(3)).max(20).default([])
 })
 
 // A run starts when the browser adds the owner's word to the thread. The server acts on it before the model is asked
@@ -42,7 +45,7 @@ export function applyAnswer(messages: Message[], ctx: Ctx): Message[] {
   const said = json(last.content)
   const parsed = reply.safeParse(said)
   if (!parsed.success) return messages
-  const { answers, approved, decisions, changes, leave } = parsed.data
+  const { answers, approved, decisions, changes, leave, held } = parsed.data
   let problem: string | undefined
   for (const a of answers ?? []) {
     try {
@@ -54,7 +57,7 @@ export function applyAnswer(messages: Message[], ctx: Ctx): Message[] {
   }
   if (approved && call.function.name === 'propose_topic') {
     try {
-      approve(ctx, json(call.function.arguments), decisions ?? [], changes, leave)
+      approve(ctx, json(call.function.arguments), decisions ?? [], changes, leave, held)
     } catch (error) {
       if (!(error instanceof Refused)) throw error
       problem = `Nothing was written. ${error.message}`
@@ -65,7 +68,7 @@ export function applyAnswer(messages: Message[], ctx: Ctx): Message[] {
 
 // All of it or nothing. The owner's yes approves; a collaborator's yes writes drafts, which the owner approves later.
 type Reply = z.infer<typeof reply>
-function approve(ctx: Ctx, args: unknown, lines: NonNullable<Reply['decisions']>, changes: Reply['changes'], leave: Reply['leave']) {
+function approve(ctx: Ctx, args: unknown, lines: NonNullable<Reply['decisions']>, changes: Reply['changes'], leave: Reply['leave'], held: Reply['held']) {
   const parsed = proposal.safeParse(args)
   if (!parsed.success) throw new Refused(`The proposal is not complete: ${parsed.error.issues.map(i => `${i.path.join('.')} ${i.message}`).join('; ')}`)
   const p = parsed.data
@@ -85,6 +88,7 @@ function approve(ctx: Ctx, args: unknown, lines: NonNullable<Reply['decisions']>
     }
     // Reworded together: none of them needs another look because of the others.
     for (const c of changes) ctx.store.clearReviews(ctx.projectId, c.n)
+    if (ctx.kind === 'owner') keepTogether(ctx, held)
     if (writes.has('name')) setName(ctx, p.name!)
     if (writes.has('colours')) setColours(ctx, p.colours!)
     if (writes.has('fonts')) setFonts(ctx, p.fonts!.map(f => ({ ...f })))

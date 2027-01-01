@@ -1321,6 +1321,65 @@ journeys['brand-language'] = {
   }
 }
 
+// The whole book compared with itself: two decisions that were imported together and clash.
+journeys['book-check'] = {
+  feature: 'brand-book',
+  entry: 'browser: a project\'s /brand ("Check the whole book"), then the solutions',
+  async run(ctx) {
+    needPerson('owner')
+    await inBrowser(ctx, async (page, snap) => {
+      const projectId = await newProject(page, ctx, `Check ${stamp}`)
+      const markdown = async () => (await page.request.get(`${ctx.url}/api/projects/${projectId}/brand.md`)).text()
+      await page.goto(`${ctx.url}/projects/${projectId}/brand`)
+      await page.getByTestId('book-facts').waitFor()
+      assert.equal(await page.getByTestId('book-check').count(), 0, 'an empty book can be checked')
+      const planted = fullBook(await markdown()).replace(/Decision \d+ of Purpose\./, 'Nobody works on Sunday.').replace(/Decision \d+ of Core message\./, 'Core line: "Here for you every day."').replace(/Decision \d+ of Rules\./, 'No exclamation marks.').replace(/Decision \d+ of Positioning\./, 'We say "Repaired today!" on the door.')
+      await page.getByLabel('Choose a brand.md file').setInputFiles({ name: 'brand.md', mimeType: 'text/markdown', buffer: Buffer.from(planted) })
+      await page.getByRole('button', { name: 'Import the file' }).click()
+      await page.getByTestId('imported').waitFor()
+      await page.getByTestId('approve-all').click()
+      await page.getByText('Status approved, version 1').waitFor()
+      const before = await markdown()
+
+      const panel = page.getByTestId('book-check')
+      const clash = panel.getByTestId('contradiction')
+      const check = () => panel.getByRole('button', { name: 'Check the whole book' }).click()
+      await check()
+      await clash.waitFor({ timeout: 180000 })
+      assert.match(await clash.innerText(), /1 of 2/)
+      assert.equal(await clash.getByTestId('party').count(), 2)
+      await snap('1-found')
+      await clash.getByRole('button', { name: 'Stop without changes' }).click()
+      await clash.waitFor({ state: 'detached' })
+      assert.equal(await markdown(), before, 'checking changed the book')
+
+      // One can stand, the other gets a ready solution. Both are written at the end.
+      await check()
+      await clash.waitFor({ timeout: 180000 })
+      for (let i = 0; i < 2; i++) {
+        if (/exclamation/.test(await clash.getByTestId('contradiction-why').innerText())) await clash.getByRole('button', { name: 'Both hold, change nothing' }).click()
+        else {
+          await snap('2-sunday')
+          await clash.getByTestId('solution').first().click()
+        }
+      }
+      await panel.getByTestId('check-result').getByText('Your choices are in the book.').waitFor()
+      const after = await markdown()
+      assert.match(after, /\[approved\] Core line: "Here for you from Monday to Saturday\."/)
+      assert.match(after, /^- v2 \(.+\): D\d+ changed: /m)
+      assert.match(after, /^version: 2$/m)
+      assert.ok(after.includes('We say "Repaired today!" on the door.'))
+      await page.getByTestId('section-core').getByText('from Monday to Saturday').waitFor()
+      await snap('3-settled')
+
+      // Neither comes back.
+      await check()
+      await panel.getByTestId('check-result').getByText('We compared 11 decisions and found no contradiction.').waitFor({ timeout: 180000 })
+      await snap('4-nothing-left')
+    }, { as: 'owner' })
+  }
+}
+
 journeys.logo = {
   feature: 'logo',
   entry: 'browser: a project\'s /logo (upload a file, draw three concepts, use one), then the presentation, the guide and the zip',

@@ -1101,5 +1101,16 @@
     "accept": "Accept the translation",
     "cancel": "Cancel",
     "differs": "The questions and the brand book are in {language}. Your screen is in {screen}."
+  },
+  "check": {
+    "start": "Check the whole book",
+    "help": "Every decision is compared with every other. You choose what changes.",
+    "working": "We compare the decisions. This can take a minute.",
+    "none": "We compared {count} decision and found no contradiction. | We compared {count} decisions and found no contradiction.",
+    "noneSeen": "We found no contradiction in what we could compare.",
+    "solved": "Your choices are in the book.",
+    "more": "Your choices are in the book. There is more: check the book again.",
+    "incomplete": "Not everything could be compared. Check the book again, or read it through yourself.",
+    "stop": "Stop without changes"
   }
 }
