@@ -91,7 +91,7 @@ Each project has a brand book. The interview works through its eleven parts: Aud
 - The templates are examples in HTML. There is no pptx or docx, and the email signature has no logo image.
 - Texts that the app writes are in English, Dutch and French. A sentence with a name or a number inside, in an error from the server, stays English. A native reader has not yet read the Dutch and French copy.
 - A review measures what text and files can show. Colour shares, contrast, placement and images are not measured.
-- Passkeys were driven in Chromium only. The rest was also driven in WebKit, the engine of Safari, but not in Safari itself.
+- Passkeys were driven in Chromium only. The browser tests also run in Firefox and in WebKit, the engine of Safari, but not in Safari itself.
 - One administrator and one SQLite database per installation. There is no clustering.
 
 ## Source and licence
