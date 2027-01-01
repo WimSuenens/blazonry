@@ -54,7 +54,8 @@ The database migrates itself on start. There is no downgrade: restore the backup
 
 ## What leaves the machine
 
-- **The model provider** gets the context the owner adds, the answers, the decisions, the pieces under review and the drawing briefs. Nothing else.
+- **The model provider** gets the context the owner adds, the text of a document the owner wants summarised, the answers, the decisions, the pieces under review and the drawing briefs. Nothing else.
+- **Documents** are read in the browser: the file never reaches the server. Its text does, for the summary, and is not stored. The summary the owner adds is.
 - **Websites** the owner names as context are read from the server.
 - **jsDelivr** serves the icon sets (Heroicons, Lucide, Tabler) and their licence texts. They are fetched when an owner measures or uses a set. Only the set name is in the request. It also serves the letters of open fonts (Fontsource), which the app shows when the owner chooses typefaces and until there is a font file. Only the name of the font is in the request, and the server makes it, not the browser. `BLAZONRY_NO_LOOKUPS=true` switches both off; the app then says that it shows another typeface.
 

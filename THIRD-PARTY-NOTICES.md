@@ -33,3 +33,7 @@ SOFTWARE.
 The fonts (Fraunces, Inter) are open licences kept with their files under `branding/assets/fonts/`.
 
 The example brands on the marketing page use fifteen more typefaces, each under the SIL Open Font License 1.1: Zilla Slab, Figtree, Jost, Source Serif 4, Fredoka, Work Sans, Gloock, Karla, Syne, Grenze Gotisch, IBM Plex Mono, IBM Plex Sans, Bodoni Moda, Libre Franklin and Alfa Slab One. The files come from Fontsource (Latin characters, one weight each) and stand with their licence texts in `app/assets/fonts/examples/`.
+
+## unpdf and PDF.js
+
+The text of a PDF that somebody adds as context is read in the browser with `unpdf`, which holds a build of Mozilla's PDF.js. Sources: https://github.com/unjs/unpdf and https://github.com/mozilla/pdf.js. Licences: MIT, copyright (c) 2023-PRESENT Johann Schopplich, and Apache License 2.0, copyright Mozilla Foundation. The texts are in `licences/`.

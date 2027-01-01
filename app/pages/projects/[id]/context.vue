@@ -1,6 +1,6 @@
 <script setup lang="ts">
 definePageMeta({ layout: 'workshop' })
-interface Source { id: string, kind: 'text' | 'url', title: string, url: string | null, extract: string, updatedAt: string }
+interface Source { id: string, kind: 'text' | 'url', title: string, url: string | null, file: string | null, extract: string, updatedAt: string }
 
 const { t } = useI18n()
 const id = String(useRoute().params.id)
@@ -173,13 +173,14 @@ async function remove(source: Source) {
             {{ source.title }}
           </h2>
           <p class="text-sm text-muted">
-            {{ source.kind === 'url' ? t('context.fromUrl', { url: source.url }) : t('context.ownWords') }}
+            {{ source.kind === 'url' ? t('context.fromUrl', { url: source.url }) : source.file ? t('document.from') : t('context.ownWords') }}
           </p>
           <label class="mt-3 grid gap-1 text-sm font-medium">
             {{ t('context.extract') }}
             <textarea
               v-model="drafts[source.id]"
               class="min-h-32 w-full border border-default bg-default p-2 text-base font-normal"
+              maxlength="20000"
               :readonly="!canEdit"
               data-testid="context-extract"
             />
@@ -239,7 +240,7 @@ async function remove(source: Source) {
             <textarea
               v-model="text"
               class="min-h-32 w-full border border-default bg-default p-2 text-base font-normal"
-              maxlength="6000"
+              maxlength="20000"
             />
           </label>
           <UButton
@@ -250,6 +251,10 @@ async function remove(source: Source) {
             {{ t('context.addText') }}
           </UButton>
         </form>
+        <ContextDocument
+          :project-id="id"
+          @added="load"
+        />
         <form
           class="mt-8 border-t border-default pt-6"
           @submit.prevent="send({ kind: 'url', url })"

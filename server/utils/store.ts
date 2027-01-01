@@ -11,7 +11,7 @@ import type { Doc } from '../interview/brand'
 export interface User { id: string, email: string, name: string, role: Role, createdAt: string, disabledAt: string | null }
 export interface Credential { id: string, userId: string, publicKey: Uint8Array, counter: number, transports: string[] | null, label: string | null, createdAt: string }
 export interface Invitation { id: string, kind: 'invite' | 'recovery', email: string, role: 'owner' | 'collaborator' | null, userId: string | null, projectId: string | null, invitedBy: string, createdAt: string, expiresAt: string, acceptedAt: string | null, revokedAt: string | null }
-export interface ContextSource { id: string, projectId: string, kind: 'text' | 'url', title: string, url: string | null, extract: string, createdAt: string, updatedAt: string }
+export interface ContextSource { id: string, projectId: string, kind: 'text' | 'url', title: string, url: string | null, file: string | null, extract: string, createdAt: string, updatedAt: string }
 export interface Project { id: string, name: string, ownerId: string, createdAt: string }
 
 export const SESSION_DAYS = 14
@@ -27,7 +27,7 @@ const toCredential = (r: Row): Credential => ({ id: r.id as string, userId: r.us
 const toInvitation = (r: Row): Invitation => ({ id: r.id as string, kind: r.kind as Invitation['kind'], email: r.email as string, role: (r.role as Invitation['role']) ?? null, userId: (r.user_id as string | null) ?? null, projectId: (r.project_id as string | null) ?? null, invitedBy: r.invited_by as string, createdAt: r.created_at as string, expiresAt: r.expires_at as string, acceptedAt: (r.accepted_at as string | null) ?? null, revokedAt: (r.revoked_at as string | null) ?? null })
 const toProject = (r: Row): Project => ({ id: r.id as string, name: r.name as string, ownerId: r.owner_id as string, createdAt: r.created_at as string })
 
-const toContext = (r: Row): ContextSource => ({ id: r.id as string, projectId: r.project_id as string, kind: r.kind as ContextSource['kind'], title: r.title as string, url: (r.url as string | null) ?? null, extract: r.extract as string, createdAt: r.created_at as string, updatedAt: r.updated_at as string })
+const toContext = (r: Row): ContextSource => ({ id: r.id as string, projectId: r.project_id as string, kind: r.kind as ContextSource['kind'], title: r.title as string, url: (r.url as string | null) ?? null, file: (r.file as string | null) ?? null, extract: r.extract as string, createdAt: r.created_at as string, updatedAt: r.updated_at as string })
 
 export class Conflict extends Error {}
 
@@ -264,9 +264,9 @@ export function createStore(db: DatabaseSync, now: () => Date = () => new Date()
       const r = one('SELECT * FROM context_sources WHERE project_id = ? AND id = ?', projectId, id)
       return r ? toContext(r) : undefined
     },
-    addContext: (projectId: string, input: { kind: ContextSource['kind'], title: string, url?: string | null, extract: string }) => {
+    addContext: (projectId: string, input: { kind: ContextSource['kind'], title: string, url?: string | null, file?: string | null, extract: string }) => {
       const id = randomUUID()
-      run('INSERT INTO context_sources (id, project_id, kind, title, url, extract, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', id, projectId, input.kind, input.title, input.url ?? null, input.extract, stamp(), stamp())
+      run('INSERT INTO context_sources (id, project_id, kind, title, url, file, extract, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', id, projectId, input.kind, input.title, input.url ?? null, input.file ?? null, input.extract, stamp(), stamp())
       return id
     },
     updateContext: (projectId: string, id: string, extract: string) => run('UPDATE context_sources SET extract = ?, updated_at = ? WHERE project_id = ? AND id = ?', extract, stamp(), projectId, id),

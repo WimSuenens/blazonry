@@ -287,5 +287,13 @@ export const migrations: Migration[] = [
         PRIMARY KEY (project_id, pair)
       );
     `
+  },
+  {
+    id: 11,
+    name: 'context from a document',
+    sql: `
+      -- The name of the document a text is the summary of. The document itself is not kept.
+      ALTER TABLE context_sources ADD COLUMN file TEXT;
+    `
   }
 ]

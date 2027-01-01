@@ -1112,5 +1112,30 @@
     "more": "Vos choix sont dans la charte. Il en reste : vérifiez-la à nouveau.",
     "incomplete": "Tout n’a pas pu être comparé. Vérifiez à nouveau la charte, ou relisez-la vous-même.",
     "stop": "Arrêter sans rien changer"
+  },
+  "document": {
+    "title": "Ajouter un document",
+    "help": "Un fichier Word (.docx), un PDF ou un fichier texte. Le fichier reste sur votre ordinateur. Son texte part chez le fournisseur du modèle pour un résumé. Seul le résumé que vous ajoutez est conservé.",
+    "label": "Choisir un document",
+    "reading": "Nous lisons le document.",
+    "summarise": "Résumer le document",
+    "working": "Le modèle résume le document. Cela peut prendre une minute.",
+    "summary": "Le résumé",
+    "check": "Comparez-le au document et corrigez ce qui n'est pas juste. L'entretien ne lit que ceci.",
+    "source": "Lire le texte du document",
+    "stray": "Vérifiez ces nombres : {numbers}. Nous ne les avons pas trouvés dans le document.",
+    "cut": "Ce document est long. Seule la première partie est résumée. Divisez-le pour que tout soit lu.",
+    "add": "Ajouter le résumé",
+    "discard": "Abandonner",
+    "from": "Résumé d'un document",
+    "problem": {
+      "type": "Nous ne pouvons pas lire ce type de fichier. Choisissez un .docx, un PDF ou un fichier texte.",
+      "old": "C'est un ancien fichier Word. Enregistrez-le en .docx dans Word, puis choisissez-le à nouveau.",
+      "large": "Ce document est trop volumineux. Choisissez-en un de 20 Mo et 300 pages au plus.",
+      "empty": "Nous n'avons trouvé aucun texte dans ce document. Un scan est une image, et nous ne pouvons pas la lire.",
+      "locked": "Ce document a un mot de passe. Enregistrez une copie sans mot de passe et choisissez-la.",
+      "broken": "Ce document ne s'ouvre pas. Enregistrez-le à nouveau dans son programme d'origine.",
+      "browser": "Votre navigateur est trop ancien pour lire un PDF ici. Mettez-le à jour, ou choisissez un .docx ou un fichier texte."
+    }
   }
 }
