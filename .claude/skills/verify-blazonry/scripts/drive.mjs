@@ -160,6 +160,21 @@ journeys['hero-demo'] = {
       const ask = page.getByTestId('hero-ask')
       const status = name => stage.locator(`[data-section="${name}"]`).getAttribute('data-status')
       const sideways = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+      // On a slow line the example waits for the script: a choice made before that would be lost.
+      const slow = await page.context().newPage()
+      await slow.setViewportSize({ width: 1280, height: 800 })
+      const release = await slowLine(slow)
+      await slow.goto(ctx.url + '/?brand=spokes', { waitUntil: 'commit' })
+      await slow.getByTestId('still-loading').waitFor()
+      assert.equal(await slow.locator('button:enabled').count(), 0, 'the example can be pressed before the page answers')
+      await slow.waitForTimeout(1500)
+      await snap('still-loading', slow)
+      await slow.setViewportSize({ width: 390, height: 844 })
+      await snap('still-loading-390', slow)
+      release()
+      await slow.getByTestId('option-0').click()
+      await slow.locator('[data-testid=option-0][aria-pressed=true]').waitFor()
+      await slow.close()
       const runs = [['en', 1280, ['nightjar', 'carry-one', 'spokes']], ['nl', 1440, ['carry-one', 'spokes', 'nightjar']], ['fr', 390, ['spokes', 'nightjar', 'carry-one']]]
       for (const [locale, width, order] of runs) {
         const s = messages[locale].stage
