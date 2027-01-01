@@ -11,7 +11,7 @@ export const MAX_COMMENTS = 1000
 export const MAX_COMMENT = 2000
 export type Kind = CommentRow['kind']
 
-interface Said { id: string, text: string, author: string, owner: boolean, mine: boolean, at: string, edited: boolean, can: { edit: boolean, remove: boolean } }
+interface Said { id: string, text: string, author: string, owner: boolean, mine: boolean, at: string, edited: boolean, unseen: boolean, can: { edit: boolean, remove: boolean } }
 export type Reply = Said
 export interface Thread extends Omit<Said, 'can'> {
   decision: number | null
@@ -24,17 +24,28 @@ export interface Thread extends Omit<Said, 'can'> {
   replies: Reply[]
   can: { edit: boolean, remove: boolean, close: boolean, reply: boolean, take: boolean }
 }
-export interface Comments { book: Thread[], decisions: Record<number, Thread[]>, gone: Thread[] }
+export interface Comments { book: Thread[], decisions: Record<number, Thread[]>, gone: Thread[], latest: string | null }
+
+// New for somebody: another person wrote it, after the newest comment this person was shown.
+const unseenBy = (r: CommentRow, viewerId: string, seen: string) => !r.deleted && r.userId !== viewerId && r.createdAt > seen
+
+// For the rail and the list of projects: how many are open, and how many comments and answers this person has not seen.
+export function countOf(store: Ctx['store'], projectId: string, viewerId: string): { open: number, unseen: number } {
+  const rows = store.listComments(projectId)
+  const seen = store.commentsSeen(projectId, viewerId)
+  return { open: rows.filter(r => !r.parentId && !r.closed).length, unseen: rows.filter(r => unseenBy(r, viewerId, seen)).length }
+}
 
 type Reader = Pick<Ctx, 'store' | 'projectId'> & { ownerId: string, doc: Doc, viewer: { id: string, may: 'owner' | 'member' | 'read' } }
 
 export function commentsOf({ store, projectId, ownerId, doc, viewer }: Reader): Comments {
   const rows = store.listComments(projectId)
+  const seen = store.commentsSeen(projectId, viewer.id)
   const now = new Map(decisionsOf(doc).filter(d => d.section !== 'Changes').map(d => [d.n, d.text]))
   const writes = viewer.may !== 'read'
   const owns = (r: CommentRow) => writes && (viewer.may === 'owner' || r.userId === viewer.id)
-  const said = (r: CommentRow) => ({ id: r.id, text: r.text, author: r.author, owner: r.userId === ownerId, mine: r.userId === viewer.id, at: r.createdAt, edited: r.editedAt !== null })
-  const out: Comments = { book: [], decisions: {}, gone: [] }
+  const said = (r: CommentRow) => ({ id: r.id, text: r.text, author: r.author, owner: r.userId === ownerId, mine: r.userId === viewer.id, at: r.createdAt, edited: r.editedAt !== null, unseen: unseenBy(r, viewer.id, seen) })
+  const out: Comments = { book: [], decisions: {}, gone: [], latest: rows.at(-1)?.createdAt ?? null }
   for (const r of rows.filter(r => !r.parentId)) {
     const answers = rows.filter(a => a.parentId === r.id)
     const open = !r.closed

@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import type { Comments, Thread } from '~~/server/comments/comments'
+import type { FeedbackReport } from '~~/server/presentation/feedback'
 
 definePageMeta({ layout: 'workshop' })
 const { t } = useI18n()
 const { user } = useAuth()
 const nameOf = useLanguageName()
+const localePath = useLocalePath()
 const id = String(useRoute().params.id)
 
 interface Decision { n: number, status: string, text: string, restsOn: number[], assumption: boolean, review: { because: number, why: string }[] }
@@ -23,7 +25,7 @@ interface Book {
 }
 
 const book = ref<Book | null>(null)
-const comments = ref<Comments>({ book: [], decisions: {}, gone: [] })
+const comments = ref<Comments>({ book: [], decisions: {}, gone: [], latest: null })
 const missing = ref(false)
 const error = ref('')
 const editing = ref<number | null>(null)
@@ -43,10 +45,42 @@ async function load() {
   try {
     const [now, said] = await Promise.all([api<Book>(`/api/projects/${id}/brand`), api<Comments>(`/api/projects/${id}/comments`)])
     book.value = now
+    see(said)
     comments.value = said
+    if (now.access === 'owner') feedback.value = await api<FeedbackReport>(`/api/projects/${id}/feedback`).catch(() => null)
   } catch {
     missing.value = true
   }
+}
+
+// What is new stays marked as long as this page is open, also after the server knows that it was seen.
+const fresh = new Set<string>()
+const threadsIn = (c: Comments) => [...Object.values(c.decisions).flat(), ...c.book, ...c.gone]
+function see(said: Comments) {
+  const all = threadsIn(said).flatMap(thread => [thread, ...thread.replies])
+  const unseen = all.filter(c => c.unseen)
+  for (const c of unseen) fresh.add(c.id)
+  for (const c of all) c.unseen = fresh.has(c.id)
+  // Without this mark they are new once more at the next visit, which does no harm.
+  if (unseen.length && said.latest) api(`/api/projects/${id}/comments/seen`, { method: 'PUT', body: { until: said.latest } }).catch(() => {})
+}
+// Where the open and the new comments are, in the order of the page.
+const talk = computed(() => {
+  const marked = (c: Thread) => c.unseen || c.replies.some(r => r.unseen)
+  const place = (key: string, label: string, threads: Thread[]) => ({ key, label, open: threads.filter(c => !c.closed).length, unseen: threads.flatMap(c => [c, ...c.replies]).filter(c => c.unseen).length, some: threads.some(c => !c.closed || marked(c)) })
+  const places = [
+    ...(book.value?.sections.flatMap(s => s.decisions) ?? []).map(d => place(`D${d.n}`, `D${d.n}`, comments.value.decisions[d.n] ?? [])),
+    place('comments-book', t('comments.bookTitle'), comments.value.book),
+    place('comments-gone', t('comments.gone'), comments.value.gone)
+  ].filter(p => p.some)
+  return { places, open: places.reduce((sum, p) => sum + p.open, 0), unseen: places.reduce((sum, p) => sum + p.unseen, 0) }
+})
+
+// What readers without an account said stays on the presentation page. Here only how many of them, for the owner.
+const feedback = ref<FeedbackReport | null>(null)
+const readersOf = (n: number) => {
+  const said = feedback.value?.decisions.find(d => d.id === `D${n}`)
+  return said ? new Set([...said.proposals.filter(p => p.state !== 'applied'), ...said.comments].map(x => x.name).concat(said.remove)).size : 0
 }
 onMounted(load)
 onProjectChanged(load)
@@ -165,6 +199,40 @@ async function importFile() {
         >
           {{ t('book.approveAll', { count: drafts.length }, drafts.length) }}
         </UButton>
+      </div>
+      <div
+        v-if="talk.places.length"
+        class="mt-3 max-w-[66ch] text-sm"
+        data-testid="open-comments"
+      >
+        <p>
+          <CommentCount
+            class="font-medium"
+            :open="talk.open"
+            :unseen="talk.unseen"
+          />{{ t('colon') }}
+          <template
+            v-for="(place, i) in talk.places"
+            :key="place.key"
+          >
+            <span
+              v-if="place.unseen"
+              class="sr-only"
+            >{{ t('comments.new') }}{{ t('colon') }} </span><NewMark
+              v-if="place.unseen"
+              class="mr-1"
+            /><a
+              :href="`#${place.key}`"
+              class="text-primary underline underline-offset-4"
+            >{{ place.label }}</a>{{ i < talk.places.length - 1 ? ', ' : '' }}
+          </template>
+        </p>
+        <p
+          v-if="isOwner && drafts.length && talk.open"
+          class="mt-1 text-muted"
+        >
+          {{ t('comments.mayApprove') }}
+        </p>
       </div>
       <p class="mt-2 max-w-[66ch] text-sm text-muted">
         {{ t('book.exportText') }}
@@ -473,6 +541,19 @@ async function importFile() {
                 </div>
               </div>
             </template>
+            <p
+              v-if="readersOf(decision.n)"
+              class="mt-2 text-sm text-muted"
+              data-testid="reader-feedback"
+            >
+              {{ t('comments.readers', { count: readersOf(decision.n) }, readersOf(decision.n)) }}
+              <NuxtLink
+                :to="localePath(`/projects/${id}/presentation`) + `#feedback-D${decision.n}`"
+                class="text-primary underline underline-offset-4"
+              >
+                {{ t('comments.readersLink') }}
+              </NuxtLink>
+            </p>
             <CommentThreads
               :project-id="id"
               :threads="comments.decisions[decision.n] ?? []"
@@ -486,6 +567,7 @@ async function importFile() {
 
       <section
         v-if="writes || comments.book.length"
+        id="comments-book"
         class="mt-8"
         data-testid="comments-book"
       >
@@ -504,6 +586,7 @@ async function importFile() {
 
       <section
         v-if="comments.gone.length"
+        id="comments-gone"
         class="mt-8"
         data-testid="comments-gone"
       >

@@ -45,7 +45,7 @@ const to = (path: string) => localePath(`/projects/${props.projectId}/${path}`)
             :state="stateOf(step.id)"
             class="h-6 w-5 lg:absolute lg:left-0 lg:top-0 lg:h-[30px] lg:w-[26px]"
           />
-          {{ t(`journey.step.${step.id}`) }}
+          <span>{{ t(`journey.step.${step.id}`) }}<template v-if="step.id === 'approve' && journey?.comments.unseen"><NewMark class="ml-1 text-or lg:hidden" /><span class="sr-only lg:hidden"> {{ t('comments.newOnly', { count: journey.comments.unseen }, journey.comments.unseen) }}</span></template></span>
         </NuxtLink>
         <p
           :id="`hint-${step.id}`"
@@ -54,6 +54,15 @@ const to = (path: string) => localePath(`/projects/${props.projectId}/${path}`)
         >
           {{ hint(step.id) }}
         </p>
+        <NuxtLink
+          v-if="step.id === 'approve' && journey && (journey.comments.open || journey.comments.unseen)"
+          :to="to('brand')"
+          class="hidden text-sm leading-snug underline underline-offset-4 lg:block"
+          :class="journey.comments.unseen ? 'font-medium text-or' : 'text-argent/75'"
+          data-testid="rail-comments"
+        >
+          <CommentCount v-bind="journey.comments" />
+        </NuxtLink>
         <ul
           v-if="step.id === current && step.pages.length > 1"
           class="mt-2 hidden space-y-1 text-sm lg:block"

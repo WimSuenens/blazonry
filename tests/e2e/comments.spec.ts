@@ -22,12 +22,17 @@ test('a proposal at a decision is taken over, and its comment closes itself', as
   await page.getByLabel('Your text for this decision').fill('We keep Ghent cycling.')
   await page.getByRole('button', { name: 'Place the proposal' }).click()
 
+  // It is counted in the rail and beside "approve", and it is not new for who wrote it.
+  await expect(page.getByTestId('rail-comments')).toHaveText('1 open comment')
+  await expect(page.getByTestId('open-comments')).toContainText('You can approve while comments are open.')
+
   await decision.getByRole('button', { name: 'Use this text' }).click()
   await expect(decision.getByRole('textbox', { name: 'Edit' })).toHaveValue('We keep Ghent cycling.')
   await decision.getByRole('button', { name: 'Save' }).click()
   await expect(page.getByTestId('taking')).toHaveCount(0)
   await decision.getByText('1 closed comment').click()
   await expect(decision.getByTestId('taken')).toBeVisible()
+  await expect(page.getByTestId('rail-comments')).toHaveCount(0)
   const exported = await (await page.request.get(`/api/projects/${projectId}/brand.md`)).text()
   expect(exported).toMatch(/^- D1 \[draft\] We keep Ghent cycling\.$/m)
   expect(exported).not.toContain('Comment on')

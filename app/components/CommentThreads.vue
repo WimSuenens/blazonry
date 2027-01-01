@@ -7,6 +7,7 @@ const emit = defineEmits<{ take: [thread: Thread] }>()
 const { t } = useI18n()
 const open = computed(() => props.threads.filter(c => !c.closed))
 const closed = computed(() => props.threads.filter(c => c.closed))
+const unseen = computed(() => closed.value.some(c => c.unseen || c.replies.some(r => r.unseen)))
 const adding = ref(false)
 const kind = ref<'comment' | 'proposal'>('comment')
 // What the person has in front of them when they start. The server refuses the comment when the decision says something
@@ -50,7 +51,10 @@ watch(() => props.decision?.text, (text) => {
       data-testid="closed-comments"
     >
       <summary class="cursor-pointer text-muted">
-        {{ t('comments.closed', { count: closed.length }, closed.length) }}
+        {{ t('comments.closed', { count: closed.length }, closed.length) }}<span
+          v-if="unseen"
+          class="ml-2 font-medium text-default"
+        ><NewMark class="mr-1" />{{ t('comments.new') }}</span>
       </summary>
       <CommentThread
         v-for="thread in closed"

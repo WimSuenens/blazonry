@@ -681,7 +681,15 @@
     "bookTitle": "About the brand book as a whole",
     "bookText": "Is something missing, or does a remark belong to no single decision? Everybody in the project reads it.",
     "gone": "About removed decisions",
-    "goneText": "These decisions are no longer in the brand book, or have another text after an import."
+    "goneText": "These decisions are no longer in the brand book, or have another text after an import.",
+    "new": "new",
+    "openCount": "{count} open comment | {count} open comments",
+    "newCount": "{count} new",
+    "newOnly": "{count} new comment | {count} new comments",
+    "stillOpen": "Still under discussion",
+    "mayApprove": "You can approve while comments are open.",
+    "readers": "{count} reader of the presentation said something about this. | {count} readers of the presentation said something about this.",
+    "readersLink": "Read the feedback"
   },
   "context": {
     "title": "Context",

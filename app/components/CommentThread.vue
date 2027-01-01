@@ -47,7 +47,11 @@ const all = computed<(Thread | Reply)[]>(() => [props.thread, ...props.thread.re
       </p>
       <template v-else>
         <p class="text-muted">
-          <span class="font-medium text-default">{{ said.author }}</span>{{ said.owner ? ` (${t('comments.owner')})` : '' }} · {{ day(said.at) }}{{ said.edited ? ` · ${t('comments.edited')}` : '' }}
+          <span class="font-medium text-default">{{ said.author }}</span>{{ said.owner ? ` (${t('comments.owner')})` : '' }} · {{ day(said.at) }}{{ said.edited ? ` · ${t('comments.edited')}` : '' }}<span
+            v-if="said.unseen"
+            class="ml-2 font-medium whitespace-nowrap text-default"
+            data-testid="new-comment-mark"
+          ><NewMark class="mr-1" />{{ t('comments.new') }}</span>
         </p>
         <CommentForm
           v-if="is('edit', said.id)"

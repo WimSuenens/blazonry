@@ -276,6 +276,11 @@ const name = (heading: string) => t(`sections.${sectionKey(heading)}`)
       >
         {{ t('book.approveAll', { count: journey.drafts }, journey.drafts) }}
       </UButton>
+      <OpenComments
+        v-if="owner && journey.drafts && !approving"
+        :project-id="projectId"
+        :count="journey.comments"
+      />
     </div>
   </aside>
 </template>
