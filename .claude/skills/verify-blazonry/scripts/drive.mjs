@@ -2594,6 +2594,68 @@ journeys.context = {
   }
 }
 
+// A document as context: read in the browser, summarised by the model, checked by the owner, and only then added.
+journeys['context-document'] = {
+  feature: 'context',
+  entry: 'browser: a project\'s /context page, "Add a document"',
+  async run(ctx) {
+    needPerson('owner')
+    const { pdf, word } = await import(path.join(root, 'tests/unit/documents.ts'))
+    await inBrowser(ctx, async (page, snap) => {
+      const projectId = await newProject(page, ctx, `Document ${stamp}`)
+      await page.goto(`${ctx.url}/projects/${projectId}/context`)
+      const form = page.getByTestId('context-document')
+      const sent = []
+      page.on('request', r => r.method() === 'POST' && sent.push({ url: r.url(), body: r.postData() ?? '' }))
+      const choose = (name, data) => form.getByLabel('Choose a document').setInputFiles({ name, mimeType: 'application/octet-stream', buffer: Buffer.from(data) })
+      const summarise = form.getByRole('button', { name: 'Summarise the document' })
+      await summarise.waitFor()
+      assert.ok(await summarise.isDisabled(), 'a summary without a document')
+
+      // What cannot be read says why, and nothing is sent.
+      for (const [name, data, said] of [['photo.png', 'png', /cannot read this kind/], ['old.doc', [0xD0, 0xCF, 0x11, 0xE0], /old Word file/], ['scan.pdf', pdf(['']), /found no text/]]) {
+        await choose(name, data)
+        await form.getByRole('alert').getByText(said).waitFor()
+        assert.ok(await summarise.isDisabled(), `${name} can be summarised`)
+      }
+      await snap('1-refused')
+      assert.equal(sent.length, 0, 'a file that cannot be read was sent')
+
+      // Word: the summary stands beside the text, can be changed, and is added only after the yes.
+      const lines = ['We repair city bikes in Ghent.', 'Every repair has 12 months of warranty.', 'We never work on Sunday.', 'This fourth sentence is not in the summary.']
+      await choose('plan.docx', word(lines.map(l => `<w:p><w:r><w:t>${l}</w:t></w:r></w:p>`).join('')))
+      await summarise.click()
+      const summary = form.getByTestId('document-summary').locator('textarea').or(form.locator('textarea[data-testid=document-summary]')).first()
+      await summary.waitFor({ timeout: 180000 })
+      const made = await summary.inputValue()
+      assert.match(made, /12 months/)
+      await form.getByText('Read the text of the document').first().click()
+      assert.match(await form.getByTestId('document-text').innerText(), /This fourth sentence/)
+      assert.equal(await page.getByTestId('context-source').count(), 0, 'the summary was added before the owner said yes')
+      await snap('2-check')
+      await summary.fill(`${made} Corrected by the owner.`)
+      await form.getByRole('button', { name: 'Add the summary' }).click()
+      const source = page.getByTestId('context-source')
+      await source.getByText('Summary of a document').waitFor()
+      assert.equal(await source.locator('h2').innerText(), 'plan.docx')
+      assert.match(await source.getByTestId('context-extract').inputValue(), /Corrected by the owner\.$/)
+      assert.ok(!(await (await page.request.get(`${ctx.url}/api/projects/${projectId}/context`)).text()).includes('fourth sentence'), 'the text of the document was kept')
+      await snap('3-added')
+
+      // A PDF, thrown away: nothing is added.
+      await choose('about.pdf', pdf(['We repair city bikes in Ghent since 1998.']))
+      await summarise.click()
+      await summary.waitFor({ timeout: 180000 })
+      assert.match(await summary.inputValue(), /1998/)
+      await form.getByRole('button', { name: 'Discard' }).click()
+      await summarise.waitFor()
+      assert.equal(await source.count(), 1)
+      assert.ok(sent.every(s => !s.body.includes('%PDF') && !s.body.includes('word/document.xml')), 'the file itself was sent')
+      assert.equal((await (await page.request.get(`${ctx.url}/api/projects/${projectId}/interview`)).json()).hasContext, true)
+    }, { as: 'owner' })
+  }
+}
+
 // What the owner sees when the model cannot run. Needs an instance launched with VERIFY_MODEL (any model id: no call
 // that costs anything is made, because every key here is missing or invalid) and `onboarding`, `projects` before it.
 journeys['interview-failures'] = {

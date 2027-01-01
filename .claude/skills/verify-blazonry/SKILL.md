@@ -52,6 +52,7 @@ node .claude/skills/verify-blazonry/scripts/drive.mjs "$RUN_ID" <journey>
 | `contradictions` | [interview](features/interview.md) | owner, a new project's `/interview` with two decisions that cannot both hold, then `/brand` |
 | `scene` | [scene](features/scene.md) | owner, a new project's `/interview`: the drawing from empty to complete, three directions, back in time |
 | `context` | [context](features/context.md) | owner, a new project's `/context`, then `/interview` |
+| `context-document` | [context](features/context.md) | owner, a new project's `/context`, "Add a document" |
 | `delegation` | [delegation](features/delegation.md) | owner hands Audience to the collaborator on `/brand`; the collaborator answers; the owner goes on (once per instance, after `projects`) |
 | `brand-book` | [brand-book](features/brand-book.md) | owner, `/brand`, "Export brand.md", "Import the file" |
 | `brand-language` | [brand-book](features/brand-book.md) | owner, `/interview` in another language, then `/brand`, "Change the language" |

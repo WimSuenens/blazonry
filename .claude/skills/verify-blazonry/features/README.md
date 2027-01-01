@@ -35,7 +35,7 @@ This directory is the maintained source for verifying the user-facing behaviour 
 - [Interview](./interview.md) covers the eleven topics and what each still needs, what a decision rests on, the card, accept, edit, skip, the reason for asking and the draft decisions.
 - [Scene](./scene.md) covers the drawing next to the interview: what is open, drafted or approved in it, the three directions, contradictions and going back in time.
 - [Brand book](./brand-book.md) covers the book of a project and its exchange as `brand.md`: export, import, the refusal of an invalid file with its lines, the change to another language, and the check of the whole book for contradictions.
-- [Context](./context.md) covers what the owner tells Blazonry before the interview (own words, websites) and the rule that a recommendation rests only on that and on earlier decisions.
+- [Context](./context.md) covers what the owner tells Blazonry before the interview (own words, summaries of documents, websites) and the rule that a recommendation rests only on that and on earlier decisions.
 - [Approval, presentation and feedback](./presentation.md) covers approving decisions, the rule for changing an approved one, the presentation file, and what readers send back.
 - [Export](./export.md) covers the style guide, the tokens, font files with their licence texts, and the branding folder as one zip.
 - [Icons](./icons.md) covers the library icon set: measured, checked against the decisions, and its specimens and licence text in the pages and the zip.

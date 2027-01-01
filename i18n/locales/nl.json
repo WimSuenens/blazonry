@@ -1112,5 +1112,30 @@
     "more": "Je keuzes staan in het merkboek. Er is nog meer: controleer het opnieuw.",
     "incomplete": "Niet alles kon vergeleken worden. Controleer het merkboek opnieuw, of lees het zelf na.",
     "stop": "Stop zonder wijzigingen"
+  },
+  "document": {
+    "title": "Een document toevoegen",
+    "help": "Een Word-bestand (.docx), een pdf of een tekstbestand. Het bestand blijft op je computer. De tekst gaat naar de modelaanbieder voor een samenvatting. Alleen de samenvatting die je toevoegt wordt bewaard.",
+    "label": "Kies een document",
+    "reading": "We lezen het document.",
+    "summarise": "Vat het document samen",
+    "working": "Het model vat het document samen. Dat kan een minuut duren.",
+    "summary": "De samenvatting",
+    "check": "Vergelijk ze met het document en wijzig wat niet klopt. Het interview leest alleen dit.",
+    "source": "Lees de tekst van het document",
+    "stray": "Kijk deze getallen na: {numbers}. We vonden ze niet in het document.",
+    "cut": "Dit document is lang. Alleen het eerste deel wordt samengevat. Splits het op om alles te laten lezen.",
+    "add": "De samenvatting toevoegen",
+    "discard": "Weggooien",
+    "from": "Samenvatting van een document",
+    "problem": {
+      "type": "Dit soort bestand kunnen we niet lezen. Kies een .docx, een pdf of een tekstbestand.",
+      "old": "Dit is een oud Word-bestand. Bewaar het in Word als .docx en kies het opnieuw.",
+      "large": "Dit document is te groot. Kies er een van hoogstens 20 MB en 300 pagina's.",
+      "empty": "We vonden geen tekst in dit document. Een scan is een afbeelding, en die kunnen we niet lezen.",
+      "locked": "Dit document heeft een wachtwoord. Bewaar een kopie zonder wachtwoord en kies die.",
+      "broken": "Dit document gaat niet open. Bewaar het opnieuw in het programma waarmee het gemaakt is.",
+      "browser": "Je browser is te oud om hier een pdf te lezen. Werk hem bij, of kies een .docx of een tekstbestand."
+    }
   }
 }

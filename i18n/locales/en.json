@@ -1112,5 +1112,30 @@
     "more": "Your choices are in the book. There is more: check the book again.",
     "incomplete": "Not everything could be compared. Check the book again, or read it through yourself.",
     "stop": "Stop without changes"
+  },
+  "document": {
+    "title": "Add a document",
+    "help": "A Word file (.docx), a PDF or a text file. The file stays on your computer. Its text goes to the model provider for a summary. Only the summary you add is kept.",
+    "label": "Choose a document",
+    "reading": "We read the document.",
+    "summarise": "Summarise the document",
+    "working": "The model summarises the document. This can take a minute.",
+    "summary": "The summary",
+    "check": "Check it against the document, and change what is not right. The interview reads only this.",
+    "source": "Read the text of the document",
+    "stray": "Look at these numbers: {numbers}. We did not find them in the document.",
+    "cut": "This document is long. Only the first part is summarised. Split it up to have all of it read.",
+    "add": "Add the summary",
+    "discard": "Discard",
+    "from": "Summary of a document",
+    "problem": {
+      "type": "We cannot read this kind of file. Choose a .docx, a PDF or a text file.",
+      "old": "This is an old Word file. Save it as .docx in Word and choose it again.",
+      "large": "This document is too large. Choose one of at most 20 MB and 300 pages.",
+      "empty": "We found no text in this document. A scan is a picture, and we cannot read that.",
+      "locked": "This document has a password. Save a copy without one and choose it again.",
+      "broken": "This document cannot be opened. Save it again in the program it came from.",
+      "browser": "Your browser is too old to read a PDF here. Update it, or choose a .docx or a text file."
+    }
   }
 }
