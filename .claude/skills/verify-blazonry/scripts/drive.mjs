@@ -1348,6 +1348,19 @@ journeys['brand-language'] = {
       assert.match(after, /^- D1 \[draft\] Written by the owner\.$/m)
       assert.match(after, /^- v2 \(.+\): the language is English, it was Dutch$/m)
       await snap('3-accepted')
+
+      // A change of an approved book is written down in the language of that book.
+      const headers = { origin: ctx.url }
+      for (const [language, line] of [['nl', 'D3 gewijzigd: Reden.'], ['fr', 'D3 modifiée\u00A0: Reden.']]) {
+        const put = await page.request.post(`${ctx.url}/api/projects/${projectId}/brand`, { headers, data: { text: before.replace(/^language: nl$/m, `language: ${language}`), replace: true } })
+        assert.ok(put.ok(), await put.text())
+        const edit = await page.request.put(`${ctx.url}/api/projects/${projectId}/decisions/3`, { headers, data: { text: 'Positioning is now this.', why: 'Reden.' } })
+        assert.ok(edit.ok(), await edit.text())
+        await page.goto(`${ctx.url}/${language}/projects/${projectId}/brand`)
+        await page.getByText(line).waitFor()
+        await page.getByText(line).scrollIntoViewIfNeeded()
+        await snap(`4-change-${language}`)
+      }
     }, { as: 'owner' })
   }
 }

@@ -36,3 +36,4 @@ Preconditions:
 - Adding a draft decision to an approved, imported book returns its status to draft but does not raise `version`; the plugin's checker accepts that. Not covered here.
 - CRLF line endings in an imported file come out as LF.
 - The lines of a refused import, and every other sentence of the server, are shown in the language of the page. `tests/unit/locales.test.ts` reads the server's code and names a sentence without a Dutch or French text.
+- A line under `Changes` is written in the language the book has at that moment (`D3 gewijzigd: …`, `D3 modifiée : …`); older lines stay as they were.

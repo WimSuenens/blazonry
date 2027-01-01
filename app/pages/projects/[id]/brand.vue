@@ -474,7 +474,7 @@ async function importFile() {
             v-for="line in book.changes"
             :key="line"
           >
-            {{ line.replace(/^- /, '') }}
+            {{ typeset(line.replace(/^- /, '')) }}
           </li>
         </ul>
       </section>

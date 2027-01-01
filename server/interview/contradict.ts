@@ -4,6 +4,7 @@
 // pass looks for what takes three decisions to see. A model's finding is kept only when it names decisions that exist
 // and quotes them word for word. Nothing is changed here: the owner chooses (see answers.ts).
 import { z } from 'zod'
+import { strayNumbers } from '../context/summary'
 import { langOf } from '../presentation/render'
 import { toneLimits } from '../review/review'
 import { cleanText } from './brand'
@@ -18,9 +19,10 @@ export interface Conflict { ids: string[], why: string, options: Solution[] }
 // `solve` holds why these decisions clash: then the judge is asked for ways out only. `proposed` holds the same decisions
 // with an exception that should make both true: then the judge says whether it does. `strict` asks one thing about one
 // pair: does the one tell you to make, do or say what the other rules out?
+// `added` holds the decisions a way out rewords: does the new text say something about the company that nobody decided?
 // `refused` goes with `solve`: what was proposed before, and why it was no way out.
 export interface Refusal { text: string, why: string }
-export type Judge = (input: { subjects: Item[], others: Item[], language: string, wide: boolean, solve?: string, proposed?: Item[], strict?: boolean, refused?: Refusal[] }) => Promise<string>
+export type Judge = (input: { subjects: Item[], others: Item[], language: string, wide: boolean, solve?: string, proposed?: Item[], strict?: boolean, added?: Item[], refused?: Refusal[] }) => Promise<string>
 
 const WHY = {
   en: { words: (n: number, max: number) => `One sentence has ${n} words, and the limit is ${max}.`, exclamation: 'One uses an exclamation mark, and the other rules it out.', banned: (w: string) => `One uses the word “${w}”, and the other rules it out.`, colour: (h: string) => `${h} is not in the palette.` },
@@ -94,10 +96,13 @@ Answer with one JSON object and nothing else:
 An empty list is the usual and a good answer. For a line that contradicts itself, ids holds only that id, and options holds two options with keep "both", each changing that id: one text for each of the two statements.
 A new text changes only what the conflict needs and keeps the rest and its form (a line that starts with "Core line:" and quotes a sentence still does), stays one line, and adds no fact, number, price or promise that is in neither decision. The three texts differ from each other. why and the texts never name an id such as L1: say what the decision says. Every conflict has options: it is not finished without them. The option "both" is the only one you may leave out, and often should: give it only when the exception names a concrete situation (a day, a kind of job, a place) in which one rule steps aside, so that somebody can follow both lines to the letter. "Free delivery, except on orders under 20 euro" does that. Saying both opposites in one line, joining them with "although", or an exception such as "unless the other rule applies" does not. Write why and the texts in the language of the decisions, also when these instructions are in English.`
 
-export function contradictionPrompt({ subjects, others, language, wide, solve, proposed, strict, refused }: Parameters<Judge>[0]): string {
+export function contradictionPrompt({ subjects, others, language, wide, solve, proposed, strict, added, refused }: Parameters<Judge>[0]): string {
   const list = (items: Item[]) => items.map(i => `${i.id} [${i.section}] ${i.text}`).join('\n')
   if (proposed) {
-    return `Language of the decisions: ${language}.\n\nThese contradict each other:\n${list([...subjects, ...others])}\n\nSomebody proposes an exception, so that both hold. They would then read:\n${list(proposed)}\n\nIs that sound? It is, only when all of this is true: somebody can do what every line says, to the letter, on every day and in every case; the exception names a concrete situation and does not just repeat or deny the other line; the changed line still says the main thing it said before, outside that situation; and a customer or colleague would find the line sensible. When you doubt, it is not sound.\nAnswer with one JSON object and nothing else: {"why":"<one short sentence>","sound":true|false}`
+    return `Language of the decisions: ${language}.\n\nThese contradict each other:\n${list([...subjects, ...others])}\n\nSomebody proposes an exception, so that both hold. They would then read:\n${list(proposed)}\n\nIs that sound? It is, only when all of this is true: somebody can do what every line says, to the letter, on every day and in every case; the exception names a concrete situation and does not just repeat or deny the other line; each of the two ideas still holds in cases that really come up (a line may be narrowed to the situation of the exception when the other line covers the rest, and it then no longer says "every"); and a customer or colleague would find the line sensible. When you doubt, it is not sound.\nAnswer with one JSON object and nothing else: {"why":"<one short sentence>","sound":true|false}`
+  }
+  if (added) {
+    return `Language of the decisions: ${language}.\n\nThese contradict each other:\n${list([...subjects, ...others])}\n\nOne gives way to the other. It would then read:\n${list(added)}\n\nOnly one question: does the new text say something about the company that nobody decided? That is a product, a service, a price, a promise or a fact that is in none of the decisions above and does not follow from them. "We deliver repaired bikes by van" is new when no decision speaks of a van.\nNot new: saying the opposite of what gives way, leaving something out, making a line narrower or weaker, naming the days or the time that the other decision leaves, and a slogan in other words that makes no concrete claim.\nAnswer with one JSON object and nothing else: {"added":"<what is new, in a few words, or empty>","new":true|false}`
   }
   if (strict) {
     return `Language of the decisions: ${language}.\n\nTwo decisions of one brand:\n${list([...subjects, ...others])}\n\nThis is a narrower question than finding contradictions, and there is no "tension" here, only yes or no. One person makes, says and does everything for this brand, the logo included, and follows every line to the letter. Does one line have them make, say or do a thing that the other line rules out?\nA logo that shows a thing is a drawing of that thing, so a line that forbids drawings or illustrations of that thing rules it out. A line that forbids illustrations in general, without naming a thing, is about the images next to a text and not about the logo: no. A line that describes what customers do asks nothing of this person: no.\nAnswer with one JSON object and nothing else: {"asks":"<what one line has them make, say or do>","forbids":"<what the other line rules out>","why":"<one sentence of at most 20 words, in the language of the decisions, without an id such as L1>","clash":true|false}`
@@ -297,6 +302,11 @@ async function compare(input: { lines: Item[], book: Item[], palette: string[], 
       const objection = async (o: Solution): Promise<string | null> => {
         const now = after(o)
         if (wasCounted && clashes(now)) return c.why
+        // A number that no decision holds is made up, also in an exception: nobody decided on "above 200 euro". What a
+        // script counted is known too, so a limit of words can give way to the sentence that is longer. A colour is not a number.
+        const withoutColours = (list: { text: string }[]) => list.map(x => x.text.replace(/#[0-9A-Fa-f]{6}\b/g, '')).join('\n')
+        const stray = strayNumbers(withoutColours(o.changes), withoutColours([...items, ...(wasCounted ? [{ text: c.why }] : [])]))
+        if (stray.length) return `It holds ${stray.join(', ')}, and no decision does.`
         if (parties.length === 1) return null
         // An exception that makes both true is easily written and seldom sound, so it is read once more. Without a clear
         // yes it is not offered: the other ways out and the owner's own words are.
@@ -305,10 +315,16 @@ async function compare(input: { lines: Item[], book: Item[], palette: string[], 
           return said?.sound === true ? null : said?.why || c.why
         }
         // A text that gives way to the other can still say the same thing in other words. Only a clear yes to "do these two
-        // clash" takes it away, and only for a pair: that is what the narrow question is about.
-        if (parties.length > 2) return null
-        const said = read(z.object({ clash: z.boolean(), why: z.string().catch('') }), await judge({ ...ask, subjects: now.filter(isNew), others: now.filter(i => !isNew(i)), strict: true }).catch(() => ''))
-        return said?.clash ? said.why || c.why : null
+        // clash" takes it away, and only for a pair: that is what the narrow question is about. And it can solve the clash
+        // with something the company never said.
+        const [clash, more] = await Promise.all([
+          parties.length > 2 ? '' : judge({ ...ask, subjects: now.filter(isNew), others: now.filter(i => !isNew(i)), strict: true }).catch(() => ''),
+          judge({ ...ask, added: now.filter(i => o.changes.some(x => x.id === i.id)) }).catch(() => '')
+        ])
+        const said = read(z.object({ clash: z.boolean(), why: z.string().catch('') }), clash)
+        if (said?.clash) return said.why || c.why
+        const extra = read(z.object({ new: z.boolean(), added: z.string().catch('') }), more)
+        return extra?.new ? `Nobody decided this: ${extra.added || 'what it adds'}.` : null
       }
       const kept = async (options: Solution[]) => {
         const objections = await Promise.all(options.map(objection))

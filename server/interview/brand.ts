@@ -332,12 +332,19 @@ function raise(doc: Doc, text: string) {
 // An approved decision changes through a new version (format: "Version and change"): it goes back to draft, and when
 // the whole file was approved, `version` rises and a line under Changes says what and why. A file that is still a
 // draft keeps its version: nothing was released yet.
+// In the language of the book, as the rest of the file. The headings and the front matter stay English.
+const HAPPENED: Record<string, { changed: string, removed: string }> = {
+  en: { changed: 'changed:', removed: 'removed:' },
+  nl: { changed: 'gewijzigd:', removed: 'verwijderd:' },
+  fr: { changed: 'modifiée :', removed: 'supprimée :' }
+}
 function reopen(doc: Doc, n: number, what: 'changed' | 'removed', why: string | undefined) {
   const reason = oneLine(why ?? '')
   if (!reason) throw new Error(`D${n} is approved. Say why it ${what === 'changed' ? 'changes' : 'goes'}: that line goes under Changes.`)
   if (reason.length > 300) throw new Error('The reason is at most 300 characters.')
   if (facts(doc).status !== 'approved') return
-  raise(doc, `D${n} ${what}: ${reason}`)
+  const said = HAPPENED[facts(doc).language.slice(0, 2).toLowerCase()] ?? HAPPENED.en!
+  raise(doc, `D${n} ${said[what]} ${reason}`)
 }
 
 // The whole book in another language: one step, one version and one line under Changes. A translation can shift what a
