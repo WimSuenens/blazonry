@@ -9,7 +9,7 @@ Every project holds a brand book: a structured document that exports as `brand.m
 - `book-sections` lists each section with its decisions, its progress and who holds it.
 - `book-export` downloads `brand.md` (`Export brand.md`).
 - `book-import` replaces the book with a file the owner chooses (`Choose a brand.md file`, `Replace the decisions in this book`, `Import the file`).
-- `book-refuse` refuses a file that the plugin's checker would refuse, and names each problem with its line. The book does not change.
+- `book-refuse` refuses a file that the plugin's checker would refuse, and names each problem with its line, beside the button. The book does not change.
 
 ## How to get to it (user POV)
 

@@ -81,7 +81,7 @@ interface RawProposal { understood?: string, decisions?: { settles?: string[], t
 
 function parse<T>(text: unknown): T | null {
   try {
-    return typeof text === 'string' && text ? JSON.parse(text) as T : null
+    return typeof text === 'string' && text ? JSON.parse(text, (_, value) => (typeof value === 'string' ? unescaped(value) : value)) as T : null
   } catch {
     return null
   }

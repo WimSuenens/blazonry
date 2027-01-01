@@ -97,7 +97,7 @@ function propose(next: Next, attempt: number): Part[] {
   const given = (id: string) => next.needs.find(n => n.id === id)
   const name = given('naming.name')
   return toolCall(`call-propose-${next.sections.join('-').replaceAll(' ', '-')}-${attempt}`, 'propose_topic', {
-    understood: `This is what I understand about ${next.sections.join(' and ')}.`,
+    understood: `I understand that this is what you decide about ${next.sections.join(' and ')}.`,
     decisions: next.needs.map(n => ({
       settles: [n.id],
       text: textOf(n),

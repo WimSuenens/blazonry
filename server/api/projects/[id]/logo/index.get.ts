@@ -16,6 +16,8 @@ export default defineEventHandler((event) => {
     variants: VARIANTS,
     files: logoFiles(store, project.id).map(l => ({ variant: l.variant, origin: l.origin })),
     concepts: store.listFiles(project.id, 'logo-concept').sort((a, b) => DIRECTIONS.indexOf(a.ref as never) - DIRECTIONS.indexOf(b.ref as never)).map(c => ({ direction: c.ref, idea: String(c.meta.idea ?? '') })),
-    palette: facts(doc).colours.length
+    palette: facts(doc).colours.length,
+    // What the files are shown on: the ground they are made for.
+    background: facts(doc).colours.find(c => c.role === 'background')?.hex ?? '#FFFFFF'
   }
 })

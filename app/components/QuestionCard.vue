@@ -36,7 +36,7 @@ watch(() => props.recommendation, (value) => {
         {{ t('card.recommended') }}
       </p>
       <p class="font-medium">
-        {{ typeset(recommendation) }}
+        <BrandText :text="recommendation" />
       </p>
     </template>
     <template v-if="answer">
@@ -47,7 +47,7 @@ watch(() => props.recommendation, (value) => {
         class="font-medium"
         data-testid="given-answer"
       >
-        {{ typeset(answer) }}
+        <BrandText :text="answer" />
       </p>
     </template>
     <UFormField

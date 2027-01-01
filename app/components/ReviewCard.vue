@@ -55,7 +55,7 @@ function change(r: ToReview) {
         data-testid="to-review"
       >
         <p class="wrap-break-word">
-          <b class="font-serif">D{{ r.n }}</b> <span class="text-muted">{{ t(`sections.${sectionKey(r.section)}`) }}:</span> {{ typeset(r.text) }}
+          <b class="font-serif">D{{ r.n }}</b> <span class="text-muted">{{ t(`sections.${sectionKey(r.section)}`) }}:</span> <BrandText :text="r.text" />
         </p>
         <p
           v-for="b in r.because.filter(x => x.why || causes.length > 1)"

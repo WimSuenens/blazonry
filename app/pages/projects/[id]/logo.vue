@@ -3,13 +3,15 @@ definePageMeta({ layout: 'workshop' })
 const { t } = useI18n()
 const id = String(useRoute().params.id)
 
-interface Overview { canEdit: boolean, status: string | null, variants: string[], files: { variant: string, origin: string }[], concepts: { direction: string, idea: string }[] }
+interface Overview { canEdit: boolean, status: string | null, variants: string[], files: { variant: string, origin: string }[], concepts: { direction: string, idea: string }[], background: string }
 
 const overview = ref<Overview>()
 const missing = ref(false)
 const error = ref('')
 const saved = ref(false)
 const busy = ref(false)
+// The file the last action was for, so that the answer stands beside its button. Empty for the concepts.
+const at = ref('')
 const failed = ref<{ direction: string, problems: string[] }[]>([])
 // Concepts and files change under the same address: a counter keeps the browser from showing the old image.
 const stamp = ref(Date.now())
@@ -24,7 +26,8 @@ async function load() {
 }
 onMounted(load)
 
-async function act(work: () => Promise<unknown>) {
+async function act(variant: string, work: () => Promise<unknown>) {
+  at.value = variant
   error.value = ''
   saved.value = false
   busy.value = true
@@ -39,14 +42,14 @@ async function act(work: () => Promise<unknown>) {
   }
 }
 
-const draw = () => act(async () => {
+const draw = () => act('', async () => {
   failed.value = []
   const result = await api<{ failed: { direction: string, problems: string[] }[] }>(`/api/projects/${id}/logo/draw`, { method: 'POST', body: {} })
   failed.value = result.failed
 })
-const choose = (concept: string) => act(() => api(`/api/projects/${id}/logo/choose`, { method: 'POST', body: { concept } }))
-const remove = (variant: string) => act(() => api(`/api/projects/${id}/logo/${variant}`, { method: 'DELETE' }))
-const upload = (variant: string, event: Event) => act(async () => {
+const choose = (concept: string) => act('primary', () => api(`/api/projects/${id}/logo/choose`, { method: 'POST', body: { concept } }))
+const remove = (variant: string) => act(variant, () => api(`/api/projects/${id}/logo/${variant}`, { method: 'DELETE' }))
+const upload = (variant: string, event: Event) => act(variant, async () => {
   const input = event.target as HTMLInputElement
   const chosen = input.files?.[0]
   if (!chosen) return
@@ -79,7 +82,7 @@ const src = (kind: string, ref: string) => `/api/projects/${id}/logo/${kind}/${r
         {{ t('logo.intro') }}
       </p>
       <UAlert
-        v-if="error"
+        v-if="error && !at"
         class="mt-4"
         role="alert"
         color="error"
@@ -87,7 +90,7 @@ const src = (kind: string, ref: string) => `/api/projects/${id}/logo/${kind}/${r
         data-testid="logo-error"
       />
       <p
-        v-else-if="saved"
+        v-else-if="saved && !at"
         class="mt-4 text-sm"
         role="status"
         data-testid="logo-saved"
@@ -127,23 +130,37 @@ const src = (kind: string, ref: string) => `/api/projects/${id}/logo/${kind}/${r
             <img
               :src="src('logo', variant)"
               :alt="t(`logo.variant.${variant}`)"
-              class="mt-2 h-24 w-full border border-default bg-white object-contain object-left p-2"
+              class="mt-2 h-24 w-full border border-default object-contain object-left p-2"
+              :style="{ background: overview.background }"
             >
             <p class="mt-1 text-sm text-muted">
               {{ t(`logo.origin.${file(variant)!.origin}`) }}
             </p>
           </template>
           <template v-if="overview.canEdit">
-            <label class="mt-2 grid gap-1 text-sm">
-              <span class="sr-only">{{ t('logo.upload', { variant: t(`logo.variant.${variant}`) }) }}</span>
-              <input
-                type="file"
-                accept=".svg,image/svg+xml"
-                :aria-label="t('logo.upload', { variant: t(`logo.variant.${variant}`) })"
-                :disabled="busy"
-                @change="upload(variant, $event)"
-              >
-            </label>
+            <FileButton
+              class="mt-2"
+              :label="t('logo.upload', { variant: t(`logo.variant.${variant}`) })"
+              accept=".svg,image/svg+xml"
+              :disabled="busy"
+              @change="upload(variant, $event)"
+            />
+            <UAlert
+              v-if="error && at === variant"
+              class="mt-2"
+              role="alert"
+              color="error"
+              :title="error"
+              data-testid="logo-error"
+            />
+            <p
+              v-else-if="saved && at === variant"
+              class="mt-2 text-sm"
+              role="status"
+              data-testid="logo-saved"
+            >
+              {{ t('logo.saved') }}
+            </p>
             <UButton
               v-if="file(variant)"
               class="mt-2"
@@ -173,7 +190,7 @@ const src = (kind: string, ref: string) => `/api/projects/${id}/logo/${kind}/${r
         <div class="mt-3 flex items-center gap-3">
           <UButton
             icon="i-heroicons-pencil"
-            :loading="busy"
+            :loading="busy && !at"
             :disabled="busy"
             data-testid="logo-draw"
             @click="draw"
@@ -181,7 +198,7 @@ const src = (kind: string, ref: string) => `/api/projects/${id}/logo/${kind}/${r
             {{ t('logo.draw') }}
           </UButton>
           <span
-            v-if="busy"
+            v-if="busy && !at"
             class="text-sm"
             role="status"
           >{{ t('logo.drawing') }}</span>
@@ -208,7 +225,8 @@ const src = (kind: string, ref: string) => `/api/projects/${id}/logo/${kind}/${r
             <img
               :src="src('logo-concept', c.direction)"
               :alt="t('logo.conceptAlt', { direction: t(`logo.direction.${c.direction}`) })"
-              class="mt-2 h-24 w-full border border-default bg-white object-contain object-left p-2"
+              class="mt-2 h-24 w-full border border-default object-contain object-left p-2"
+              :style="{ background: overview.background }"
             >
             <p class="mt-1 text-sm text-muted">
               {{ c.idea }}

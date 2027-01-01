@@ -98,7 +98,7 @@ function next(skipped = false) {
             class="mt-1 size-4 shrink-0 accent-primary"
           >
           <span class="min-w-0">
-            {{ typeset(option.label) }}
+            <BrandText :text="option.label" />
             <span
               v-if="recommended(option)"
               class="block text-sm text-muted"

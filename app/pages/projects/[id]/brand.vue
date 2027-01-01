@@ -28,6 +28,9 @@ const why = ref('')
 const delegate = reactive<Record<string, string>>({})
 const file = ref('')
 const replace = ref(false)
+// What went wrong with a file is said beside its button. A new key gives an empty button.
+const importError = ref('')
+const chooser = ref(0)
 const issues = ref<{ line: number, message: string }[]>([])
 const imported = ref(false)
 
@@ -92,11 +95,12 @@ const takeBack = (heading: string) => act(() => api(`/api/projects/${id}/section
 async function pick(event: Event) {
   const chosen = (event.target as HTMLInputElement).files?.[0]
   file.value = chosen ? await chosen.text() : ''
+  importError.value = ''
   issues.value = []
   imported.value = false
 }
 async function importFile() {
-  error.value = ''
+  importError.value = ''
   issues.value = []
   imported.value = false
   try {
@@ -104,11 +108,12 @@ async function importFile() {
     projectChanged()
     imported.value = true
     file.value = ''
+    chooser.value++
     await load()
   } catch (e) {
     const failure = e as { data?: { statusMessage?: string, data?: { issues?: { line: number, message: string }[] } } }
     issues.value = failure.data?.data?.issues ?? []
-    error.value = failure.data?.statusMessage ?? t('book.importFailed')
+    importError.value = failure.data?.statusMessage ?? t('book.importFailed')
   }
 }
 </script>
@@ -325,7 +330,7 @@ async function importFile() {
               >
                 {{ t(`status.${decision.status}`) }}
               </UBadge>
-              {{ typeset(decision.text) }}
+              <BrandText :text="decision.text" />
               <span
                 v-if="decision.review.length"
                 class="mt-1 flex flex-wrap items-center gap-2 text-sm"
@@ -473,12 +478,13 @@ async function importFile() {
           class="mt-3 space-y-3"
           @submit.prevent="importFile"
         >
-          <input
-            type="file"
+          <FileButton
+            :key="chooser"
+            :label="t('book.importFile')"
             accept=".md,text/markdown,text/plain"
-            :aria-label="t('book.importFile')"
+            named
             @change="pick"
-          >
+          />
           <UCheckbox
             v-if="hasDecisions"
             v-model="replace"
@@ -492,6 +498,13 @@ async function importFile() {
             {{ t('book.importButton') }}
           </UButton>
         </form>
+        <UAlert
+          v-if="importError"
+          class="mt-3"
+          role="alert"
+          color="error"
+          :title="importError"
+        />
         <p
           v-if="imported"
           class="mt-3"

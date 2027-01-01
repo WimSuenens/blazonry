@@ -11,6 +11,8 @@ const loaded = ref(false)
 const missing = ref(false)
 const error = ref('')
 const saved = ref('')
+// The font the last action was for: what went wrong is said beside it.
+const at = ref('')
 const licence = reactive<Record<string, string>>({})
 
 async function load() {
@@ -28,6 +30,7 @@ onMounted(load)
 async function act(role: string, work: () => Promise<unknown>) {
   error.value = ''
   saved.value = ''
+  at.value = role
   try {
     await work()
     saved.value = role
@@ -73,13 +76,6 @@ const kb = (bytes: number) => Math.max(1, Math.round(bytes / 1000))
       <p class="mt-2 max-w-[66ch]">
         {{ t('fonts.intro') }}
       </p>
-      <UAlert
-        v-if="error"
-        class="mt-4"
-        role="alert"
-        color="error"
-        :title="error"
-      />
       <p
         v-if="!fonts.length"
         class="mt-6 text-muted"
@@ -123,15 +119,24 @@ const kb = (bytes: number) => Math.max(1, Math.round(bytes / 1000))
               <span v-if="font.large"> {{ t('fonts.large') }}</span>
             </p>
             <template v-if="canEdit">
-              <label class="mt-3 grid gap-1 text-sm font-medium">
+              <p
+                class="mt-3 mb-1 text-sm font-medium"
+                aria-hidden="true"
+              >
                 {{ t('fonts.choose', { family: font.family }) }}
-                <input
-                  type="file"
-                  accept=".ttf,.otf,.woff2,font/ttf,font/otf,font/woff2"
-                  class="font-normal"
-                  @change="pick(font.role, $event)"
-                >
-              </label>
+              </p>
+              <FileButton
+                :label="t('fonts.choose', { family: font.family })"
+                accept=".ttf,.otf,.woff2,font/ttf,font/otf,font/woff2"
+                @change="pick(font.role, $event)"
+              />
+              <UAlert
+                v-if="error && at === font.role"
+                class="mt-2"
+                role="alert"
+                color="error"
+                :title="error"
+              />
               <form
                 class="mt-3 grid gap-2"
                 @submit.prevent="saveLicence(font.role)"

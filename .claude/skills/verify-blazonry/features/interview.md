@@ -22,6 +22,7 @@ The owner of a project settles eleven topics in rounds. A round is one to three 
 - `interview-stopped` says in plain words why a run stopped (a refused key, no key and the fallback off) and offers `Try again`; no card is left on screen. A run that ends without a card shows what the model said (`agent-said`) and `Continue the interview`.
 - `interview-open` cards have no recommendation when the project has neither context nor decisions: an empty `Your answer`, and `Next` stays off until it is filled. See [context](./context.md).
 - `interview-order` goes Audience, Purpose, Positioning, Personality and tone, Core message, Naming, Colour, Type, Logo, Imagery, Rules; a topic waits for the ones its recommendations rest on (`waitsFor`).
+- `colours-shown` a hex value in a decision, an option or a proposal is a swatch on screen (`colour`), with the value in its title and for a screen reader (`app/components/BrandText.vue`). `brand.md`, the presentation and the guide keep the value as text. Findings of a review keep it too.
 - `french-spaces` in French, the space before `? ! : ;` and inside `« »` does not break, in the app and in the files made from the book. Only on screen: `brand.md` keeps the ordinary space (`server/interview/typeset.ts`, `tests/unit/typeset.test.ts`). `VERIFY_ONLY=words-fr` holds a French conversation with a real model, to be read by a person (paid).
 
 ## How to get to it (user POV)
