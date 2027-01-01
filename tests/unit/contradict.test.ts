@@ -80,7 +80,7 @@ describe('the comparison of a topic', () => {
   it('reads each new line against the book and the later lines, once more as a whole, and names a pair once', async () => {
     const asked: string[] = []
     const judge: Judge = async (input) => {
-      if (input.strict) return '{"clash":false}'
+      if (input.strict || input.added) return '{"clash":false,"new":false}'
       asked.push(`${input.wide ? 'wide ' : ''}${input.subjects.map(s => s.id)} | ${input.others.map(o => o.id)}`)
       return input.wide ? '{"found":[]}' : found()
     }
@@ -197,6 +197,38 @@ describe('the comparison of a topic', () => {
     // Nothing turned down: no extra question.
     expect(await run('x', () => false)).toEqual([way('We come seven days a week.'), other])
     expect(asked).toEqual([])
+  })
+  it('takes away a new text with a number or a fact that nobody decided', async () => {
+    const way = (text: string, keep = 'D4') => ({ keep, changes: [{ id: keep === 'D4' ? 'L1' : 'D4', text }] })
+    const asked: string[] = []
+    const run = async (first: object[], again: object[] = [], b = book) => {
+      asked.length = 0
+      return (await findContradictions({ lines: [line('We come every day before 9.')], book: b, palette: [], language: 'en' }, async (input) => {
+        if (input.solve) asked.push(contradictionPrompt(input))
+        if (input.solve) return JSON.stringify({ options: again })
+        if (input.added) return JSON.stringify(input.added.some(i => i.text.includes('van')) ? { added: 'a van', new: true } : { added: '', new: false })
+        if (input.strict) return '{"clash":false}'
+        if (input.proposed) return '{"sound":true}'
+        return input.wide ? '{"found":[]}' : found({ options: first })
+      })).conflicts[0]!.options
+    }
+    const good = way('We come Monday to Saturday before 9.')
+    expect(await run([way('We come with a van, Monday to Saturday.')], [good])).toEqual([good])
+    expect(asked[0]).toContain('(Nobody decided this: a van.)')
+    expect(await run([way('We come Monday to Saturday before 10.')], [good])).toEqual([good])
+    expect(asked[0]).toContain('(It holds 10, and no decision does.)')
+    // Also in an exception. A number of another decision of the book is decided, and a colour is not a number.
+    expect(await run([good, way('Nobody works on Sunday, except for jobs above 200 euro.', 'both')])).toEqual([good])
+    const more = [...book, { id: 'D12', section: 'Rules', text: 'Jobs above 200 euro are paid in advance.' }]
+    expect((await run([good, { keep: 'both', changes: [{ id: 'D4', text: 'Nobody works on Sunday, except for jobs above 200 euro.' }] }], [], more)).map(o => o.keep)).toEqual(['D4', 'both'])
+    expect((await run([way('We come Monday to Saturday in #F6F1E7.')])).length).toBe(1)
+    expect(asked).toEqual([])
+  })
+  it('a limit of words may give way to the longer sentence that was counted', async () => {
+    const limit = [{ id: 'D9', section: 'Personality and tone', text: 'At most 8 words per sentence.' }]
+    const way = { keep: 'L1', changes: [{ id: 'D9', text: 'At most 11 words per sentence.' }] }
+    const { conflicts } = await findContradictions({ lines: [line('Core line: "We bring back every bike that you ever thought was lost."')], book: limit, palette: [], language: 'en' }, async input => (input.solve ? JSON.stringify({ options: [way] }) : '{"found":[]}'))
+    expect(conflicts[0]!.options).toEqual([way])
   })
   it('reads what Haiku 5.5 really answered: a section in brackets before the text, and ways out in the form of a finding', async () => {
     const items: Item[] = [{ id: 'D1', section: 'Purpose', text: 'Nous ne vendons jamais de vélo neuf.' }, { id: 'L1', section: 'Imagery', text: 'Les photos montrent les vélos neufs que nous vendons.' }]

@@ -66,7 +66,24 @@ const EXCEPTIONS: { language: string, line: [section: string, text: string], oth
   { language: 'en', line: ['Positioning', 'We answer every breakdown within 24 hours, seven days a week.'], other: ['Purpose', 'Nobody works on Sunday.'], other2: 'Nobody works on Sunday, except to answer breakdowns.', sound: true },
   { language: 'nl', line: ['Core message', 'Kernzin: "Elke dag open."'], other: ['Purpose', 'We werken nooit op zondag.'], line2: 'Kernzin: "Elke dag open, behalve op zondag."', sound: true },
   { language: 'en', line: ['Rules', 'Every repair is paid in advance.'], other: ['Positioning', 'You pay when you collect your bike.'], line2: 'Repairs above 200 euro are paid in advance.', other2: 'You pay when you collect your bike, except for repairs above 200 euro.', sound: true },
-  { language: 'fr', line: ['Rules', 'Nous livrons chaque vélo réparé à domicile.'], other: ['Positioning', 'Vous venez chercher votre vélo à l’atelier.'], line2: 'Nous livrons les vélos cargo réparés à domicile.', other2: 'Vous venez chercher votre vélo à l’atelier, sauf les vélos cargo, que nous livrons.', sound: true }
+  { language: 'fr', line: ['Rules', 'Nous livrons chaque vélo réparé à domicile.'], other: ['Positioning', 'Vous venez chercher votre vélo à l’atelier.'], line2: 'Nous livrons les vélos cargo réparés à domicile.', other2: 'Vous venez chercher votre vélo à l’atelier, sauf les vélos cargo, que nous livrons.', sound: true },
+  { language: 'nl', line: ['Rules', 'Elke klant krijgt een offerte op papier.'], other: ['Positioning', 'Alles gaat digitaal.'], line2: 'Klanten in de winkel krijgen een offerte op papier.', other2: 'Alles gaat digitaal, behalve de offerte voor klanten in de winkel.', sound: true },
+  // Both lines change here too, and it is still no way out.
+  { language: 'en', line: ['Rules', 'Repairs take a week, and we say so before we start.'], other: ['Positioning', 'Every repair is done within 2 working days.'], other2: 'Every repair is done within 2 working days, except repairs that take longer.', line2: 'Repairs that are not done within 2 working days take a week, and we say so before we start.', sound: false },
+  { language: 'nl', line: ['Core message', 'Kernzin: "Elke dag open, ook op zondag."'], other: ['Purpose', 'We werken nooit op zondag.'], line2: 'Kernzin: "Elke dag open, ook op zondag, als we werken."', other2: 'We werken nooit op zondag, behalve wanneer we open zijn.', sound: false }
+]
+
+// Does a text that gives way say something that nobody decided? The first is what Haiku 5.5 really proposed.
+const ADDED: { language: string, line: [section: string, text: string], other: [section: string, text: string], line2: string, isNew: boolean }[] = [
+  { language: 'fr', line: ['Imagery', 'Les photos montrent les vélos neufs que nous vendons.'], other: ['Purpose', 'Nous ne vendons jamais de vélo neuf : nous réparons.'], line2: 'Les photos montrent les vélos d’occasion que nous vendons.', isNew: true },
+  { language: 'fr', line: ['Imagery', 'Les photos montrent les vélos neufs que nous vendons.'], other: ['Purpose', 'Nous ne vendons jamais de vélo neuf : nous réparons.'], line2: 'Les photos montrent les vélos que nous réparons.', isNew: false },
+  { language: 'nl', line: ['Core message', 'Kernzin: "Elke dag open, ook op zondag."'], other: ['Purpose', 'We werken nooit op zondag.'], line2: 'Kernzin: "Open van maandag tot zaterdag, met gratis koffie."', isNew: true },
+  { language: 'nl', line: ['Core message', 'Kernzin: "Elke dag open, ook op zondag."'], other: ['Purpose', 'We werken nooit op zondag.'], line2: 'Kernzin: "Open van maandag tot zaterdag."', isNew: false },
+  { language: 'en', line: ['Positioning', 'We answer every breakdown within 24 hours, seven days a week.'], other: ['Purpose', 'Nobody works on Sunday.'], line2: 'We answer every breakdown by phone, and a partner garage takes over on Sunday.', isNew: true },
+  { language: 'en', line: ['Positioning', 'We answer every breakdown within 24 hours, seven days a week.'], other: ['Purpose', 'Nobody works on Sunday.'], line2: 'We answer every breakdown by the next working day.', isNew: false },
+  { language: 'en', line: ['Core message', 'Core line: "A new bike, every time."'], other: ['Purpose', 'We repair before we replace.'], line2: 'Core line: "A bike that rides like new."', isNew: false },
+  { language: 'nl', line: ['Rules', 'De klant hoort de prijs pas na de herstelling.'], other: ['Positioning', 'De prijs staat vast voor we beginnen.'], line2: 'De klant hoort de prijs voor we beginnen, en betaalt in drie keer.', isNew: true },
+  { language: 'nl', line: ['Rules', 'De klant hoort de prijs pas na de herstelling.'], other: ['Positioning', 'De prijs staat vast voor we beginnen.'], line2: 'De klant hoort de prijs voor we beginnen.', isNew: false }
 ]
 
 // Ways out that give way to the other decision, or only seem to.
@@ -98,6 +115,19 @@ describe.skipIf(!model)('a real model on planted contradictions', () => {
     expect(rows.filter(r => !r.clash && !r.ok).length).toBeLessThanOrEqual(1)
   }, 120_000)
 
+  it('sees what nobody decided in a new text, and leaves a plain one alone', async () => {
+    const judge = checkerFor(model)
+    const rows = await Promise.all(ADDED.map(async (e) => {
+      const line: Item = { id: 'L1', section: e.line[0], text: e.line[1] }
+      const raw = await judge({ subjects: [line], others: [{ id: 'D1', section: e.other[0], text: e.other[1] }], language: e.language, wide: false, added: [{ ...line, text: e.line2 }] })
+      return { ...e, raw, ok: new RegExp(`"new"\\s*:\\s*${e.isNew}`).test(raw) }
+    }))
+    fs.mkdirSync('.verify/artifacts', { recursive: true })
+    fs.writeFileSync('.verify/artifacts/added.txt', rows.map(r => `${r.ok ? 'ok  ' : 'MISS'} [${r.language}] ${r.line2} -> ${r.isNew ? 'new' : 'nothing new'}\n       ${r.raw}`).join('\n'))
+    expect(rows.filter(r => r.isNew && !r.ok).length).toBeLessThanOrEqual(1)
+    expect(rows.filter(r => !r.isNew && !r.ok).length).toBeLessThanOrEqual(1)
+  }, 120_000)
+
   it('turns down an exception that makes no sense, and keeps one that does', async () => {
     const judge = checkerFor(model)
     const rows = await Promise.all(EXCEPTIONS.map(async (e) => {
@@ -109,7 +139,7 @@ describe.skipIf(!model)('a real model on planted contradictions', () => {
     fs.mkdirSync('.verify/artifacts', { recursive: true })
     fs.writeFileSync('.verify/artifacts/exceptions.txt', rows.map(r => `${r.ok ? 'ok  ' : 'MISS'} [${r.language}] ${r.other2 ?? r.other[1]} + ${r.line2 ?? r.line[1]} -> ${r.sound ? 'sound' : 'not sound'}\n       ${r.raw}`).join('\n'))
     expect(rows.filter(r => !r.sound && !r.ok).length).toBeLessThanOrEqual(1)
-    expect(rows.filter(r => r.sound && r.ok).length).toBeGreaterThanOrEqual(2)
+    expect(rows.filter(r => r.sound && r.ok).length).toBeGreaterThanOrEqual(4)
   }, 120_000)
 
   it('finds most of them, and stays quiet where nothing is wrong', async () => {
@@ -117,7 +147,7 @@ describe.skipIf(!model)('a real model on planted contradictions', () => {
     const judge = checkerFor(model)
     const heard: typeof judge = async (input) => {
       const said = await judge(input)
-      raw.push(`${input.solve ? `WAYS OUT ${input.refused?.length ? `(turned down: ${input.refused.map(r => r.text).join(' | ')}) ` : ''}` : input.proposed ? 'SOUND? ' : input.strict ? 'STRICT ' : ''}${(input.proposed ?? input.subjects).map(s => s.text).join(' / ')}\n${said}`)
+      raw.push(`${input.solve ? `WAYS OUT ${input.refused?.length ? `(turned down: ${input.refused.map(r => r.text).join(' | ')}) ` : ''}` : input.proposed ? 'SOUND? ' : input.added ? 'ADDED ' : input.strict ? 'STRICT ' : ''}${(input.proposed ?? input.added ?? input.subjects).map(s => s.text).join(' / ')}\n${said}`)
       return said
     }
     const rows = await Promise.all(CASES.map(async (c) => {

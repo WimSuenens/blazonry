@@ -152,6 +152,21 @@ describe('approval', () => {
     expect(checkText(serializeDoc(doc)).issues).toEqual([])
   })
 
+  it('writes the line under Changes in the language of the book', () => {
+    for (const [language, changed, removed] of [['nl', 'D3 gewijzigd: Reden.', 'D20 verwijderd: Reden.'], ['fr', 'D3 modifiée : Reden.', 'D20 supprimée : Reden.'], ['fr-BE', 'D3 modifiée : Reden.', 'D20 supprimée : Reden.'], ['de', 'D3 changed: Reden.', 'D20 removed: Reden.']] as const) {
+      const doc = full()
+      setScalar(doc, 'language', language)
+      addDecision(doc, 'Purpose', 'A second purpose line.', 20)
+      approveDecisions(doc, 'all')
+      editDecision(doc, 3, 'Positioning is now this.', 'Reden.')
+      expect(serializeDoc(doc), language).toMatch(new RegExp(`- v2 \\(\\d{4}-\\d{2}-\\d{2}\\): ${changed}`))
+      approveDecisions(doc, 'all')
+      removeDecision(doc, 20, 'Reden.')
+      expect(serializeDoc(doc), language).toContain(`): ${removed}`)
+      expect(checkText(serializeDoc(doc)).issues).toEqual([])
+    }
+  })
+
   it('removing an approved decision follows the same rule', () => {
     const doc = full()
     addDecision(doc, 'Purpose', 'A second purpose line.', 20)
