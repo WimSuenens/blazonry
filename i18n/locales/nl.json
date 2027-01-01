@@ -609,7 +609,7 @@
   },
   "book": {
     "title": "Merkboek van {name}",
-    "facts": "Status {status}, versie {version}, taal {language}.",
+    "facts": "Status {status}, versie {version}, in het {language}.",
     "export": "brand.md exporteren",
     "exportText": "Het bestand volgt het brand.md-formaat van de branding-plugin. Importeer het terug en er gaat niets verloren.",
     "colours": "Kleuren",
@@ -1083,5 +1083,21 @@
   "file": {
     "choose": "Een bestand kiezen",
     "none": "Nog geen bestand gekozen"
+  },
+  "language": {
+    "change": "De taal wijzigen",
+    "title": "De taal van het merkboek wijzigen",
+    "to": "Nieuwe taal",
+    "help": "Het model vertaalt elke beslissing. Je leest oud en nieuw naast elkaar, en er verandert niets voor je het overneemt.",
+    "helpEmpty": "Er zijn nog geen beslissingen, dus de taal verandert meteen.",
+    "translate": "De beslissingen vertalen",
+    "working": "Aan het vertalen. Dit duurt ongeveer een halve minuut.",
+    "compare": "De vertaling vergelijken",
+    "compareHelp": "Verbeter wat niet klopt. Een vertaalde beslissing is opnieuw een concept, omdat een vertaling de betekenis kan verschuiven. Je keurt ze goed in het merkboek.",
+    "line": "Vertaling van D{n}",
+    "missing": "Deze regel verloor in de vertaling een cijfer, een kleur of een naam. Schrijf hem zelf.",
+    "accept": "De vertaling overnemen",
+    "cancel": "Annuleren",
+    "differs": "De vragen en het merkboek zijn in het {language}. Je scherm staat in het {screen}."
   }
 }

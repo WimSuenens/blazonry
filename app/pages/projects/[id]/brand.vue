@@ -2,6 +2,7 @@
 definePageMeta({ layout: 'workshop' })
 const { t } = useI18n()
 const { user } = useAuth()
+const nameOf = useLanguageName()
 const id = String(useRoute().params.id)
 
 interface Decision { n: number, status: string, text: string, restsOn: number[], assumption: boolean, review: { because: number, why: string }[] }
@@ -135,7 +136,7 @@ async function importFile() {
         class="mt-2 text-muted"
         data-testid="book-facts"
       >
-        {{ t('book.facts', { status: t(`status.${book.status}`), version: book.version, language: book.language }) }}
+        {{ t('book.facts', { status: t(`status.${book.status}`), version: book.version, language: nameOf(book.language) }) }}
       </p>
       <div class="mt-4 flex flex-wrap gap-3">
         <UButton
@@ -158,6 +159,13 @@ async function importFile() {
       <p class="mt-2 max-w-[66ch] text-sm text-muted">
         {{ t('book.exportText') }}
       </p>
+      <BookLanguage
+        v-if="isOwner"
+        class="mt-4"
+        :project-id="id"
+        :language="book.language"
+        :decisions="book.sections.reduce((sum, s) => sum + s.decisions.length, 0)"
+      />
       <UAlert
         v-if="error"
         class="mt-4"

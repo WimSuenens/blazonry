@@ -30,7 +30,7 @@ test('a full book is imported, and the drafts are approved one at a time and all
   expect(imported.ok(), await imported.text()).toBe(true)
 
   await toBook(page)
-  await expect(page.getByTestId('book-facts')).toHaveText('Status draft, version 1, language en.')
+  await expect(page.getByTestId('book-facts')).toHaveText('Status draft, version 1, in English.')
   // A section with every question answered carries a check mark.
   await expect(page.getByTestId('section-done').first()).toBeVisible()
   await expect(page.getByRole('button', { name: 'Approve all 11 drafts' })).toBeVisible()
@@ -46,7 +46,7 @@ test('a full book is imported, and the drafts are approved one at a time and all
   await expect(page.getByRole('button', { name: 'Approve all 10 drafts' })).toBeVisible()
 
   await page.getByRole('button', { name: 'Approve all 10 drafts' }).click()
-  await expect(page.getByTestId('book-facts')).toHaveText('Status approved, version 1, language en.')
+  await expect(page.getByTestId('book-facts')).toHaveText('Status approved, version 1, in English.')
   await expect(page.getByTestId('approve-all')).toHaveCount(0)
 })
 
@@ -58,7 +58,7 @@ test('an approved decision changes only with a reason: the book goes back to dra
   await expect(decision.getByRole('button', { name: 'Save' })).toBeDisabled()
   await decision.getByLabel('Why does it change?').fill('The market moved.')
   await decision.getByRole('button', { name: 'Save' }).click()
-  await expect(page.getByTestId('book-facts')).toHaveText('Status draft, version 2, language en.')
+  await expect(page.getByTestId('book-facts')).toHaveText('Status draft, version 2, in English.')
   await expect(decision).toContainText('Positioning, reworded.')
   await expect(page.getByText(/v2 \(\d{4}-\d{2}-\d{2}\): D3 changed: The market moved\./)).toBeVisible()
   const exported = await (await page.request.get(`/api/projects/${projectId}/brand.md`)).text()

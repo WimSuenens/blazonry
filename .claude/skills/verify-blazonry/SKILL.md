@@ -54,6 +54,7 @@ node .claude/skills/verify-blazonry/scripts/drive.mjs "$RUN_ID" <journey>
 | `context` | [context](features/context.md) | owner, a new project's `/context`, then `/interview` |
 | `delegation` | [delegation](features/delegation.md) | owner hands Audience to the collaborator on `/brand`; the collaborator answers; the owner goes on (once per instance, after `projects`) |
 | `brand-book` | [brand-book](features/brand-book.md) | owner, `/brand`, "Export brand.md", "Import the file" |
+| `brand-language` | [brand-book](features/brand-book.md) | owner, `/interview` in another language, then `/brand`, "Change the language" |
 | `presentation` | [presentation](features/presentation.md) | owner, `/brand` ("Approve", "Edit" with a reason), `/presentation` ("Download the presentation", "Add the file"), then the downloaded file |
 | `export` | [export](features/export.md) | owner, `/export` ("Download the branding folder", style guide, tokens) and `/fonts` (font file, licence text) |
 | `logo` | [logo](features/logo.md) | owner, `/logo` (upload a file, draw three concepts, use one), then the presentation, the guide and the zip |
