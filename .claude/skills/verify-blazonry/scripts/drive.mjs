@@ -1220,9 +1220,12 @@ journeys.logo = {
       const projectId = await newProject(page, ctx, `Logo ${stamp}`)
       await page.goto(`${ctx.url}/projects/${projectId}/brand`)
       const exported = await (await page.request.get(`${ctx.url}/api/projects/${projectId}/brand.md`)).text()
-      await page.getByLabel('Choose a brand.md file').setInputFiles({ name: 'brand.md', mimeType: 'text/markdown', buffer: Buffer.from(fullBook(exported)) })
+      await page.getByLabel('Choose a brand.md file').setInputFiles({ name: 'brand.md', mimeType: 'text/markdown', buffer: Buffer.from(fullBook(exported).replace('Decision 9 of Colour.', 'Background Paper #F6F1E7, text Ink #1D1B16, primary Rust #9C3D1B.')) })
       await page.getByRole('button', { name: 'Import the file' }).click()
       await page.getByTestId('imported').waitFor()
+      assert.equal(await page.getByTestId('section-colour').getByTestId('colour').count(), 3, 'the colours of the decision are not shown')
+      await page.getByTestId('section-colour').scrollIntoViewIfNeeded()
+      await snap('0-colours')
 
       await page.goto(`${ctx.url}/projects/${projectId}/export`)
       await page.getByTestId('step-draw').getByRole('link', { name: 'Draw' }).click()
@@ -1232,12 +1235,17 @@ journeys.logo = {
       // A file that breaks the rules is refused with every reason; one without xmlns is accepted and made to render.
       const svg = fill => `<svg viewBox="0 0 220 60" role="img" aria-label="Logo shop"><title>Logo shop</title><text x="10" y="42" textLength="190" lengthAdjust="spacingAndGlyphs" font-family="Georgia, serif" font-size="34" fill="${fill}">Logo shop</text></svg>`
       const primary = page.locator('[data-testid=logo-variant][data-variant=primary]')
-      await primary.getByLabel('SVG file for the Primary logo').setInputFiles({ name: 'logo.svg', mimeType: 'image/svg+xml', buffer: Buffer.from(svg('#FF0000').replace('</svg>', '<style>text{fill:red}</style></svg>')) })
-      const refusal = await page.getByTestId('logo-error').innerText()
+      // As a person does it: a click on the button opens the file window.
+      const pickFile = async (file) => {
+        const [chooser] = await Promise.all([page.waitForEvent('filechooser'), primary.getByText('Choose a file').click()])
+        await chooser.setFiles(file)
+      }
+      await pickFile({ name: 'logo.svg', mimeType: 'image/svg+xml', buffer: Buffer.from(svg('#FF0000').replace('</svg>', '<style>text{fill:red}</style></svg>')) })
+      const refusal = await primary.getByTestId('logo-error').innerText()
       assert.match(refusal, /not in the palette/)
       assert.match(refusal, /<style>/)
       await snap('2-refused')
-      await primary.getByLabel('SVG file for the Primary logo').setInputFiles({ name: 'logo.svg', mimeType: 'image/svg+xml', buffer: Buffer.from(svg('#1D1B16')) })
+      await pickFile({ name: 'logo.svg', mimeType: 'image/svg+xml', buffer: Buffer.from(svg('#1D1B16')) })
       await primary.getByText('Uploaded by you').waitFor()
       assert.match(await page.getByTestId('logo-status').innerText(), /Your own file/)
       const shown = await primary.locator('img').evaluate(img => img.complete && img.naturalWidth > 0)

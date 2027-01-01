@@ -104,8 +104,10 @@ test('a logo file is checked, a concept can be drawn and chosen, and the logo re
   const primary = page.locator('[data-testid=logo-variant][data-variant=primary]')
   const upload = primary.getByLabel('SVG file for the Primary logo')
 
-  await upload.setInputFiles({ name: 'logo.svg', mimeType: 'image/svg+xml', buffer: Buffer.from(svg('#FF0000', '<script>alert(1)</script>')) })
-  await expect(page.getByTestId('logo-error')).toContainText('not in the palette')
+  // A click on the button opens the file window: the input behind it is not on screen.
+  const [window] = await Promise.all([page.waitForEvent('filechooser'), primary.getByText('Choose a file').click()])
+  await window.setFiles({ name: 'logo.svg', mimeType: 'image/svg+xml', buffer: Buffer.from(svg('#FF0000', '<script>alert(1)</script>')) })
+  await expect(primary.getByTestId('logo-error')).toContainText('not in the palette')
   await expect(page.getByTestId('logo-error')).toContainText('script')
   expect(await (await page.request.get(`/api/projects/${projectId}/brand.md`)).text()).not.toContain('assets/logo-primary.svg')
 

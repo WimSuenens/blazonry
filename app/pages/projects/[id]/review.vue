@@ -48,14 +48,17 @@ onMounted(load)
 
 const kindOf = (name: string) => (/\.html?$/i.test(name) ? 'html' : /\.svg$/i.test(name) ? 'svg' : /\.css$/i.test(name) ? 'css' : 'text')
 
+// A new key gives an empty button.
+const chooser = ref(0)
+const fileError = ref('')
 async function pick(event: Event) {
-  error.value = ''
+  fileError.value = ''
   const input = event.target as HTMLInputElement
   const chosen = input.files?.[0]
   if (!chosen) return
   if (chosen.size > MAX) {
-    error.value = t('review.tooBig')
-    input.value = ''
+    fileError.value = t('review.tooBig')
+    chooser.value++
     return
   }
   text.value = await chosen.text()
@@ -64,6 +67,7 @@ async function pick(event: Event) {
   if (!title.value) title.value = chosen.name.replace(/\.[^.]+$/, '')
 }
 function typed() {
+  if (fileName.value) chooser.value++
   fileName.value = ''
   kind.value = 'text'
   asLogo.value = false
@@ -149,16 +153,27 @@ const tested = computed(() => report.value?.decisions.filter(d => d.verdict !== 
             @input="typed"
           />
         </label>
-        <label class="grid gap-1 text-sm">
-          <span class="font-medium">{{ t('review.file') }}</span>
-          <input
-            type="file"
+        <div class="grid gap-1 text-sm">
+          <span
+            class="font-medium"
+            aria-hidden="true"
+          >{{ t('review.file') }}</span>
+          <FileButton
+            :key="chooser"
+            :label="t('review.file')"
             accept=".html,.htm,.svg,.css,.txt,.md,text/*,image/svg+xml"
             data-testid="review-file"
+            named
             @change="pick"
-          >
+          />
           <span class="text-muted">{{ t('review.fileHelp') }}</span>
-        </label>
+          <UAlert
+            v-if="fileError"
+            role="alert"
+            color="error"
+            :title="fileError"
+          />
+        </div>
         <label
           v-if="kind === 'svg'"
           class="flex items-center gap-2 text-sm"
@@ -279,7 +294,7 @@ const tested = computed(() => report.value?.decisions.filter(d => d.verdict !== 
               v-for="b in report.beyond"
               :key="b.n + b.text"
             >
-              D{{ b.n }}: {{ typeset(b.text) }}
+              D{{ b.n }}: <BrandText :text="b.text" />
             </li>
           </ul>
         </template>

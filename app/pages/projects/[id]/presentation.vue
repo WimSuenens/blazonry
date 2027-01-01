@@ -31,6 +31,9 @@ const missing = ref(false)
 const error = ref('')
 const report = ref<Report | null>(null)
 const picked = ref('')
+// What went wrong with a file is said beside its button. A new key gives an empty button.
+const fileError = ref('')
+const chooser = ref(0)
 const added = ref('')
 const frame = ref(0)
 
@@ -68,12 +71,19 @@ const removeFile = (fileId: string) => act(() => api(`/api/projects/${id}/feedba
 
 async function pick(event: Event) {
   const chosen = (event.target as HTMLInputElement).files?.[0]
+  fileError.value = ''
   picked.value = chosen ? await chosen.text() : ''
 }
 const addFile = () => act(async () => {
-  const result = await api<{ name: string }>(`/api/projects/${id}/feedback`, { method: 'POST', body: { text: picked.value } })
-  added.value = result.name
+  fileError.value = ''
+  try {
+    const result = await api<{ name: string }>(`/api/projects/${id}/feedback`, { method: 'POST', body: { text: picked.value } })
+    added.value = result.name
+  } catch (e) {
+    fileError.value = (e as Error).message
+  }
   picked.value = ''
+  chooser.value++
 })
 const stateLabel = (state: Proposal['state']) => t(`presentation.state.${state}`)
 </script>
@@ -153,12 +163,13 @@ const stateLabel = (state: Proposal['state']) => t(`presentation.state.${state}`
           class="mt-3 flex flex-wrap items-center gap-3"
           @submit.prevent="addFile"
         >
-          <input
-            type="file"
+          <FileButton
+            :key="chooser"
+            :label="t('presentation.feedbackFile')"
             accept=".json,application/json"
-            :aria-label="t('presentation.feedbackFile')"
+            named
             @change="pick"
-          >
+          />
           <UButton
             type="submit"
             icon="i-heroicons-arrow-up-tray"
@@ -167,6 +178,13 @@ const stateLabel = (state: Proposal['state']) => t(`presentation.state.${state}`
             {{ t('presentation.feedbackAdd') }}
           </UButton>
         </form>
+        <UAlert
+          v-if="fileError"
+          class="mt-3"
+          role="alert"
+          color="error"
+          :title="fileError"
+        />
         <p
           v-if="added"
           class="mt-2"

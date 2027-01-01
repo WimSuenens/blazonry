@@ -1079,5 +1079,9 @@
     "notAllowed": "Er is geen passkey gebruikt. Dit toestel heeft er geen voor Blazonry, of de vraag werd gesloten.",
     "already": "Dit toestel heeft al een passkey voor dit account.",
     "other": "Deze browser kon geen passkey gebruiken. Probeer een andere browser of een ander toestel."
+  },
+  "file": {
+    "choose": "Een bestand kiezen",
+    "none": "Nog geen bestand gekozen"
   }
 }

@@ -1079,5 +1079,9 @@
     "notAllowed": "Aucune passkey n’a été utilisée. Cet appareil n’en a pas pour Blazonry, ou la demande a été fermée.",
     "already": "Cet appareil contient déjà une passkey pour ce compte.",
     "other": "Ce navigateur n’a pas pu utiliser de passkey. Essayez un autre navigateur ou appareil."
+  },
+  "file": {
+    "choose": "Choisir un fichier",
+    "none": "Aucun fichier choisi"
   }
 }

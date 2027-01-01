@@ -10,7 +10,7 @@ test.describe.configure({ mode: 'serial' })
 
 const SECTIONS = ['Purpose', 'Audience', 'Positioning', 'Personality and tone', 'Core message', 'Rules', 'Naming', 'Logo', 'Colour', 'Type', 'Imagery']
 const doc = skeleton('Approval shop', 'en')
-SECTIONS.forEach((section, i) => addDecision(doc, section, `Decision ${i + 1} of ${section}.`, i + 1))
+SECTIONS.forEach((section, i) => addDecision(doc, section, `Decision ${i + 1} of ${section}.${section === 'Colour' ? ' Buttons are Rust #9C3D1B.' : ''}`, i + 1))
 setList(doc, 'colours', [{ role: 'background', name: 'Paper', hex: '#F6F1E7' }, { role: 'text', name: 'Ink', hex: '#1D1B16' }, { role: 'primary', name: 'Rust', hex: '#9C3D1B' }])
 const BOOK = serializeDoc(doc)
 
@@ -34,6 +34,11 @@ test('a full book is imported, and the drafts are approved one at a time and all
   // A section with every question answered carries a check mark.
   await expect(page.getByTestId('section-done').first()).toBeVisible()
   await expect(page.getByRole('button', { name: 'Approve all 11 drafts' })).toBeVisible()
+
+  // A colour is shown, and its value is there for who needs it.
+  const colour = page.getByTestId('section-colour').getByTestId('decision').first().getByTestId('colour')
+  await expect(colour).toHaveCSS('background-color', 'rgb(156, 61, 27)')
+  await expect(colour).toHaveAttribute('title', '#9C3D1B')
 
   const first = page.getByTestId('section-purpose').getByTestId('decision').first()
   await first.getByRole('button', { name: 'Approve', exact: true }).click()

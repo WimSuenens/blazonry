@@ -32,6 +32,20 @@ export function cleanLogo(raw: string): string {
   return svg
 }
 
+// A model often starts with a sheet of the background colour. The file is placed on that colour already, and on another
+// one the sheet would show as a block, so it goes: only the first shape, only when it covers the whole drawing.
+export function withoutSheet(svg: string, background: string | undefined): string {
+  const box = svg.match(/\bviewBox="([^"]+)"/)?.[1]?.trim().split(/[\s,]+/).map(Number)
+  const shape = svg.match(/<(?:rect|circle|ellipse|path|line|polygon|polyline|text|g)\b[^>]*>/i)?.[0]
+  if (!background || box?.length !== 4 || !shape || !/^<rect\b/i.test(shape)) return svg
+  const attr = (name: string) => shape.match(new RegExp(`\\s${name}="([^"]*)"`))?.[1]
+  const covers = (size: string | undefined, whole: number) => size === '100%' || Number(size) >= whole
+  const starts = (at: string | undefined, edge: number) => Number(at ?? 0) <= edge
+  if (attr('fill')?.toLowerCase() !== background.toLowerCase() || !starts(attr('x'), box[0]!) || !starts(attr('y'), box[1]!) || !covers(attr('width'), box[2]!) || !covers(attr('height'), box[3]!)) return svg
+  const from = svg.indexOf(shape)
+  return svg.slice(0, from) + svg.slice(from + shape.length).replace(shape.endsWith('/>') ? '' : /^\s*<\/rect>/, '')
+}
+
 // The same file for placing in a page: no fixed size, left-aligned, and a class the page styles.
 export function inlineLogo(svg: string): string {
   return svg.replace(/<svg\b([^>]*)>/i, (_whole, attrs: string) => {
@@ -79,6 +93,7 @@ SVG rules, all checked by a program:
 - A viewBox, role="img" and an aria-label or <title>. No width or height on the <svg>.
 - Colours are hex values from the palette only, on every shape (a fill, or a stroke, or both). No colour names, no gradients, no effects, no <style> element.
 - Every <text> has textLength with lengthAdjust="spacingAndGlyphs", a font-family stack ending in a generic family, and room in the viewBox for the full textLength.
+- No background: no shape behind the whole drawing. Every concept is shown on the background colour of the palette.
 - No script, no event handler, no external resource, no embedded raster, no <image>, <use> or <a>.
 
 Answer with exactly three blocks and nothing else, in this form:
@@ -133,7 +148,7 @@ export async function drawConcepts(brief: Brief, ask: ((messages: { role: 'user'
   const judge = (items: { direction: string, idea: string, svg: string }[]) => DIRECTIONS.map((direction) => {
     const found = items.findLast(i => i.direction === direction)
     if (!found?.svg) return { direction, idea: '', svg: '', problems: ['the answer holds no concept for this direction'] }
-    const svg = cleanLogo(found.svg)
+    const svg = withoutSheet(cleanLogo(found.svg), brief.palette.find(c => c.role === 'background')?.hex)
     return { direction, idea: found.idea, svg, problems: logoProblems(svg, hex) }
   })
   if (!ask) return { concepts: scriptedConcepts(brief), failed: [] }

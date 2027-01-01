@@ -4,7 +4,7 @@ import path from 'node:path'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { DatabaseSync } from 'node:sqlite'
 import { facts, serializeDoc } from '../../server/interview/brand'
-import { briefOf, cleanLogo, drawConcepts, inlineLogo, logoProblems, parseConcepts, scriptedConcepts } from '../../server/drawing/logo'
+import { briefOf, cleanLogo, drawConcepts, inlineLogo, logoProblems, parseConcepts, scriptedConcepts, withoutSheet } from '../../server/drawing/logo'
 import { renderGuide } from '../../server/presentation/guide'
 import { renderPresentation } from '../../server/presentation/render'
 import { logoFiles, syncLogo } from '../../server/presentation/project-logo'
@@ -49,6 +49,19 @@ describe('a logo file', () => {
     expect(inline).toMatch(/^<svg class="logo" xmlns/)
     expect(inline).not.toMatch(/\swidth=|\sheight=|class="x"/)
     expect(inline).toContain('preserveAspectRatio="xMinYMid meet"')
+  })
+})
+
+describe('the sheet behind a drawn logo', () => {
+  const sheet = (rect: string) => good.replace('<text', `${rect}<text`)
+
+  it('goes when it covers the drawing in the background colour', () => {
+    for (const rect of ['<rect width="200" height="60" fill="#F6F1E7"/>', '<rect x="0" y="0" width="100%" height="100%" fill="#f6f1e7"></rect>']) expect(withoutSheet(sheet(rect), '#F6F1E7')).toBe(good)
+  })
+
+  it('stays when it is part of the logo', () => {
+    for (const rect of ['<rect width="60" height="60" fill="#F6F1E7"/>', '<rect width="200" height="60" fill="#9C3D1B"/>', '<rect x="20" width="200" height="60" fill="#F6F1E7"/>']) expect(withoutSheet(sheet(rect), '#F6F1E7')).toBe(sheet(rect))
+    expect(withoutSheet(good, '#F6F1E7')).toBe(good)
   })
 })
 

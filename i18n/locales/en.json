@@ -1079,5 +1079,9 @@
     "notAllowed": "No passkey was used. This device has none for Blazonry, or the request was closed.",
     "already": "This device already holds a passkey for this account.",
     "other": "This browser could not use a passkey. Try another browser or device."
+  },
+  "file": {
+    "choose": "Choose a file",
+    "none": "No file chosen yet"
   }
 }
