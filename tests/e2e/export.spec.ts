@@ -223,9 +223,12 @@ test('own icons are drawn in three directions on the decided stroke, one is kept
 })
 
 test('a layout is chosen for each template with a comment, and the templates reach the guide and the folder', async ({ page }) => {
+  const logo = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 100" role="img" aria-label="Shop"><title>Shop</title><text x="10" y="64" textLength="280" lengthAdjust="spacingAndGlyphs" font-family="Fraunces, serif" font-size="52" fill="#1D1B16">Shop</text></svg>'
+  const added = await page.request.put(`/api/projects/${projectId}/logo/primary`, { multipart: { file: { name: 'logo.svg', mimeType: 'image/svg+xml', buffer: Buffer.from(logo) } } })
+  expect(added.ok(), await added.text()).toBe(true)
   await page.goto(`/projects/${projectId}/export`)
   await page.getByTestId('page-templates').click()
-  await expect(page.getByTestId('template-type')).toHaveCount(4)
+  await expect(page.getByTestId('template-type')).toHaveCount(5)
   for (const img of await page.getByTestId('template-type').first().locator('img').all()) await expect.poll(() => img.evaluate(i => (i as HTMLImageElement).complete && (i as HTMLImageElement).naturalWidth > 0)).toBe(true)
 
   const social = page.getByTestId('template-type').filter({ has: page.locator('[data-testid="choose-social-square"]') })
@@ -250,6 +253,18 @@ test('a layout is chosen for each template with a comment, and the templates rea
   expect((await page.request.get(`/api/projects/${projectId}/templates/mockup/social-square/Z-post.svg`)).status()).toBe(404)
   const mockup = await page.request.get(`/api/projects/${projectId}/templates/mockup/social-square/B-post.svg`)
   expect(mockup.headers()['content-type']).toContain('image/svg+xml')
+
+  // Word and PowerPoint: the browser has made the logo into an image, and the files are downloads with their own type.
+  await page.getByTestId('choose-letter').click()
+  await expect(page.getByTestId('office-letter').locator('a[download$=".dotx"]')).toBeVisible()
+  await expect(page.getByTestId('without-logo')).toHaveCount(0)
+  for (const [type, kind, mime] of [['letter', 'docx', 'wordprocessingml.document'], ['slide', 'potx', 'presentationml.template']]) {
+    const office = await page.request.get((await page.getByTestId(`office-${type}`).locator(`a[download$=".${kind}"]`).getAttribute('href'))!)
+    expect(office.headers()['content-type']).toContain(mime)
+    expect(office.headers()['content-disposition']).toContain('attachment')
+    expect(names(Buffer.from(await office.body())).some(n => n.endsWith('/media/logo.png')), `${type} has the logo`).toBe(true)
+  }
+  expect((await page.request.put(`/api/projects/${projectId}/templates/mark`, { data: { key: 'x'.repeat(64), png: 'AAAA' } })).status()).toBe(409)
 
   const refused = await page.request.post(`/api/projects/${projectId}/templates/choose`, { data: { type: 'slide', layout: 'Z', note: '' } })
   expect(refused.status()).toBe(422)

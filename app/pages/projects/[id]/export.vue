@@ -15,6 +15,7 @@ async function load() {
   }
 }
 onMounted(load)
+onMounted(() => makeLogoImage(id))
 onProjectChanged(load)
 
 const approved = computed(() => book.value?.status === 'approved')

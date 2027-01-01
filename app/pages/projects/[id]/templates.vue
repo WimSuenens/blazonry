@@ -3,8 +3,8 @@ definePageMeta({ layout: 'workshop' })
 const { t } = useI18n()
 const id = String(useRoute().params.id)
 
-interface TemplateType { id: string, size: string, layouts: { id: string, sections: string[] }[], chosen: { layout: string, note: string, file: string } | null }
-interface Overview { canEdit: boolean, draft: boolean, ready: boolean, types: TemplateType[] }
+interface TemplateType { id: string, size: string, layouts: { id: string, sections: string[] }[], chosen: { layout: string, note: string, file: string, office: string[] } | null }
+interface Overview { canEdit: boolean, draft: boolean, ready: boolean, withoutLogo: boolean, types: TemplateType[] }
 
 const overview = ref<Overview>()
 const missing = ref(false)
@@ -26,7 +26,17 @@ async function load() {
     missing.value = true
   }
 }
-onMounted(load)
+// The Office files wait for the image of the logo; the rest of the page does not.
+const preparing = ref(true)
+onMounted(async () => {
+  await load()
+  if (overview.value?.withoutLogo && overview.value.canEdit) {
+    await makeLogoImage(id)
+    await load()
+  }
+  preparing.value = false
+})
+const program = (file: string) => t(`templates.office.${file.split('.').pop()}`)
 
 async function act(work: () => Promise<unknown>) {
   error.value = ''
@@ -195,6 +205,52 @@ const mockup = (type: string, layout: string, section: string) => `/api/projects
             :download="type.chosen.file"
           >{{ t('export.download') }}</a>
         </p>
+        <p
+          v-if="type.chosen?.office.length && preparing"
+          class="mt-6 flex items-center justify-center gap-2 text-muted"
+          role="status"
+        >
+          <UIcon
+            name="i-heroicons-arrow-path"
+            class="size-5 shrink-0 animate-spin motion-reduce:animate-none"
+            aria-hidden="true"
+          />
+          {{ t('templates.office.preparing') }}
+        </p>
+        <div
+          v-else-if="type.chosen?.office.length"
+          class="mt-3 max-w-[66ch] text-sm"
+          :data-testid="`office-${type.id}`"
+        >
+          <ul class="flex flex-wrap gap-x-6 gap-y-2">
+            <li
+              v-for="file in type.chosen.office"
+              :key="file"
+            >
+              <a
+                class="text-primary underline underline-offset-4"
+                :href="`/api/projects/${id}/templates/${file}`"
+                :download="file"
+              >{{ program(file) }}</a>
+            </li>
+          </ul>
+          <p class="mt-2 text-muted">
+            {{ t('templates.office.fonts') }}
+            <a
+              class="text-primary underline underline-offset-4"
+              :href="`/api/projects/${id}/templates/fonts.zip`"
+              download
+              :data-testid="`fonts-${type.id}`"
+            >{{ t('templates.office.getFonts') }}</a>
+          </p>
+          <p
+            v-if="overview.withoutLogo"
+            class="mt-2 text-muted"
+            data-testid="without-logo"
+          >
+            {{ t('templates.office.withoutLogo') }}
+          </p>
+        </div>
       </section>
 
       <p class="mt-10 max-w-[66ch] text-sm text-muted">
