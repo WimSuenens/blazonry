@@ -869,9 +869,20 @@
     "chosen": "Built from the current brand book:",
     "mockupAlt": "Mockup of the layout {layout}, {section}",
     "rules": "The text in a template is labelled example. Only the colours and fonts of the brand book are used. The email signature has no logo image: add it in your email program.",
+    "office": {
+      "pptx": "Download the PowerPoint file",
+      "potx": "Download the PowerPoint template",
+      "docx": "Download the Word file",
+      "dotx": "Download the Word template",
+      "fonts": "Install the fonts first. Without them, Word and PowerPoint show other letters.",
+      "getFonts": "Download the fonts",
+      "withoutLogo": "The logo is not in these files yet, so the name stands there in letters. The owner adds it by opening this page.",
+      "preparing": "Preparing the Word and PowerPoint files…"
+    },
     "type": {
       "social-square": "Social post, square",
       "onepager": "One-pager",
+      "letter": "Letterhead",
       "email-signature": "Email signature",
       "slide": "Slides"
     },
@@ -881,6 +892,8 @@
       "social-square-C": "Quote",
       "onepager-A": "Offer",
       "onepager-B": "Story",
+      "letter-A": "Logo on the left",
+      "letter-B": "Logo in the centre",
       "email-signature-A": "Stacked",
       "email-signature-B": "Side by side",
       "slide-A": "Bar at the side",

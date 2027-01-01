@@ -65,7 +65,7 @@ describe('a built template', () => {
     for (const { type, layout } of all) {
       const html = buildTemplate({ doc, type, layout, fontsCss: '' })
       expect(html, `${type} ${layout.id}`).toContain('example')
-      if (type !== 'email-signature') expect(html).toContain('Repair first, then replace.')
+      if (type !== 'email-signature' && type !== 'letter') expect(html).toContain('Repair first, then replace.')
       expect(html).not.toMatch(/<script|https?:\/\//)
     }
   })
@@ -149,7 +149,7 @@ describe('the folder with templates', () => {
       const { checkShowcase } = await loadPlugin(scripts, 'check-showcase.mjs')
       const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'folder-'))
       fs.mkdirSync(path.join(dir, 'templates'))
-      for (const n of ['onepager-v1.html', 'slide-v1.html']) fs.writeFileSync(path.join(dir, 'templates', n), '')
+      for (const n of ['onepager-v1.html', 'slide-v1.html', 'slide-v1.pptx']) fs.writeFileSync(path.join(dir, 'templates', n), '')
       expect(checkShowcase(guide, serializeDoc(doc), { guide: true, dir })).toEqual([])
     }
   })

@@ -57,7 +57,7 @@ The database migrates itself on start. There is no downgrade: restore the backup
 - **The model provider** gets the context the owner adds, the text of a document the owner wants summarised, the answers, the decisions, the pieces under review and the drawing briefs. Nothing else.
 - **Documents** are read in the browser: the file never reaches the server. Its text does, for the summary, and is not stored. The summary the owner adds is.
 - **Websites** the owner names as context are read from the server.
-- **jsDelivr** serves the icon sets (Heroicons, Lucide, Tabler) and their licence texts. They are fetched when an owner measures or uses a set. Only the set name is in the request. It also serves the letters of open fonts (Fontsource), which the app shows when the owner chooses typefaces and until there is a font file. Only the name of the font is in the request, and the server makes it, not the browser. `BLAZONRY_NO_LOOKUPS=true` switches both off; the app then says that it shows another typeface.
+- **jsDelivr** serves the icon sets (Heroicons, Lucide, Tabler) and their licence texts. They are fetched when an owner measures or uses a set. Only the set name is in the request. It also serves the letters of open fonts (Fontsource), which the app shows when the owner chooses typefaces and until there is a font file. Only the name of the font is in the request, and the server makes it, not the browser. `BLAZONRY_NO_LOOKUPS=true` switches both off; the app then says that it shows another typeface. The fonts to install for the Word and PowerPoint templates come from there too, by the name of the font, when somebody downloads them.
 
 No analytics, no telemetry, no email: invitations and recovery links are one-time links that a person sends.
 

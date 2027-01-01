@@ -1639,14 +1639,19 @@ journeys.templates = {
       await page.getByRole('button', { name: 'Approve all 11 drafts' }).click()
       await page.getByText('Status approved, version 1, in English.').waitFor()
 
+      // A logo with letters in it, as most logos have: the Office files need it as an image.
+      const logoSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 100" role="img" aria-label="Spokes"><title>Spokes</title><circle cx="50" cy="50" r="34" fill="none" stroke="#9C3D1B" stroke-width="9"/><text x="106" y="64" textLength="190" lengthAdjust="spacingAndGlyphs" font-family="Fraunces, serif" font-size="52" font-weight="600" fill="#1D1B16">Spokes</text></svg>'
+      const put = await page.request.put(`${ctx.url}/api/projects/${projectId}/logo/primary`, { headers: { origin: ctx.url }, multipart: { file: { name: 'logo.svg', mimeType: 'image/svg+xml', buffer: Buffer.from(logoSvg) } } })
+      assert.ok(put.ok(), `the logo was refused: ${await put.text()}`)
+
       await page.goto(`${ctx.url}/projects/${projectId}/export`)
       await page.getByTestId('page-templates').click()
       await page.getByTestId('template-type').first().waitFor()
-      assert.equal(await page.getByTestId('template-type').count(), 4)
+      assert.equal(await page.getByTestId('template-type').count(), 5)
       for (const img of await page.locator('[data-testid="template-type"] img').all()) assert.ok(await img.evaluate(i => i.complete && i.naturalWidth > 0), 'a mockup does not render')
       await snap('1-mockups')
 
-      const wanted = { 'social-square': 'B', 'onepager': 'A', 'email-signature': 'B', 'slide': 'A' }
+      const wanted = { 'social-square': 'B', 'onepager': 'A', 'letter': 'A', 'email-signature': 'B', 'slide': 'A' }
       for (const [type, layout] of Object.entries(wanted)) {
         await page.getByTestId(`layout-${type}-${layout}`).check()
         await page.getByTestId(`note-${type}`).fill(`Comment on the ${type}.`)
@@ -1665,15 +1670,38 @@ journeys.templates = {
         const file = `${type}-v1.html`
         const html = await (await page.request.get(`${base}/templates/${file}`)).text()
         assert.match(html, />example</, `${file} is not labelled example`)
-        assert.doesNotMatch(html, /<script|https?:\/\//, `${file} loads or runs something`)
+        assert.doesNotMatch(html.replaceAll('xmlns="http://www.w3.org/2000/svg"', ''), /<script|https?:\/\//, `${file} loads or runs something`)
         fs.writeFileSync(path.join(folder, 'templates', file), html)
         fs.writeFileSync(path.join(ctx.out, file), html)
         ctx.artifacts.push(file)
         if (palette) assert.deepEqual(palette(path.join(folder, 'templates', file), brand).problems, [], `the plugin's palette check refused ${file}`)
       }
-      if (palette) ctx.notes.push('the branding plugin\'s check-palette.mjs accepted all four templates')
+      if (palette) ctx.notes.push('the branding plugin\'s check-palette.mjs accepted all five HTML templates')
       else ctx.notes.push('NOT RUN: the branding plugin is not installed, so its palette check did not judge the templates')
+      // The Word and PowerPoint files, by their links on the page: real packages with the logo as an image.
+      assert.equal(await page.getByTestId('without-logo').count(), 0, 'the logo did not become an image')
+      for (const [type, kinds] of [['letter', ['docx', 'dotx']], ['slide', ['pptx', 'potx']]]) {
+        for (const kind of kinds) {
+          const file = `${type}-v1.${kind}`
+          const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId(`office-${type}`).locator(`a[download="${file}"]`).click()])
+          await download.saveAs(path.join(ctx.out, file))
+          ctx.artifacts.push(file)
+          const office = fs.readFileSync(path.join(ctx.out, file))
+          const parts = zipNames(office)
+          assert.ok(parts.includes('[Content_Types].xml') && parts.some(n => n.endsWith('/media/logo.png')), `${file} has no logo`)
+          if (kind.endsWith('x') && !kind.startsWith('p')) assert.match(zipEntry(office, 'word/document.xml').toString(), /Subject of the letter/)
+          if (kind === 'docx') fs.writeFileSync(path.join(ctx.out, 'logo.png'), zipEntry(office, 'word/media/logo.png'))
+          fs.writeFileSync(path.join(folder, 'templates', file), office)
+        }
+      }
+      ctx.artifacts.push('logo.png')
+      const fonts = Buffer.from(await (await page.request.get(`${base}/templates/fonts.zip`)).body())
+      assert.match(zipEntry(fonts, 'README.txt').toString(), /Install these fonts/)
+      ctx.notes.push(`fonts to install: ${zipNames(fonts).join(', ')}`)
+      // A browser refuses a font file that is broken.
+      for (const name of zipNames(fonts).filter(n => n.endsWith('.ttf'))) await page.evaluate(async data => void await new FontFace('probe', `url(data:font/ttf;base64,${data})`).load(), zipEntry(fonts, name).toString('base64'))
       const guide = await (await page.request.get(`${base}/guide.html`)).text()
+      for (const file of ['letter-v1.docx', 'slide-v1.pptx']) assert.ok(guide.includes(`href="templates/${file}"`), `the guide does not link ${file}`)
       for (const type of Object.keys(wanted)) assert.ok(guide.includes(`href="templates/${type}-v1.html"`), `the guide does not link the ${type} template`)
       if (check) {
         assert.deepEqual(check(guide, brand, { guide: true, dir: folder }), [], 'the plugin\'s checker refused the guide with template links')
@@ -1681,7 +1709,7 @@ journeys.templates = {
       }
       const zipFile = Buffer.from(await (await page.request.get(`${base}/bundle.zip`)).body())
       const names = zipNames(zipFile)
-      for (const wantedName of ['branding/templates/slide-v1.html', 'branding/templates/templates.md', 'branding/templates/mockups/slide-A-title.svg', 'branding/templates/mockups/email-signature-B-signature.svg']) assert.ok(names.includes(wantedName), `${wantedName} is not in the zip`)
+      for (const wantedName of ['branding/templates/slide-v1.html', 'branding/templates/slide-v1.potx', 'branding/templates/letter-v1.docx', 'branding/templates/fonts/README.txt', 'branding/templates/templates.md', 'branding/templates/mockups/slide-A-title.svg', 'branding/templates/mockups/email-signature-B-signature.svg']) assert.ok(names.includes(wantedName), `${wantedName} is not in the zip`)
       assert.match(zipEntry(zipFile, 'branding/templates/templates.md').toString(), /Comment on the onepager\./)
 
       // Look at the files as a reader opens them: each in its own page.

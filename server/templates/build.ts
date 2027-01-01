@@ -5,7 +5,7 @@ import { inlineLogo } from '../drawing/logo'
 import { esc, fontStack, langOf } from '../presentation/render'
 import { WORDS } from './content'
 import { CATALOGUE } from './layouts'
-import type { Block, Fill, Layout, Section, TypeId } from './layouts'
+import type { Block, Fill, Layout, Office, Section, TypeId } from './layouts'
 
 // The HTML file of a template and the lo-fi mockup of a layout, made from the blocks of the layout and the brand book. A
 // template uses only colours of the palette and fonts of the brand, and says it is an example.
@@ -28,7 +28,7 @@ function stackFor(fonts: { role: string, family: string, fallback?: string }[], 
 }
 
 // The colour behind a block: the last colour field that holds its centre, else the paper.
-function groundAt(section: Section, block: Block, p: Palette): string {
+export function groundAt(section: Section, block: Block, p: Palette): string {
   const cx = block.x + block.w / 2
   const cy = block.y + block.h / 2
   const under = section.blocks.filter(b => b !== block && (b.role === 'field' || (b.fill && b.kind === 'box')) && cx >= b.x && cx <= b.x + b.w && cy >= b.y && cy <= b.y + b.h)
@@ -40,6 +40,18 @@ const fillHex = (p: Palette, fill: Fill) => ({ primary: p.primary, accent: p.acc
 // The palette colour a text reads best in on a given ground.
 export const readableOn = (p: Palette, ground: string) => contrastRatio(p.ink, ground) >= contrastRatio(p.paper, ground) ? p.ink : p.paper
 
+// A logo is drawn for the background of the brand. On a ground that is far from it (a field in the primary colour) the name
+// stands there in letters that read.
+export const logoReads = (p: Palette, ground: string) => contrastRatio(ground, p.paper) < 1.6
+// A letter in Word is printed on white paper, whatever background the brand has.
+export function letterPalette(p: Palette): Palette {
+  const paper = '#FFFFFF'
+  return { ...p, paper, ink: contrastRatio(p.ink, paper) >= 4.5 ? p.ink : p.paper }
+}
+export const coreOf = (doc: Doc) => decisionsOf(doc).find(d => d.section === 'Core message')?.text ?? facts(doc).name
+export const scaleOf = (text: string) => (text.length > 70 ? 0.7 : text.length > 40 ? 0.85 : 1)
+
+export const officeName = (type: TypeId, version: number, draft: boolean, kind: Office) => fileName(type, version, draft).replace(/html$/, kind)
 export const fileName = (type: TypeId, version: number, draft: boolean) => `${type}-v${version}${draft ? '-draft' : ''}.html`
 
 export interface BuildInput { doc: Doc, type: TypeId, layout: Layout, fontsCss: string, logo?: string }
@@ -53,29 +65,33 @@ function blockHtml(block: Block, section: Section, input: BuildInput, p: Palette
   const w = WORDS[langOf(f.language)]
   const head = stackFor(f.fonts, /head|display|title/i, 'system-ui, sans-serif')
   const body = stackFor(f.fonts, /body|text/i, 'system-ui, sans-serif')
-  const core = decisionsOf(input.doc).find(d => d.section === 'Core message')?.text ?? f.name
-  const scale = (text: string) => (text.length > 70 ? 0.7 : text.length > 40 ? 0.85 : 1)
+  const core = coreOf(input.doc)
   const position = `position:absolute;left:${pct(block.x)};top:${pct(block.y)};width:${pct(block.w)};height:${pct(block.h)};`
   const ground = block.fill ? fillHex(p, block.fill) : groundAt(section, block, p)
   const px = (size: number, factor = 1) => `${Math.round(size * section.height * factor)}px`
-  const align = block.align === 'center' ? 'text-align:center;' : ''
+  const align = block.align === 'center' || block.align === 'right' ? `text-align:${block.align};` : ''
   switch (block.role) {
     case 'logo': {
-      const content = input.logo
-        ? inlineLogo(input.logo)
+      const content = input.logo && logoReads(paletteOf(f.colours), ground)
+        ? inlineLogo(input.logo).replace('xMinYMid', block.align === 'center' ? 'xMidYMid' : block.align === 'right' ? 'xMaxYMid' : 'xMinYMid')
         : `<span style="font-family:${head};font-weight:600;font-size:${Math.max(Math.floor(Math.min(section.height * block.h * 0.7, section.width * block.w / (Math.max(f.name.length, 1) * 0.6))), 10)}px;line-height:1;white-space:nowrap;color:${readableOn(p, ground)}">${esc(f.name)}</span>`
       return `<div class="b" style="${position}display:flex;align-items:center;${block.align === 'center' ? 'justify-content:center;' : block.align === 'right' ? 'justify-content:flex-end;' : ''}">${content}</div>`
     }
     case 'headline': case 'quote': {
       const text = core
       const colour = readableOn(p, ground)
-      return `<div class="b" style="${position}display:flex;align-items:center;${align}font-family:${head};font-weight:600;line-height:1.08;font-size:${px(block.size ?? 0.08, scale(text))};color:${colour};">${block.role === 'quote' ? '“' : ''}${esc(text)}${block.role === 'quote' ? '”' : ''}</div>`
+      return `<div class="b" style="${position}display:flex;align-items:center;${align}font-family:${head};font-weight:600;line-height:1.08;font-size:${px(block.size ?? 0.08, scaleOf(text))};color:${colour};">${block.role === 'quote' ? '“' : ''}${esc(text)}${block.role === 'quote' ? '”' : ''}</div>`
     }
-    case 'kicker': case 'name': case 'job': case 'body': case 'attribution': case 'contact': case 'fact': {
-      const text = block.role === 'kicker' ? f.name : block.role === 'name' ? w.name : block.role === 'job' ? w.job : block.role === 'attribution' ? w.attribution : block.role === 'contact' ? w.contact : block.role === 'fact' ? w.facts[index.fact++ % 3]! : w.body
+    case 'kicker': case 'name': case 'job': case 'body': case 'attribution': case 'contact': case 'fact': case 'recipient': case 'company': case 'number': {
+      const text = block.role === 'kicker' ? f.name : block.role === 'name' ? w.name : block.role === 'job' ? w.job : block.role === 'attribution' ? w.attribution : block.role === 'contact' ? w.contact : block.role === 'fact' ? w.facts[index.fact++ % 3]! : block.role === 'recipient' ? w.recipient.join('\n') : block.role === 'company' ? w.company : block.role === 'number' ? `${w.number} 2` : w.body
       const colour = readableOn(p, ground)
       const weight = block.role === 'fact' || block.role === 'name' ? 600 : 400
-      return `<div class="b" style="${position}display:flex;align-items:${block.role === 'body' ? 'flex-start' : 'center'};${align}${block.align === 'center' ? 'justify-content:center;' : ''}font-family:${body};font-weight:${weight};line-height:1.35;font-size:${px(block.size ?? 0.035)};color:${colour};">${esc(text)}</div>`
+      return `<div class="b" style="${position}display:flex;align-items:${block.role === 'body' || block.role === 'recipient' ? 'flex-start' : 'center'};${align}${block.role === 'recipient' ? 'white-space:pre-line;' : ''}${block.align === 'center' ? 'justify-content:center;' : block.align === 'right' ? 'justify-content:flex-end;' : ''}font-family:${body};font-weight:${weight};line-height:1.35;font-size:${px(block.size ?? 0.035)};color:${colour};">${esc(text)}</div>`
+    }
+    case 'letter': {
+      const colour = readableOn(p, ground)
+      const line = (text: string, extra = '') => `<p style="margin:0 0 1em;${extra}">${text}</p>`
+      return `<div class="b" style="${position}font-family:${body};line-height:1.45;font-size:${px(block.size ?? 0.0125)};color:${colour};">${line(esc(w.date), 'margin-bottom:2em;')}<p style="margin:0 0 .8em;font-family:${head};font-weight:600;font-size:1.4em;color:${contrastRatio(p.primary, ground) >= 4.5 ? p.primary : colour};">${esc(w.subject)}</p>${line(esc(w.salutation))}${line(esc(w.body))}${line(esc(w.body))}${line(esc(w.closing), 'margin:2em 0 4em;')}${line(`${esc(w.name)}<br>${esc(w.job)}`)}</div>`
     }
     case 'cta':
       return `<div class="b" style="${position}display:flex;align-items:center;justify-content:center;background:${ground};color:${readableOn(p, ground)};font-family:${body};font-weight:600;font-size:${px(block.size ?? 0.035)};">${esc(w.cta)}</div>`
@@ -177,7 +193,7 @@ export function recordOf(doc: Doc, choices: Choice[]): string {
   for (const c of choices) {
     const type = CATALOGUE[c.type]
     const layout = type.layouts.find(l => l.id === c.layout)!
-    out.push(`## ${c.type}`, `- Format: ${type.format}`, `- Size: ${type.size}`, `- Mockup: ${layout.sections.map(x => `mockups/${c.type}-${c.layout}-${x.id}.svg`).join(', ')}, variant ${c.layout} (${w.layouts[`${c.type}-${c.layout}`]})`, `- Brand version: ${f.version}${f.status === 'approved' ? '' : ' (draft)'}`, `- Notes: ${c.note.replace(/\s+/g, ' ').trim() || 'none'}`, '')
+    out.push(`## ${c.type}`, `- Format: ${[type.format, ...type.office ?? []].join(', ')}`, `- Size: ${type.size}`, `- Mockup: ${layout.sections.map(x => `mockups/${c.type}-${c.layout}-${x.id}.svg`).join(', ')}, variant ${c.layout} (${w.layouts[`${c.type}-${c.layout}`]})`, `- Brand version: ${f.version}${f.status === 'approved' ? '' : ' (draft)'}`, `- Notes: ${c.note.replace(/\s+/g, ' ').trim() || 'none'}`, '')
     for (const section of layout.sections) {
       out.push(`### ${section.id}`, '| kind | label | x | y | w | h |', '|---|---|---|---|---|---|', ...section.blocks.map(b => `| ${b.kind} | ${b.role} | ${b.x} | ${b.y} | ${b.w} | ${b.h} |`), '')
     }
