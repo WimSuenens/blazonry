@@ -20,20 +20,20 @@
   "hero": {
     "title": "Say it once. Precisely.",
     "lead": "Blazonry transforme votre marque en décisions vérifiables. Puis il produit les fichiers que vous utilisez chaque jour.",
-    "status": "Statut : première version. Elle fonctionne de la première question au dernier fichier et ne tourne encore nulle part en production."
+    "status": "Statut : première version. Elle fonctionne de la première question au dernier fichier et ne tourne encore nulle part en production."
   },
   "stage": {
     "try": "{name}, {what}",
     "count": "{n} sur 3",
     "recommended": "Recommandé",
     "questions": {
-      "line": "Quelle phrase clé ?",
-      "palette": "Quelle palette ?",
-      "type": "Quelles deux polices ?"
+      "line": "Quelle phrase clé ?",
+      "palette": "Quelle palette ?",
+      "type": "Quelles deux polices ?"
     },
     "noLine": {
       "a": "Quelle",
-      "b": "phrase clé ?"
+      "b": "phrase clé ?"
     },
     "contrast": "Contraste du texte {ratio}",
     "next": "Passer à la question suivante",
@@ -46,7 +46,7 @@
       "type": "Les polices sont {pair}."
     },
     "copy": "Copier un message pour votre développeur",
-    "message": "Pourriez-vous installer Blazonry pour nous ? Il transforme notre marque en décisions vérifiables et en produit les fichiers. Il est open source et tourne sur notre propre serveur : {url}",
+    "message": "Pourriez-vous installer Blazonry pour nous ? Il transforme notre marque en décisions vérifiables et en produit les fichiers. Il est open source et tourne sur notre propre serveur : {url}",
     "copied": "Le message est copié. Collez-le dans un e-mail.",
     "notCopied": "Le navigateur n’a pas permis la copie. Sélectionnez le message ci-dessous.",
     "own": "Votre propre marque a onze parties. Le nombre de questions dépend de vos réponses.",
@@ -63,12 +63,12 @@
     },
     "outcome": {
       "below": "Voir {name} à chaque étape ci-dessous",
-      "shield": "L’écu de {name} : les onze parties approuvées",
+      "shield": "L’écu de {name} : les onze parties approuvées",
       "question": "La question de la palette de {name}, avec votre réponse",
       "decisions": "Les décisions de {name}",
       "palette": "La palette de {name}, mesurée",
       "body": "Une palette a cinq couleurs, chacune avec un rôle fixe. Choisissez-en une.",
-      "principle": "« Les couleurs ont un sens fixe »",
+      "principle": "« Les couleurs ont un sens fixe »",
       "why": "Une teinte n’a pas de sens fixe. Nous choisissons donc la couleur sur le contraste et la distinction, pas sur un sens supposé.",
       "download": "Télécharger les variables CSS de {name}"
     },
@@ -206,11 +206,11 @@
       "title": "Expression",
       "text": "Présentation, guide de style et modèles. Chaque fichier indique la version de la marque dont il provient."
     },
-    "caption": "L’écu d’une marque : stratégie approuvée, identité en brouillon"
+    "caption": "L’écu d’une marque : stratégie approuvée, identité en brouillon"
   },
   "why": {
     "title": "Chaque question dit pourquoi",
-    "text": "Chaque question porte un « Pourquoi posons-nous cette question ? » avec un principe nommé et un degré de preuve. Ce degré est confirmé, controversé ou croyance populaire. Nous ne citons jamais de statistique.",
+    "text": "Chaque question porte un « Pourquoi posons-nous cette question ? » avec un principe nommé et un degré de preuve. Ce degré est confirmé, controversé ou croyance populaire. Nous ne citons jamais de statistique.",
     "caption": "Exemple de carte de question"
   },
   "decisions": {
@@ -226,7 +226,7 @@
       "Logo, en SVG",
       "Jetons de design, en JSON et variables CSS",
       "La marque elle-même, en brand.md",
-      "Modèles : diapositives, images pour les réseaux sociaux et une page de synthèse",
+      "Modèles : diapositives, images pour les réseaux sociaux et une page de synthèse",
       "Contrôle des textes et des images par rapport à votre marque"
     ],
     "caption": "Exemple de palette, mesurée"
@@ -247,7 +247,7 @@
         "text": "Une liste utile pour choisir, pas une mesure. Nous transformons donc le choix en décision chiffrée."
       },
       {
-        "term": "« Le bleu inspire confiance »",
+        "term": "« Le bleu inspire confiance »",
         "grade": "folklore",
         "text": "Une teinte n’a pas de sens fixe. Nous choisissons donc la couleur par le contraste et le caractère distinctif, pas par un sens supposé."
       }
@@ -255,7 +255,7 @@
   },
   "open": {
     "title": "Ouvert et auto-hébergé",
-    "text": "Faites tourner Blazonry sur votre propre serveur. Le code source est public sous AGPL-3.0 : vous pouvez lire chaque ligne.",
+    "text": "Faites tourner Blazonry sur votre propre serveur. Le code source est public sous AGPL-3.0 : vous pouvez lire chaque ligne.",
     "source": "Lire le code source"
   },
   "footer": {
@@ -282,13 +282,13 @@
     "use": "Utiliser ma réponse",
     "skip": "Passer",
     "yourAnswer": "Votre réponse",
-    "why": "Pourquoi posons-nous cette question ?",
+    "why": "Pourquoi posons-nous cette question ?",
     "principle": "Principe",
     "grade": "Degré de preuve"
   },
   "demo": {
     "question": {
-      "title": "Quelle longueur de ligne de texte autoriser ?",
+      "title": "Quelle longueur de ligne de texte autoriser ?",
       "body": "Les longues lignes fatiguent le lecteur. Choisissez un nombre maximal de caractères par ligne.",
       "recommendation": "Au plus 66 caractères par ligne.",
       "principle": "Longueur de ligne",
@@ -298,11 +298,11 @@
     "decisions": {
       "d16": {
         "section": "Message central",
-        "text": "Phrase centrale : « Say it once. Precisely. »"
+        "text": "Phrase centrale : « Say it once. Precisely. »"
       },
       "d24": {
         "section": "Nom",
-        "text": "Le nom est Blazonry : une seule majuscule, jamais BLAZONRY."
+        "text": "Le nom est Blazonry : une seule majuscule, jamais BLAZONRY."
       },
       "d30": {
         "section": "Typographie",
@@ -352,7 +352,7 @@
     "recoveryTitle": "Ajouter une nouvelle passkey",
     "recoveryText": "{name}, vous avez perdu vos passkeys. Créez-en une nouvelle pour revenir.",
     "forProject": "Vous rejoignez le projet {project}.",
-    "asRole": "Votre rôle : {role}.",
+    "asRole": "Votre rôle : {role}.",
     "email": "Adresse e-mail",
     "name": "Votre nom",
     "button": "Créer le compte avec une passkey",
@@ -445,8 +445,8 @@
     "imagery": "Images"
   },
   "gaps": {
-    "open": "Encore nécessaire : {needs}.",
-    "skipped": "Mis de côté : {needs}.",
+    "open": "Encore nécessaire : {needs}.",
+    "skipped": "Mis de côté : {needs}.",
     "none": "Complet."
   },
   "needs": {
@@ -504,8 +504,8 @@
     "retry": "Réessayer",
     "keyRefused": "Le fournisseur du modèle a refusé la clé. Demandez à l'administrateur de la vérifier.",
     "noAccess": "Vous ne pouvez pas mener l'entretien de ce projet.",
-    "progress": "Parties complètes : {complete} sur {topics}.",
-    "waiting": "Ce qui reste dépend de sections que quelqu'un d'autre traite : {sections}. Revenez quand elles sont finies.",
+    "progress": "Parties complètes : {complete} sur {topics}.",
+    "waiting": "Ce qui reste dépend de sections que quelqu'un d'autre traite : {sections}. Revenez quand elles sont finies.",
     "done": "Chaque partie est complète. Les décisions sont dans votre livre de marque.",
     "nothing": "Aucune section ne vous est confiée. Demandez au propriétaire.",
     "noContext": "Vous n'avez encore rien dit de l'entreprise. Les premières questions sont ouvertes.",
@@ -528,38 +528,38 @@
   "hints": {
     "purpose": {
       "problem": {
-        "a": "Si vous fermez demain, que perdent vos clients ?",
-        "b": "Pensez à un travail dont vous étiez content. Qu’est-ce qui a changé pour ce client ?",
-        "c": "Que feraient les gens si personne ne proposait cela ?",
-        "example": "Un boulanger a écrit : « Personne dans cette rue ne doit rouler pour du bon pain. »"
+        "a": "Si vous fermez demain, que perdent vos clients ?",
+        "b": "Pensez à un travail dont vous étiez content. Qu’est-ce qui a changé pour ce client ?",
+        "c": "Que feraient les gens si personne ne proposait cela ?",
+        "example": "Un boulanger a écrit : « Personne dans cette rue ne doit rouler pour du bon pain. »"
       },
       "values": {
-        "a": "Quand avez-vous refusé de l’argent pour la dernière fois, et pourquoi ?",
-        "b": "Qu’avez-vous fait exactement hier matin ? Pourquoi de cette façon ?",
-        "c": "Si cela vous coûtait des clients, le feriez-vous encore ?",
-        "example": "Un boulanger a écrit : « Ce qui reste le soir va à la maison de quartier, pas en promotion. »"
+        "a": "Quand avez-vous refusé de l’argent pour la dernière fois, et pourquoi ?",
+        "b": "Qu’avez-vous fait exactement hier matin ? Pourquoi de cette façon ?",
+        "c": "Si cela vous coûtait des clients, le feriez-vous encore ?",
+        "example": "Un boulanger a écrit : « Ce qui reste le soir va à la maison de quartier, pas en promotion. »"
       }
     },
     "personality": {
       "traits": {
-        "a": "Que disent de vous vos clients fidèles en votre absence ?",
-        "b": "Avec quelle entreprise ne voulez-vous jamais être confondu ?",
-        "c": "Comment répondez-vous au téléphone un mauvais jour ?",
-        "example": "Un plombier a écrit : « Calme, précis et bref. Ni jovial, ni guindé. »"
+        "a": "Que disent de vous vos clients fidèles en votre absence ?",
+        "b": "Avec quelle entreprise ne voulez-vous jamais être confondu ?",
+        "c": "Comment répondez-vous au téléphone un mauvais jour ?",
+        "example": "Un plombier a écrit : « Calme, précis et bref. Ni jovial, ni guindé. »"
       }
     }
   },
   "proposal": {
     "title": "Voici ce que je comprends",
-    "details": "Ces détails sont-ils justes ?",
-    "derived": "Pas demandé : déduit de vos autres décisions.",
+    "details": "Ces détails sont-ils justes ?",
+    "derived": "Pas demandé : déduit de vos autres décisions.",
     "line": "La décision",
     "checked": "Nous l’avons demandé à des clients.",
     "assumption": "D’ici là, elle est marquée comme hypothèse.",
     "approve": "Confirmer et approuver",
     "confirm": "Confirmer",
     "change": "Changer quelque chose",
-    "changeLabel": "Qu’est-ce qui doit changer ?",
+    "changeLabel": "Qu’est-ce qui doit changer ?",
     "send": "Envoyer le changement"
   },
   "contradiction": {
@@ -572,7 +572,7 @@
     "keep": "Garder {what}",
     "exception": "Garder les deux, avec une exception",
     "repair": "Réparer la ligne",
-    "becomes": "Change {what} en :",
+    "becomes": "Change {what} en :",
     "reword": "Reformuler moi-même",
     "useMine": "Utiliser mon texte",
     "asIs": "Garder les deux, ne rien changer",
@@ -584,7 +584,7 @@
     "label": "À revoir",
     "title": "Celles-ci reposent sur un changement",
     "text": "Nous n’avons rien changé ici. Dites pour chaque décision si elle tient encore.",
-    "changed": "{n} dit maintenant : {text}",
+    "changed": "{n} dit maintenant : {text}",
     "gone": "{n} n’est plus dans le livre.",
     "against": "Ceci contredit {n}. {why}",
     "because": "{n} a changé ou a disparu.",
@@ -598,13 +598,13 @@
   },
   "customers": {
     "title": "Demandez à cinq clients",
-    "text": "Ces décisions sont des hypothèses sur vos clients : {decisions}. Ces cinq questions les vérifient.",
+    "text": "Ces décisions sont des hypothèses sur vos clients : {decisions}. Ces cinq questions les vérifient.",
     "questions": {
-      "a": "Que venait-il de se passer quand vous nous avez cherchés ?",
-      "b": "Qu’auriez-vous fait si nous n’avions pas pu venir ?",
-      "c": "À quoi nous reconnaissez-vous ?",
-      "d": "Comment nous décririez-vous à un voisin ?",
-      "e": "Qu’avons-nous promis, et était-ce vrai ?"
+      "a": "Que venait-il de se passer quand vous nous avez cherchés ?",
+      "b": "Qu’auriez-vous fait si nous n’avions pas pu venir ?",
+      "c": "À quoi nous reconnaissez-vous ?",
+      "d": "Comment nous décririez-vous à un voisin ?",
+      "e": "Qu’avons-nous promis, et était-ce vrai ?"
     }
   },
   "book": {
@@ -636,7 +636,7 @@
     "line": "Ligne {line}",
     "approve": "Approuver",
     "approveAll": "Approuver le brouillon | Approuver les {count} brouillons",
-    "why": "Pourquoi cela change-t-il ?",
+    "why": "Pourquoi cela change-t-il ?",
     "whyText": "Cette décision est approuvée. Votre raison va sous Changes dans le fichier, et la décision redevient un brouillon.",
     "assumption": "Une hypothèse sur vos clients.",
     "asked": "Marquer comme vérifiée",
@@ -666,11 +666,11 @@
     "full": "Un projet compte au plus 12 sources.",
     "start": {
       "title": "Où vous en êtes",
-      "reason": "Pourquoi en avez-vous besoin maintenant ?",
+      "reason": "Pourquoi en avez-vous besoin maintenant ?",
       "reasonWhy": "Un nouveau site demande d’autres décisions qu’une camionnette à décorer la semaine prochaine.",
-      "existing": "Qu’est-ce qui existe déjà ?",
+      "existing": "Qu’est-ce qui existe déjà ?",
       "existingWhy": "Un nom, un logo, une couleur, une camionnette.",
-      "recognised": "À quoi vos clients vous reconnaissent-ils ?",
+      "recognised": "À quoi vos clients vous reconnaissent-ils ?",
       "recognisedWhy": "Nous ne proposons pas d’y renoncer sans le dire.",
       "save": "Enregistrer vos réponses"
     }
@@ -682,19 +682,19 @@
     "downloadText": "Un seul fichier, sans connexion. Envoyez-le à ceux qui jugent la marque. Ils donnent leur retour dans la page et vous renvoient un fichier.",
     "frame": "Présentation de la marque",
     "feedback": "Retours des lecteurs",
-    "feedbackText": "Les lecteurs téléchargent un fichier de retour depuis la présentation. Ajoutez ces fichiers ici. Ce qu’ils ont écrit est leur avis : vous décidez.",
+    "feedbackText": "Les lecteurs téléchargent un fichier de retour depuis la présentation. Ajoutez ces fichiers ici. Ce qu’ils ont écrit est leur avis : vous décidez.",
     "feedbackFile": "Choisir un fichier de retour",
     "feedbackAdd": "Ajouter le fichier",
     "feedbackAdded": "Le retour de {name} est ajouté.",
     "feedbackNone": "Aucun retour pour l’instant.",
     "saved": "enregistré le {date}",
-    "skipped": "Non utilisé : {reason}",
+    "skipped": "Non utilisé : {reason}",
     "conflict": "Les propositions diffèrent. Choisissez-en une, ou aucune.",
-    "stale": "Écrit sur un texte antérieur : « {text} »",
+    "stale": "Écrit sur un texte antérieur : « {text} »",
     "useText": "Utiliser ce texte",
     "approvedNote": "Cette décision est approuvée. Changez-la sur la page du livre de marque, avec une raison.",
-    "agree": "D’accord : {names}.",
-    "removeWish": "Souhaitent la supprimer : {names}.",
+    "agree": "D’accord : {names}.",
+    "removeWish": "Souhaitent la supprimer : {names}.",
     "otherComments": "Autres commentaires",
     "gone": "À propos de décisions qui n’existent plus",
     "state": {
@@ -703,8 +703,8 @@
       "applied": "déjà dans le texte"
     },
     "earlier": {
-      "agree": "{name} était d’accord avec un texte antérieur : « {text} »",
-      "remove": "{name} voulait supprimer un texte antérieur : « {text} »"
+      "agree": "{name} était d’accord avec un texte antérieur : « {text} »",
+      "remove": "{name} voulait supprimer un texte antérieur : « {text} »"
     }
   },
   "export": {
@@ -713,7 +713,7 @@
     "bundle": "Télécharger le dossier de marque",
     "bundleText": "Un zip avec les fichiers ci-dessous, dans la disposition de dossier du plugin branding. Un dépôt peut l’utiliser tel quel. Ce qui manque est nommé dans README.txt.",
     "download": "Télécharger",
-    "needsApproval": "Fait seulement à partir d’un livre de marque approuvé. Encore en brouillon : {drafts}.",
+    "needsApproval": "Fait seulement à partir d’un livre de marque approuvé. Encore en brouillon : {drafts}.",
     "guidePreview": "Le guide de style",
     "guideFrame": "Guide de style de la marque",
     "what": {
@@ -735,7 +735,7 @@
     "saveLicence": "Enregistrer le texte de licence",
     "remove": "Supprimer le fichier",
     "embedded": "Intégrée à la présentation et au guide de style.",
-    "notEmbedded": "Non intégrée : {why}.",
+    "notEmbedded": "Non intégrée : {why}.",
     "fileIs": "Fichier {name}, {size} Ko.",
     "large": "Ce fichier est volumineux. Un sous-ensemble de la police garde les pages légères.",
     "licence": {
@@ -772,12 +772,12 @@
       "drawn": "Dessiné à partir du livre de marque",
       "uploaded": "Téléversé par vous"
     },
-    "upload": "Fichier SVG pour : {variant}",
+    "upload": "Fichier SVG pour : {variant}",
     "remove": "Supprimer",
     "rules": "Un fichier de logo est un SVG de 100 Ko au plus. Il n’utilise que des couleurs de la palette, ne contient aucun élément style et chaque texte a un textLength. Blazonry ajoute lui-même l’espace de noms manquant.",
     "draw": "Dessiner trois concepts",
     "drawing": "Dessin en cours. Cela prend environ une demi-minute.",
-    "drawHelp": "Le modèle n’utilise que ce que dit le livre de marque : les décisions, la palette et la police des titres. Dessiner à nouveau remplace les concepts ci-dessous.",
+    "drawHelp": "Le modèle n’utilise que ce que dit le livre de marque : les décisions, la palette et la police des titres. Dessiner à nouveau remplace les concepts ci-dessous.",
     "concepts": "Concepts",
     "direction": {
       "wordmark": "Logotype",
@@ -785,29 +785,29 @@
       "symbol": "Symbole et nom"
     },
     "use": "Utiliser comme logo principal",
-    "failed": "{direction} a été écarté : il n’a pas passé les contrôles ({why}).",
+    "failed": "{direction} a été écarté : il n’a pas passé les contrôles ({why}).",
     "fontNote": "Un logotype n’affiche la police des titres que là où cette police est installée. La présentation et le guide utilisent la police intégrée.",
     "saved": "Enregistré.",
-    "conceptAlt": "Concept : {direction}"
+    "conceptAlt": "Concept : {direction}"
   },
   "icons": {
     "title": "Icônes",
-    "intro": "Choisissez le jeu de bibliothèque que la marque utilise pour les icônes courantes. Chacun est d’abord mesuré : son trait et sa licence doivent convenir au livre de marque.",
+    "intro": "Choisissez le jeu de bibliothèque que la marque utilise pour les icônes courantes. Chacun est d’abord mesuré : son trait et sa licence doivent convenir au livre de marque.",
     "decided": "Les décisions Imagery indiquent un trait de {stroke} px.",
     "noDecided": "Les décisions Imagery n’indiquent aucun trait, c’est donc le jeu qui le fixe.",
-    "network": "Heroicons est installé ici. Lucide et Tabler sont lus sur jsDelivr quand vous les mesurez : seul le nom du jeu quitte cette machine. Choisir un jeu copie aussi son texte de licence depuis jsDelivr.",
+    "network": "Heroicons est installé ici. Lucide et Tabler sont lus sur jsDelivr quand vous les mesurez : seul le nom du jeu quitte cette machine. Choisir un jeu copie aussi son texte de licence depuis jsDelivr.",
     "measure": "Mesurer {set}",
     "measuring": "Mesure en cours.",
     "use": "Utiliser {set}",
     "remove": "Retirer le jeu",
     "source": "Source",
     "saved": "Enregistré.",
-    "measured": "Mesuré : {stroke} px sur une grille de {grid} px pour {icons} icônes sur {total}. Licence {licence}. Depuis {from}.",
+    "measured": "Mesuré : {stroke} px sur une grille de {grid} px pour {icons} icônes sur {total}. Licence {licence}. Depuis {from}.",
     "from": {
       "local package": "le paquet installé",
       "jsDelivr": "jsDelivr"
     },
-    "notMeasured": "Non mesuré : {why}.",
+    "notMeasured": "Non mesuré : {why}.",
     "verdict": {
       "ok": "Ce jeu convient au livre de marque.",
       "mismatch": "Ce jeu dessine avec {stroke} px et les décisions disent {decided} px. Choisissez un autre jeu, ou modifiez la décision.",
@@ -823,7 +823,7 @@
   },
   "ownIcons": {
     "title": "Icônes propres",
-    "intro": "Les icônes de bibliothèque couvrent les besoins courants. Ici le modèle dessine les quelques icônes que seule cette marque a : nommez quatre à huit concepts, comparez trois directions de style et gardez un dessin par concept.",
+    "intro": "Les icônes de bibliothèque couvrent les besoins courants. Ici le modèle dessine les quelques icônes que seule cette marque a : nommez quatre à huit concepts, comparez trois directions de style et gardez un dessin par concept.",
     "rules": "Dessinées sur une grille de {size} px avec un trait de {stroke} px, {from}.",
     "from": {
       "library": "tel que mesuré pour le jeu de bibliothèque",
@@ -836,14 +836,14 @@
     "draw": "Dessiner les concepts",
     "drawing": "Dessin en cours. Cela prend jusqu’à une minute.",
     "again": "Dessiner à nouveau remplace les dessins ci-dessous.",
-    "placeholder": "Aucun modèle n’est réglé ici : ce sont donc des formes de remplacement. Elles montrent les contrôles et la mise en page, pas vos concepts.",
+    "placeholder": "Aucun modèle n’est réglé ici : ce sont donc des formes de remplacement. Elles montrent les contrôles et la mise en page, pas vos concepts.",
     "direction": {
       "A": "A · géométrique",
       "B": "B · organique",
       "C": "C · anguleux"
     },
-    "dropped": "Écarté : il n’a pas passé les contrôles.",
-    "failed": "{direction} {name} a été écarté : {why}.",
+    "dropped": "Écarté : il n’a pas passé les contrôles.",
+    "failed": "{direction} {name} a été écarté : {why}.",
     "pick": "{name}, direction {direction}",
     "save": "Garder ce jeu",
     "saved": "Enregistré.",
@@ -856,19 +856,19 @@
   },
   "templates": {
     "title": "Modèles",
-    "intro": "Choisissez une mise en page pour chaque modèle et ajoutez un commentaire. Chacun est construit à partir de votre charte : couleurs, polices et logo.",
-    "draft": "La charte est encore un brouillon : les fichiers portent donc « -draft » dans leur nom.",
+    "intro": "Choisissez une mise en page pour chaque modèle et ajoutez un commentaire. Chacun est construit à partir de votre charte : couleurs, polices et logo.",
+    "draft": "La charte est encore un brouillon : les fichiers portent donc « -draft » dans leur nom.",
     "notReady": "Ajoutez d’abord au moins deux couleurs et une police à la charte. D’ici là, les modèles utilisent des couleurs neutres.",
     "saved": "Enregistré.",
-    "size": "Format : {size}",
+    "size": "Format : {size}",
     "layout": "Mise en page",
     "note": "Commentaire pour qui le termine",
     "noteHelp": "Le commentaire va dans templates.md. La mise en page ne change pas d’elle-même.",
     "choose": "Utiliser cette mise en page",
     "remove": "Supprimer",
-    "chosen": "Construit à partir de la charte actuelle :",
+    "chosen": "Construit à partir de la charte actuelle :",
     "mockupAlt": "Maquette de la mise en page {layout}, {section}",
-    "rules": "Le texte d’un modèle est marqué exemple. Seules les couleurs et polices de la charte sont utilisées. La signature d’e-mail n’a pas d’image de logo : ajoutez-la dans votre messagerie.",
+    "rules": "Le texte d’un modèle est marqué exemple. Seules les couleurs et polices de la charte sont utilisées. La signature d’e-mail n’a pas d’image de logo : ajoutez-la dans votre messagerie.",
     "type": {
       "social-square": "Publication sociale, carrée",
       "onepager": "Page unique",
@@ -889,7 +889,7 @@
   },
   "review": {
     "title": "Vérifier une pièce",
-    "intro": "Collez un texte ou ajoutez un fichier HTML, SVG ou CSS. Chaque décision de la charte reçoit une réponse : conforme, non conforme ou non testable. Les couleurs, les polices, le nom, la ligne clé et les règles chiffrées sont mesurés. Le reste est lu par le modèle, s’il y en a un.",
+    "intro": "Collez un texte ou ajoutez un fichier HTML, SVG ou CSS. Chaque décision de la charte reçoit une réponse : conforme, non conforme ou non testable. Les couleurs, les polices, le nom, la ligne clé et les règles chiffrées sont mesurés. Le reste est lu par le modèle, s’il y en a un.",
     "name": "Nom de la pièce",
     "text": "Texte de la pièce",
     "file": "Ou un fichier",
@@ -906,7 +906,7 @@
     "coverage": "Couverture",
     "beyond": "Au-delà des corrections",
     "draftDecision": "décision en brouillon",
-    "sectionLine": "{section} : {found} relevé(s), {passed} conforme(s), {notTested} non testable(s)",
+    "sectionLine": "{section} : {found} relevé(s), {passed} conforme(s), {notTested} non testable(s)",
     "kept": "Revues précédentes",
     "counts": "Constats {findings}, bloquants {blockers}",
     "open": "Ouvrir",
@@ -936,7 +936,7 @@
       },
       "decide": {
         "none": "Aucune question pour vous",
-        "some": "Parties complètes : {complete} sur {topics}"
+        "some": "Parties complètes : {complete} sur {topics}"
       },
       "draw": {
         "done": "Votre logo est en place",
@@ -951,11 +951,11 @@
       },
       "use": {
         "done": "Vos fichiers sont prêts",
-        "open": "Les fichiers indiquent encore « pas encore approuvé »"
+        "open": "Les fichiers indiquent encore « pas encore approuvé »"
       }
     },
     "nextLabel": "Étape suivante",
-    "onward": "Étape suivante :",
+    "onward": "Étape suivante :",
     "nothing": "Aucune question ne vous attend.",
     "next": {
       "tell": {
@@ -987,9 +987,9 @@
   },
   "shield": {
     "title": "Votre marque",
-    "label": "L’écu de la marque : {count} parties sur 11 approuvées",
+    "label": "L’écu de la marque : {count} parties sur 11 approuvées",
     "count": "{count} parties sur 11 approuvées",
-    "legend": "Contour : ouvert. Lignes : brouillon. Plein : approuvé.",
+    "legend": "Contour : ouvert. Lignes : brouillon. Plein : approuvé.",
     "state": {
       "empty": "ouvert",
       "draft": "brouillon",
@@ -1009,7 +1009,7 @@
     },
     "noMoment": "Le moment où quelqu’un a besoin de vous n’est pas encore décidé.",
     "empty": "Rien n’est encore décidé.",
-    "changed": "Modifié : {list}.",
+    "changed": "Modifié : {list}.",
     "or": "Ou",
     "legend": {
       "open": "Les parties hachurées ne sont pas encore décidées.",
@@ -1053,7 +1053,7 @@
     },
     "direction": {
       "what": "la direction",
-      "title": "À quoi ressemble cette entreprise, et comment parle-t-elle ?",
+      "title": "À quoi ressemble cette entreprise, et comment parle-t-elle ?",
       "body": "Trois directions, en gris. Vous décidez des couleurs et des polices plus tard.",
       "kept": "Les deux que vous ne choisissez pas restent disponibles. Vous pouvez changer plus tard.",
       "choose": "Choisir cette direction",

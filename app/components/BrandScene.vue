@@ -179,13 +179,13 @@ const listed = computed(() => (Object.entries(props.scene.parts) as [Part, NonNu
         :data-wrong="conflict.includes('moment') || conflict.includes('who') || undefined"
       >
         <p :class="sheet.parts.moment ? 'font-medium' : 'text-muted'">
-          {{ sheet.parts.moment?.text ?? t('scene.noMoment') }}
+          {{ typeset(sheet.parts.moment?.text ?? t('scene.noMoment')) }}
         </p>
         <p
           v-if="sheet.parts.who && !sheet.parts.who.merged"
           class="text-muted"
         >
-          {{ sheet.parts.who.text }}
+          {{ typeset(sheet.parts.who.text) }}
         </p>
       </div>
 
@@ -277,7 +277,7 @@ const listed = computed(() => (Object.entries(props.scene.parts) as [Part, NonNu
           data-testid="scene-alternatives"
         >
           <span class="font-medium">{{ t('scene.or') }}</span>
-          <span>{{ sheet.parts.alternatives.text }}</span>
+          <span>{{ typeset(sheet.parts.alternatives.text) }}</span>
         </p>
       </template>
     </div>
@@ -308,7 +308,7 @@ const listed = computed(() => (Object.entries(props.scene.parts) as [Part, NonNu
       <p class="font-medium">
         {{ shown.n ? `D${shown.n}, ` : '' }}{{ naming(selected!) }}
       </p>
-      <p>{{ shown.text }}</p>
+      <p>{{ typeset(shown.text) }}</p>
       <NuxtLink
         :to="localePath(`/projects/${projectId}/brand`)"
         class="text-primary underline underline-offset-4"
@@ -358,7 +358,7 @@ const listed = computed(() => (Object.entries(props.scene.parts) as [Part, NonNu
             :key="part"
             class="border-t border-default py-2 wrap-break-word"
           >
-            <span class="font-medium">D{{ p.n }}, {{ naming(part) }}:</span> {{ p.text }}
+            <span class="font-medium">D{{ p.n }}, {{ naming(part) }}:</span> {{ typeset(p.text) }}
           </li>
         </ul>
       </details>

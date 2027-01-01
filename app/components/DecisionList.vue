@@ -26,7 +26,7 @@ const statusLabel = (status: string) => te(`status.${status}`) ? t(`status.${sta
       >
         {{ statusLabel(decision.status) }}
       </UBadge>
-      <span class="text-muted">{{ decision.section }}:</span> {{ decision.text }}
+      <span class="text-muted">{{ decision.section }}:</span> {{ typeset(decision.text) }}
     </li>
   </ul>
 </template>

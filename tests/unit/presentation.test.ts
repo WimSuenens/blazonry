@@ -1,3 +1,4 @@
+import { typeset } from '../../server/interview/typeset'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -60,7 +61,9 @@ describe('the presentation', () => {
     const fr = renderPresentation(book('fr', false))
     expect(fr).toContain('<html lang="fr">')
     expect(fr).toContain('Brouillon, pas encore approuvé')
-    expect(fr).toContain('« Donner un retour »')
+    // With the spaces that must not break, in the page and in the words of the layer.
+    expect(fr).toContain('«\u00A0Donner un retour\u00A0»')
+    expect(fr).toContain('Continuer\u00A0?')
   })
 
   it('measures the contrast of every pair and says what it may be used for', () => {
@@ -115,7 +118,7 @@ describe('the presentation', () => {
 describe('the feedback layer', () => {
   it('has a French label for every label the plugin has in English', () => {
     expect(Object.keys(FRENCH_LAYER).sort()).toEqual(Object.keys(layerLabels.en!).sort())
-    expect(layerLabelsFor('fr')).toBe(FRENCH_LAYER)
+    expect(layerLabelsFor('fr')).toEqual(Object.fromEntries(Object.entries(FRENCH_LAYER).map(([key, text]) => [key, typeset(text)])))
   })
 
   it.skipIf(!scripts)('is the plugin\'s own layer, unchanged', async () => {

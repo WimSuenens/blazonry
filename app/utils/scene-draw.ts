@@ -1,3 +1,4 @@
+import { typeset } from '../../server/interview/typeset'
 // The pen of the first encounter: a technical drawing of a website, a van or a shop that carries the brand as far as it
 // is decided. What is open is hatched, what waits for a yes or a second look has a dashed line.
 import { h } from 'vue'
@@ -44,7 +45,7 @@ function widthOf(text: string, size: number, { font, weight = 400 }: Style) {
 }
 function wrap(text: string, width: number, size: number, style: Style) {
   const lines: string[] = []
-  for (const word of text.trim().split(/\s+/)) {
+  for (const word of typeset(text).trim().split(/[ \t\n]+/)) {
     const next = lines.length ? `${lines.at(-1)} ${word}` : word
     if (lines.length && widthOf(next, size, style) <= width) lines[lines.length - 1] = next
     else lines.push(word)

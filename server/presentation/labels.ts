@@ -1,3 +1,4 @@
+import { typeset } from '../interview/typeset'
 import { layerLabels } from './review-layer.generated'
 
 // The words the presentation adds around the decisions, in the language of the brand book. The labels of the feedback
@@ -15,7 +16,9 @@ export const FRENCH_LAYER: Record<string, string> = {
   noStorage: 'Ce navigateur ne conserve pas votre saisie. Téléchargez votre retour avant de fermer la page.'
 }
 
-export const layerLabelsFor = (lang: Lang): Record<string, string> => lang === 'fr' ? FRENCH_LAYER : layerLabels[lang]!
+// The page escapes its own words, with the French spaces; the layer gets its words as data, so they are set here.
+const FRENCH_SET = Object.fromEntries(Object.entries(FRENCH_LAYER).map(([key, text]) => [key, typeset(text)]))
+export const layerLabelsFor = (lang: Lang): Record<string, string> => lang === 'fr' ? FRENCH_SET : layerLabels[lang]!
 
 export const WORDS = {
   en: {

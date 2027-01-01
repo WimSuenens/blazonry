@@ -26,7 +26,7 @@ const ready = computed(() => lines.every(l => l.text.trim()))
       v-if="proposal.understood"
       data-testid="understood"
     >
-      {{ proposal.understood }}
+      {{ typeset(proposal.understood) }}
     </p>
     <ul class="mt-4">
       <li
@@ -49,7 +49,7 @@ const ready = computed(() => lines.every(l => l.text.trim()))
           v-else
           class="font-medium wrap-break-word"
         >
-          {{ lines[i]!.text }}
+          {{ typeset(lines[i]!.text) }}
         </p>
         <p
           v-if="decision.detail && !details"

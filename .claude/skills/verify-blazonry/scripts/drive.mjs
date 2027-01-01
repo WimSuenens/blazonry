@@ -2298,10 +2298,18 @@ journeys['real-model'] = {
           'personality.traits': 'Eerlijk, handig en rustig. Niet stoer, niet trendy.',
           'personality.sentences': 'Korte zinnen, hoogstens 15 woorden. We zeggen je. Geen uitroeptekens.',
           'personality.trouble': 'Dat had niet mogen gebeuren. Je fiets staat morgen om tien uur klaar.'
+        },
+        fr: {
+          'purpose.problem': 'Un vélo qui peut encore rouler ne doit pas finir à la ferraille.',
+          'purpose.values': 'Nous réparons avant de remplacer. Le prix est fixé avant de commencer. Personne ne travaille le dimanche.',
+          'personality.traits': 'Honnête, habile et calme. Ni dur à cuire, ni à la mode.',
+          'personality.sentences': 'Des phrases courtes, 15 mots au plus. Nous disons vous. Pas de point d\'exclamation.',
+          'personality.trouble': 'Cela n\'aurait pas dû arriver. Votre vélo sera prêt demain à dix heures.'
         }
       }
       await run('words', 'en', { turns: 8, answers: OWNER.en }, `Smoke words ${stamp}`, CONTEXT.en)
       await run('words-nl', 'nl', { turns: 8, answers: OWNER.nl }, `Smoke words-nl ${stamp}`, CONTEXT.nl)
+      await run('words-fr', 'fr', { turns: 12, answers: OWNER.fr }, `Smoke words-fr ${stamp}`, CONTEXT.fr)
       const TOLD = {
         'Audience': 'City cyclists in Ghent aged 25 to 55 who ride daily.',
         'Purpose': 'A bike that can still ride should not end up on the scrap heap.',

@@ -251,7 +251,7 @@ const stuck = computed(() => started.value && !busy.value && !stop.value && !rou
           class="mt-6"
           data-testid="agent-said"
         >
-          {{ said }}
+          {{ typeset(said) }}
         </p>
         <UButton
           class="mt-4"
